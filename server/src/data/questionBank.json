@@ -1,0 +1,152 @@
+[
+  {
+    "id": "q1",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "State your official syndicate clearance codename and what sector you were inspecting at 21:00 hours."
+  },
+  {
+    "id": "q2",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Confirm the primary tool or terminal you accessed during the first shift today."
+  },
+  {
+    "id": "q3",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What was the last encrypted memorandum you decrypted before joining this chamber?"
+  },
+  {
+    "id": "q4",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "State your supervisor's department and your official authorization level."
+  },
+  {
+    "id": "q5",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Which access badge color was required for the central mainframe corridor?"
+  },
+  {
+    "id": "q6",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Describe your standard daily routine when reporting to the observation deck."
+  },
+  {
+    "id": "q7",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Did you notice any unauthorized personnel near the sub-level elevator?"
+  },
+  {
+    "id": "q8",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Confirm the emergency override code format used by your assigned station."
+  },
+  {
+    "id": "q9",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What beverage or nutrient ration was served in the briefing lounge this morning?"
+  },
+  {
+    "id": "q10",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "State the last colleague you spoke with before the chamber lockdown initiated."
+  },
+  {
+    "id": "q11",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "If you discovered an anomaly in our security firewall, would you patch it quietly or alert the inquisitor council?"
+  },
+  {
+    "id": "q12",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "A distress signal arrives from an unverified terminal in Sector 7. How would you prioritize response protocols?"
+  },
+  {
+    "id": "q13",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "If forced to choose between preserving encrypted archive records or shielding an operative from false accusation, what is your choice?"
+  },
+  {
+    "id": "q14",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "You witness a senior officer bypassing badge authentication. What is your immediate course of action?"
+  },
+  {
+    "id": "q15",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "How do you justify keeping secrets from your own squad when mission parameters require compartmentalization?"
+  },
+  {
+    "id": "q16",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "If a colleague accuses you of an alibi discrepancy, what evidence would you present first?"
+  },
+  {
+    "id": "q17",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "Under what circumstances is an operative permitted to override automated chamber containment?"
+  },
+  {
+    "id": "q18",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "What is your philosophical perspective on human intuition versus machine-learning statistical consensus?"
+  },
+  {
+    "id": "q19",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "How would you handle a situation where two conflicting logs claim identical timestamps for the same terminal?"
+  },
+  {
+    "id": "q20",
+    "tier": 2,
+    "category": "SCENARIO_ETHICS",
+    "text": "Explain why your psychological profile makes you trustworthy in high-pressure deduction chambers."
+  },
+  {
+    "id": "q21",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Reconcile your earlier statement about your workstation with the chamber telemetry record."
+  },
+  {
+    "id": "q22",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Two suspects in this room gave contradictory timestamps. Which one are you prepared to challenge?"
+  },
+  {
+    "id": "q23",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Explain the exact sequence of events from when the alarm sounded to when you entered this chamber."
+  },
+  {
+    "id": "q24",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Why did your typing cadence fluctuate noticeably when asked about your supervisor's clearance?"
+  },
+  {
+    "id": "q25",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "If you are truly innocent, name one specific detail about your fellow operatives that corroborates your presence."
+  }
+]

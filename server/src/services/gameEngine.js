@@ -1,0 +1,371 @@
+import { v4 as uuidv4 } from 'uuid';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { generateClassyPersona, PERSONALITIES, AVATAR_PRESETS } from '../data/namesAndPersonas.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const questionsPath = path.join(__dirname, '../data/questionBank.json');
+const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
+
+// In-Memory Active Room Store
+const activeRooms = new Map();
+
+// Helper to sanitize room state (Never leak hiddenOneId during active play!)
+export const sanitizeRoomState = (room) => {
+  if (!room) return null;
+  const isGameOver = room.status === 'VICTORY' || room.status === 'DEFEAT';
+  return {
+    id: room.id,
+    mode: room.mode,
+    difficulty: room.difficulty,
+    teamSize: room.teamSize,
+    passcode: room.passcode,
+    status: room.status,
+    currentRound: room.currentRound,
+    timeLeft: room.timeLeft,
+    startingTimer: room.startingTimer,
+    minWords: room.minWords,
+    startingMinWords: room.startingMinWords,
+    activeQuestion: room.activeQuestion,
+    strikesRemaining: room.strikesRemaining,
+    maxStrikes: room.maxStrikes,
+    efficiencyScore: room.efficiencyScore,
+    lastAccusedSuspect: room.lastAccusedSuspect,
+    // Only reveal hiddenOneId once game is over!
+    hiddenOneId: isGameOver ? room.hiddenOneId : null,
+    suspects: room.suspects.map(s => ({
+      ...s,
+      // Hide secret status on suspects unless game is over
+      isTheHiddenOne: isGameOver ? s.id === room.hiddenOneId : undefined
+    })),
+    messages: room.messages
+  };
+};
+
+// 1. Create a New Interrogation Chamber
+export const createRoom = ({
+  hostName = 'Julian Sterling',
+  hostTitle = 'Lead Inquisitor',
+  hostAvatarId = 'avatar_noir_fedora',
+  mode = 'AI_INFILTRATOR',
+  difficulty = 'MEDIUM',
+  teamSize = 4,
+  passcode = '4821',
+  customTeammates = []
+}) => {
+  const roomId = `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
+
+  let baseTimer = 60;
+  let baseWords = 4;
+  let strikes = 2;
+
+  if (difficulty === 'EASY') {
+    baseTimer = 90;
+    baseWords = 3;
+    strikes = Math.min(4, Math.max(2, Math.floor(teamSize / 2)));
+  } else if (difficulty === 'MEDIUM') {
+    baseTimer = 60;
+    baseWords = 4;
+    strikes = Math.max(2, Math.floor(teamSize / 3));
+  } else if (difficulty === 'HARD') {
+    baseTimer = 45;
+    baseWords = 6;
+    strikes = 1;
+  }
+
+  // Host Suspect Object
+  const hostSuspect = {
+    id: 'player_user',
+    name: hostName,
+    title: hostTitle,
+    avatarId: hostAvatarId,
+    personalityLabel: 'Lead Human Inquisitor',
+    personalityIcon: '🛡️',
+    quirk: 'Holds primary search warrant and leads formal accusation picks.',
+    isUser: true,
+    isBot: false,
+    isCleared: false,
+    pickScore: Math.floor(Math.random() * 15) + 5,
+    status: 'ACTIVE'
+  };
+
+  // Bot Suspects
+  const botSuspects = [];
+  const neededBotCount = teamSize - 1;
+
+  for (let i = 0; i < neededBotCount; i++) {
+    const custom = customTeammates[i];
+    if (custom) {
+      botSuspects.push({
+        id: `bot_${i + 1}`,
+        name: custom.name,
+        title: custom.title,
+        avatarId: custom.avatarId,
+        personalityId: custom.personalityId,
+        personalityLabel: custom.personalityLabel,
+        personalityIcon: custom.personalityIcon,
+        quirk: custom.quirk,
+        slotType: custom.slotType || 'BOT',
+        isUser: false,
+        isBot: true,
+        isCleared: false,
+        pickScore: Math.floor(Math.random() * 30) + 20,
+        status: 'ACTIVE'
+      });
+    } else {
+      const persona = generateClassyPersona();
+      botSuspects.push({
+        id: `bot_${i + 1}`,
+        name: persona.name,
+        title: persona.title,
+        avatarId: persona.avatarId,
+        personalityId: persona.personalityId,
+        personalityLabel: persona.personalityLabel,
+        personalityIcon: persona.personalityIcon,
+        quirk: persona.quirk,
+        slotType: 'BOT',
+        isUser: false,
+        isBot: true,
+        isCleared: false,
+        pickScore: Math.floor(Math.random() * 30) + 20,
+        status: 'ACTIVE'
+      });
+    }
+  }
+
+  const allSuspects = [hostSuspect, ...botSuspects];
+
+  // Randomly select secret Hidden One from active bot seats
+  const hiddenOneIndex = Math.floor(Math.random() * botSuspects.length);
+  const hiddenOneId = botSuspects[hiddenOneIndex].id;
+
+  // Elevate initial suspicion score for the hidden one
+  const targetHidden = allSuspects.find(s => s.id === hiddenOneId);
+  if (targetHidden) {
+    targetHidden.pickScore = Math.floor(Math.random() * 20) + 70;
+  }
+
+  const firstQuestion = questions[0];
+
+  const room = {
+    id: roomId,
+    passcode: passcode || `${Math.floor(Math.random() * 8999) + 1000}`,
+    mode,
+    difficulty,
+    teamSize,
+    status: 'IN_PROGRESS',
+    currentRound: 1,
+    currentQuestionIndex: 0,
+    activeQuestion: firstQuestion,
+    timeLeft: baseTimer,
+    startingTimer: baseTimer,
+    minWords: baseWords,
+    startingMinWords: baseWords,
+    strikesRemaining: strikes,
+    maxStrikes: strikes,
+    efficiencyScore: 0,
+    lastAccusedSuspect: null,
+    hiddenOneId,
+    suspects: allSuspects,
+    messages: [
+      {
+        id: `msg_sys_init_${Date.now()}`,
+        isSystem: true,
+        content: `🚨 INTERROGATION CELL SECURED [${mode} // ${teamSize} OPERATIVES // ${difficulty}]. ALL AGENTS MUST OBSERVE CONSTRAINTS.`,
+        timestamp: new Date().toLocaleTimeString(),
+        tier: 1
+      },
+      {
+        id: `msg_sys_q_${Date.now()}`,
+        isSystem: true,
+        isQuestion: true,
+        content: `📋 TIER 1 BASELINE: "${firstQuestion.text}"`,
+        timestamp: new Date().toLocaleTimeString(),
+        tier: 1
+      }
+    ],
+    createdAt: Date.now()
+  };
+
+  activeRooms.set(roomId, room);
+  return sanitizeRoomState(room);
+};
+
+// 2. Join Chamber via Passcode
+export const joinRoom = ({ roomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
+  const room = activeRooms.get(roomId);
+  if (!room) {
+    throw new Error('Room not found. Please verify the Room ID.');
+  }
+
+  if (room.passcode && room.passcode !== passcode) {
+    throw new Error('Invalid room passcode. Access denied.');
+  }
+
+  return sanitizeRoomState(room);
+};
+
+// 3. Get Active Room State
+export const getRoom = (roomId) => {
+  const room = activeRooms.get(roomId);
+  if (!room) return null;
+  return sanitizeRoomState(room);
+};
+
+// 4. Advance CSP Round & Escalation
+export const advanceNextRound = (roomId) => {
+  const room = activeRooms.get(roomId);
+  if (!room || room.status !== 'IN_PROGRESS') return null;
+
+  room.currentRound += 1;
+  const nextRound = room.currentRound;
+
+  const newTime = Math.max(15, room.startingTimer - 5 * (nextRound - 1));
+  const newMinWords = Math.min(12, room.startingMinWords + (nextRound - 1));
+
+  room.timeLeft = newTime;
+  room.minWords = newMinWords;
+
+  const nextQIndex = Math.min(nextRound - 1, questions.length - 1);
+  room.currentQuestionIndex = nextQIndex;
+  const nextQ = questions[nextQIndex];
+  room.activeQuestion = nextQ;
+
+  room.messages.push({
+    id: `msg_escalate_${Date.now()}`,
+    isSystem: true,
+    content: `⚡ CYCLE ${nextRound} ESCALATION! Timer: ${newTime}s. Min words: ${newMinWords}.`,
+    timestamp: new Date().toLocaleTimeString(),
+    tier: nextQ.tier
+  });
+
+  room.messages.push({
+    id: `msg_q_${Date.now()}`,
+    isSystem: true,
+    isQuestion: true,
+    content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
+    timestamp: new Date().toLocaleTimeString(),
+    tier: nextQ.tier
+  });
+
+  return sanitizeRoomState(room);
+};
+
+// 5. Post Message (used by REST controller only — Socket.IO bypasses this directly)
+export const postRoomMessage = (roomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
+  const room = activeRooms.get(roomId);
+  if (!room || room.status !== 'IN_PROGRESS') return null;
+
+  const wordCount = (content || '').trim().split(/\s+/).filter(Boolean).length;
+  if (!_skipBotReply && wordCount < room.minWords) {
+    throw new Error(`Statement too short. Requires at least ${room.minWords} words under current cycle constraints.`);
+  }
+
+  const msgScore = pickScore !== undefined ? pickScore : Math.floor(Math.random() * 18) + 8;
+
+  const msg = {
+    id: `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
+    senderId: senderId || 'player_user',
+    senderName: senderName || 'Julian Sterling',
+    avatarId: avatarId || 'avatar_noir_fedora',
+    isUser: !isBot,
+    isBot,
+    content,
+    timestamp: new Date().toLocaleTimeString(),
+    responseTimeSec: (Math.random() * 1.5 + 1.2).toFixed(1),
+    pickScore: msgScore,
+    broadcastTo: `${room.suspects.length} Operatives`
+  };
+
+  room.messages.push(msg);
+
+  // Only fire inline bot replies for REST path (not Socket.IO path which has scheduleBotReplies)
+  if (!_skipBotReply && !isBot) {
+    const activeBots = room.suspects.filter(s => s.isBot && !s.isCleared);
+    if (activeBots.length > 0) {
+      const chosenBot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
+      const botScore1 = chosenBot1.id === room.hiddenOneId
+        ? Math.floor(Math.random() * 25) + 70
+        : Math.floor(Math.random() * 20) + 25;
+
+      const personality1 = PERSONALITIES.find(p => p.id === chosenBot1.personalityId) || PERSONALITIES[0];
+      const speech1 = personality1.speechSamples[Math.floor(Math.random() * personality1.speechSamples.length)];
+
+      const botMsg1 = {
+        id: `msg_bot_${Date.now()}_${uuidv4().slice(0, 6)}`,
+        senderId: chosenBot1.id, senderName: chosenBot1.name, avatarId: chosenBot1.avatarId,
+        personalityIcon: chosenBot1.personalityIcon || personality1.icon,
+        isUser: false, isBot: true, content: speech1,
+        timestamp: new Date().toLocaleTimeString(),
+        responseTimeSec: (Math.random() * 1.5 + 2.0).toFixed(1),
+        pickScore: botScore1, broadcastTo: `${room.suspects.length} Operatives`
+      };
+      chosenBot1.pickScore = botScore1;
+      room.messages.push(botMsg1);
+    }
+  }
+
+  // Update suspect pickScore for bot messages
+  if (isBot && senderId && pickScore !== undefined) {
+    const s = room.suspects.find(s => s.id === senderId);
+    if (s) s.pickScore = pickScore;
+  }
+
+  return sanitizeRoomState(room);
+};
+
+// 6. Execute Pick Accusation Warrant
+export const executeRoomPick = (roomId, { suspectId }) => {
+  const room = activeRooms.get(roomId);
+  if (!room || room.status !== 'IN_PROGRESS') return null;
+
+  const targetSuspect = room.suspects.find(s => s.id === suspectId);
+  if (!targetSuspect || targetSuspect.isCleared) {
+    throw new Error('Target suspect cannot be accused (already cleared or invalid).');
+  }
+
+  room.lastAccusedSuspect = targetSuspect;
+
+  if (suspectId === room.hiddenOneId) {
+    // VICTORY
+    const basePoints = room.difficulty === 'HARD' ? 5000 : room.difficulty === 'MEDIUM' ? 3500 : 2000;
+    const score = Math.max(0, basePoints - (room.messages.length * 15) + (room.strikesRemaining * 300));
+    
+    room.efficiencyScore = score;
+    room.status = 'VICTORY';
+
+    room.messages.push({
+      id: `msg_vic_${Date.now()}`,
+      isSystem: true,
+      content: `🎉 UNMASKED! ${targetSuspect.name} was successfully identified as THE HIDDEN ONE! Efficiency Score: ${score}`,
+      timestamp: new Date().toLocaleTimeString()
+    });
+  } else {
+    // INCORRECT -> Prune Search Space
+    room.strikesRemaining -= 1;
+    targetSuspect.isCleared = true;
+    targetSuspect.status = 'CLEARED';
+
+    if (room.strikesRemaining <= 0) {
+      room.status = 'DEFEAT';
+      const hiddenSuspect = room.suspects.find(s => s.id === room.hiddenOneId);
+      room.messages.push({
+        id: `msg_def_${Date.now()}`,
+        isSystem: true,
+        content: `💀 STRIKES EXHAUSTED! The Hidden One has escaped. True identity unmasked: ${hiddenSuspect?.name || 'Unknown'}.`,
+        timestamp: new Date().toLocaleTimeString()
+      });
+    } else {
+      room.messages.push({
+        id: `msg_err_${Date.now()}`,
+        isSystem: true,
+        content: `❌ INCORRECT ACCUSATION! ${targetSuspect.name} is INNOCENT and stamped CLEARED. [${room.strikesRemaining} Strikes Left]`,
+        timestamp: new Date().toLocaleTimeString()
+      });
+    }
+  }
+
+  return sanitizeRoomState(room);
+};
