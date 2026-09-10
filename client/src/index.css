@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply transition-colors duration-200 antialiased min-h-screen font-sans;
+  }
+
+  html.dark body {
+    background-color: #0b0e14;
+    color: #f8fafc;
+    background-image: 
+      radial-gradient(ellipse at 15% 0%, rgba(245, 158, 11, 0.12) 0px, transparent 65%),
+      radial-gradient(ellipse at 85% 100%, rgba(239, 68, 68, 0.08) 0px, transparent 65%),
+      linear-gradient(to bottom, #111520, #090c12);
+    background-attachment: fixed;
+  }
+
+  html.light body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    background-image: 
+      radial-gradient(ellipse at 15% 0%, rgba(217, 119, 6, 0.07) 0px, transparent 60%),
+      radial-gradient(ellipse at 85% 100%, rgba(220, 38, 38, 0.05) 0px, transparent 60%),
+      linear-gradient(to bottom, #ffffff, #f8fafc);
+    background-attachment: fixed;
+  }
+}
+
+/* Custom Tactical Scrollbar */
+html.dark ::-webkit-scrollbar-track {
+  background: #0f131d;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #f59e0b;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #d97706;
+}
+
+/* High-Contrast Tactical Panel Utilities */
+.tactical-panel {
+  @apply transition-all duration-200;
+}
+
+html.dark .tactical-panel {
+  background: rgba(22, 27, 40, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  color: #f8fafc;
+}
+
+html.light .tactical-panel {
+  background: #ffffff;
+  backdrop-filter: blur(20px);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  color: #0f172a;
+}
+
+html.dark .tactical-panel-gold {
+  background: rgba(26, 32, 48, 0.98);
+  border: 1px solid rgba(245, 158, 11, 0.6);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.2);
+  color: #ffffff;
+}
+
+html.light .tactical-panel-gold {
+  background: #ffffff;
+  border: 1px solid rgba(217, 119, 6, 0.5);
+  box-shadow: 0 4px 25px rgba(217, 119, 6, 0.12);
+  color: #0f172a;
+}
+
+html.dark .tactical-panel-crimson {
+  background: rgba(36, 22, 28, 0.98);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.25);
+  color: #ffffff;
+}
+
+html.light .tactical-panel-crimson {
+  background: #ffffff;
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  box-shadow: 0 4px 25px rgba(220, 38, 38, 0.12);
+  color: #0f172a;
+}
