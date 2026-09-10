@@ -1,0 +1,60 @@
+# ==========================================
+# 📘 Internal Documentation (Learning & Agent Workflow)
+# ==========================================
+docs/learning/
+docs/agent_workspace/
+pickme_pitch.docx
+
+# ==========================================
+# 📦 Node & Frontend / Backend Dependencies
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+*.local
+
+# ==========================================
+# 🐍 Python & Machine Learning
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+*.joblib
+*.pkl
+
+# ==========================================
+# 🔐 Environment Variables & Secrets
+# ==========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ==========================================
+# 💻 Operating System & IDE Files
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
