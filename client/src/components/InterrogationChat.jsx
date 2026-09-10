@@ -2,11 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
-import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles } from 'lucide-react';
+import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign } from 'lucide-react';
 
 export const InterrogationChat = () => {
-  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName } = useGame();
+  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects } = useGame();
   const [inputText, setInputText] = useState('');
+  const [selectedTag, setSelectedTag] = useState('');
   const messagesEndRef = useRef(null);
 
   const wordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0;
@@ -23,19 +24,38 @@ export const InterrogationChat = () => {
     if (!isWordCountValid) return;
     sendMessage(inputText);
     setInputText('');
+    setSelectedTag('');
   };
 
+  const handleQuickPrompt = (promptText) => {
+    setInputText(promptText);
+  };
+
+  const QUICK_PROMPTS = [
+    { label: '🔍 Alibi Check', text: 'Where were you stationed during the previous security cycle?' },
+    { label: '📋 Badge Logs', text: 'My telemetry logs confirm I was reviewing system diagnostics.' },
+    { label: '⚠️ Contradiction', text: 'Your timeline directly contradicts the chamber surveillance log.' },
+    { label: '🛡️ Defend Alibi', text: 'I can vouch for our colleague being in the archives at that hour.' }
+  ];
+
   return (
-    <div className="tactical-panel rounded-2xl border dark:border-slate-700/80 border-slate-200 flex flex-col h-[580px] overflow-hidden shadow-sm">
-      {/* Tactical Dialogue Header */}
-      <div className="p-3.5 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex items-center justify-between">
+    <div className="tactical-panel rounded-2xl border dark:border-slate-700/80 border-slate-200 flex flex-col h-[620px] overflow-hidden shadow-sm">
+      {/* Tactical Dialogue Header & Room Broadcast Channel */}
+      <div className="p-3.5 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 text-xs font-mono text-amber-500 font-bold">
           <MessageSquare size={16} />
-          <span className="uppercase tracking-widest font-black">LIVE INTERROGATION TRANSCRIPT</span>
+          <span className="uppercase tracking-widest font-black">INTERROGATION DISCUSSION ROOM</span>
         </div>
-        <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-2 font-bold">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span>{messages.length} LOGS RECORDED</span>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-300 text-[10px] font-mono dark:text-slate-200 text-slate-700 font-bold">
+            <Radio size={12} className="text-emerald-500 animate-pulse" />
+            <span>BROADCASTING TO ALL {suspects.length} OPERATIVES</span>
+          </div>
+          <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-1.5 font-bold">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>{messages.length} LOGS</span>
+          </div>
         </div>
       </div>
 
@@ -55,7 +75,7 @@ export const InterrogationChat = () => {
                 }`}
               >
                 <div className="flex items-center justify-between mb-1 opacity-90 text-[10px] font-bold">
-                  <span>OFFICIAL DISPATCH // {msg.timestamp}</span>
+                  <span>ROOM BROADCAST DISPATCH // {msg.timestamp}</span>
                   {msg.tier && <span className="text-amber-500 font-black">TIER {msg.tier} INQUIRY</span>}
                 </div>
                 <div className="leading-relaxed font-bold">{msg.content}</div>
@@ -87,7 +107,7 @@ export const InterrogationChat = () => {
                 }`}
               >
                 <div className="flex items-center justify-between gap-3 mb-2 text-[11px] font-mono dark:text-slate-300 text-slate-600">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-extrabold dark:text-white text-slate-900 font-display">
                       {msg.senderName}
                     </span>
@@ -95,18 +115,27 @@ export const InterrogationChat = () => {
                       ({avatar.callsign || 'AGENT'})
                     </span>
                     {msg.personalityIcon && (
-                      <span className="text-xs ml-0.5" title="Psychological Archetype">{msg.personalityIcon}</span>
+                      <span className="text-xs" title="Psychological Archetype">{msg.personalityIcon}</span>
+                    )}
+                    {isUser && (
+                      <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500 text-slate-950 font-black">
+                        YOU
+                      </span>
                     )}
                   </div>
-                  <span className="text-[10px] font-semibold">{msg.timestamp}</span>
+                  <span className="text-[10px] font-semibold flex-shrink-0">{msg.timestamp}</span>
                 </div>
 
                 <div className="font-sans text-sm font-medium leading-normal">{msg.content}</div>
 
-                {/* Score & Latency Tag */}
-                {showClassifier && msg.pickScore !== undefined && (
-                  <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[11px] font-mono">
-                    <span className="dark:text-slate-300 text-slate-500 font-medium">Latency: {msg.responseTimeSec || 2.5}s</span>
+                {/* Score, Broadcast recipient tag & Latency */}
+                <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[10px] font-mono">
+                  <span className="dark:text-slate-400 text-slate-500 flex items-center gap-1">
+                    <Radio size={10} className="text-emerald-500" />
+                    <span>Sent to: {msg.broadcastTo || 'All Chamber Operatives'}</span>
+                  </span>
+
+                  {showClassifier && msg.pickScore !== undefined && (
                     <span
                       className={`font-black ${
                         msg.pickScore >= 60
@@ -118,8 +147,8 @@ export const InterrogationChat = () => {
                     >
                       Cadence Score: {msg.pickScore}%
                     </span>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </motion.div>
           );
@@ -133,7 +162,7 @@ export const InterrogationChat = () => {
             className="flex items-center gap-2 text-xs font-mono text-amber-500 dark:bg-amber-500/15 dark:border-amber-500/40 bg-amber-50 border border-amber-300 px-4 py-3 rounded-xl w-fit shadow-sm"
           >
             <Bot size={16} className="animate-pulse" />
-            <span className="font-bold">{typingBotName} is formulating statement...</span>
+            <span className="font-bold">{typingBotName} is typing to the room...</span>
             <div className="flex gap-1 ml-1">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '0ms' }}></span>
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '150ms' }}></span>
@@ -143,6 +172,24 @@ export const InterrogationChat = () => {
         )}
 
         <div ref={messagesEndRef} />
+      </div>
+
+      {/* Quick Tactical Prompt Chips */}
+      <div className="px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">
+        <span className="text-[10px] font-mono dark:text-slate-300 text-slate-600 font-bold uppercase flex-shrink-0 flex items-center gap-1">
+          <Sparkles size={11} className="text-amber-500" />
+          <span>Quick Inquiry:</span>
+        </span>
+        {QUICK_PROMPTS.map((qp, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => handleQuickPrompt(qp.text)}
+            className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 hover:border-amber-500 hover:text-amber-500 dark:hover:text-amber-400 transition-colors flex-shrink-0 cursor-pointer shadow-sm"
+          >
+            {qp.label}
+          </button>
+        ))}
       </div>
 
       {/* Input Box with Practical Word Constraint Validation */}
@@ -164,7 +211,7 @@ export const InterrogationChat = () => {
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder={`Draft your statement (Min ${minWords} words to submit)...`}
+            placeholder={`Type a statement to the entire room (Min ${minWords} words to broadcast)...`}
             className="flex-1 px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-xs font-mono font-medium transition-all"
           />
           <motion.button
@@ -178,7 +225,7 @@ export const InterrogationChat = () => {
                 : 'dark:bg-slate-800 bg-slate-200 dark:text-slate-400 text-slate-400 cursor-not-allowed'
             }`}
           >
-            <span>DISPATCH</span>
+            <span>BROADCAST</span>
             <Send size={13} />
           </motion.button>
         </div>

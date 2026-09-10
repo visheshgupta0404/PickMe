@@ -6,10 +6,11 @@ import { TimerConstraintBar } from './TimerConstraintBar';
 import { StrikeTracker } from './StrikeTracker';
 import { SuspectCard } from './SuspectCard';
 import { InterrogationChat } from './InterrogationChat';
+import { PresenceTracker } from './PresenceTracker';
 import { PickModal } from './PickModal';
 import { EndGameModal } from './EndGameModal';
 import { DossierInspectorModal } from './DossierInspectorModal';
-import { Users } from 'lucide-react';
+import { Users, Radio } from 'lucide-react';
 
 export const InterrogationRoom = () => {
   const { suspects, setActiveAccuseModal, teamSize } = useGame();
@@ -31,37 +32,44 @@ export const InterrogationRoom = () => {
         </div>
       </div>
 
-      {/* 3. Main Split View: Suspects Lineup & Live Chat Terminal */}
-      <div className="space-y-6">
-        {/* Suspects Roster Grid */}
-        <div>
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="flex items-center gap-2 text-xs font-mono text-amber-500 uppercase tracking-widest font-bold">
-              <Users size={15} />
-              <span>Suspect Roster ({activeSuspectsCount} of {teamSize} Targets Active)</span>
-            </div>
-            <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-2 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Click '👁️' for dossier or 'Accuse' to trigger Pick</span>
-            </div>
+      {/* 3. Suspect Lineup Grid */}
+      <div>
+        <div className="flex items-center justify-between mb-3 px-1">
+          <div className="flex items-center gap-2 text-xs font-mono text-amber-500 uppercase tracking-widest font-bold">
+            <Users size={15} />
+            <span>Chamber Suspect Roster ({activeSuspectsCount} of {teamSize} Targets Active)</span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {suspects.map((suspect) => (
-              <SuspectCard
-                key={suspect.id}
-                suspect={suspect}
-                onPick={(target) => setActiveAccuseModal(target)}
-              />
-            ))}
+          <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-2 font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Click '👁️' for dossier or 'Accuse' to trigger Pick</span>
           </div>
         </div>
 
-        {/* Live Interrogation Terminal Feed */}
-        <InterrogationChat />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {suspects.map((suspect) => (
+            <SuspectCard
+              key={suspect.id}
+              suspect={suspect}
+              onPick={(target) => setActiveAccuseModal(target)}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* 4. Modals */}
+      {/* 4. Live Multi-Party Discussion Feed & Participant Presence Dashboard */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Discussion Chat Feed (8 Cols) */}
+        <div className="lg:col-span-8">
+          <InterrogationChat />
+        </div>
+
+        {/* Live Participant Presence & Readiness Status (4 Cols) */}
+        <div className="lg:col-span-4 space-y-4">
+          <PresenceTracker />
+        </div>
+      </div>
+
+      {/* 5. Modals */}
       <PickModal />
       <EndGameModal />
       <DossierInspectorModal />

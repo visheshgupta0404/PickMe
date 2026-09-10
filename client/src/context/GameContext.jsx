@@ -346,7 +346,7 @@ export const GameProvider = ({ children }) => {
     return () => clearInterval(timerRef.current);
   }, [gameStatus, advanceToNextRound, startingTimer]);
 
-  // Send User Message & Trigger Bot Replies
+  // Multi-Party Discussion Broadcast & Conversational Reaction Engine
   const sendMessage = useCallback((text) => {
     if (!text.trim()) return;
 
@@ -357,57 +357,112 @@ export const GameProvider = ({ children }) => {
       senderId: 'player_user',
       senderName: userName,
       avatarId: userAvatarId,
+      personalityIcon: '🛡️',
       isUser: true,
       isBot: false,
       content: text,
       timestamp: new Date().toLocaleTimeString(),
-      responseTimeSec: (Math.random() * 2 + 1.5).toFixed(1),
-      pickScore: randomPickScore
+      responseTimeSec: (Math.random() * 1.5 + 1.2).toFixed(1),
+      pickScore: randomPickScore,
+      broadcastTo: `${suspects.length} Operatives`
     };
 
     setMessages((prev) => [...prev, newMsg]);
 
     const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
-    if (activeBots.length > 0 && Math.random() > 0.15) {
-      const chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
-      
-      setIsBotTyping(true);
-      setTypingBotName(chosenBot.name);
+    if (activeBots.length === 0) return;
 
-      const delay = Math.floor(Math.random() * 1800) + 1600;
-      setTimeout(() => {
-        setIsBotTyping(false);
+    // 1st Bot Primary Reply
+    const chosenBot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
+    setIsBotTyping(true);
+    setTypingBotName(chosenBot1.name);
 
-        const botScore = chosenBot.id === hiddenOneId 
-          ? Math.floor(Math.random() * 25) + 70
-          : Math.floor(Math.random() * 20) + 25;
+    const delay1 = Math.floor(Math.random() * 1400) + 1500;
+    setTimeout(() => {
+      setIsBotTyping(false);
 
-        // Personality-conditioned replies
-        const personalityObj = PERSONALITIES.find(p => p.id === chosenBot.personalityId) || PERSONALITIES[0];
-        const speechList = personalityObj.speechSamples;
-        const selectedReply = speechList[Math.floor(Math.random() * speechList.length)];
+      const botScore1 = chosenBot1.id === hiddenOneId 
+        ? Math.floor(Math.random() * 25) + 70
+        : Math.floor(Math.random() * 20) + 25;
 
-        const botReply = {
-          id: `msg_bot_${Date.now()}`,
-          senderId: chosenBot.id,
-          senderName: chosenBot.name,
-          avatarId: chosenBot.avatarId,
-          personalityIcon: chosenBot.personalityIcon || personalityObj.icon,
-          isUser: false,
-          isBot: true,
-          content: selectedReply,
-          timestamp: new Date().toLocaleTimeString(),
-          responseTimeSec: (delay / 1000).toFixed(1),
-          pickScore: botScore
-        };
+      const personalityObj1 = PERSONALITIES.find(p => p.id === chosenBot1.personalityId) || PERSONALITIES[0];
+      const speechList1 = personalityObj1.speechSamples;
+      const selectedReply1 = speechList1[Math.floor(Math.random() * speechList1.length)];
 
-        setSuspects((prev) =>
-          prev.map(s => s.id === chosenBot.id ? { ...s, pickScore: botScore } : s)
-        );
+      const botReply1 = {
+        id: `msg_bot_${Date.now()}`,
+        senderId: chosenBot1.id,
+        senderName: chosenBot1.name,
+        avatarId: chosenBot1.avatarId,
+        personalityIcon: chosenBot1.personalityIcon || personalityObj1.icon,
+        isUser: false,
+        isBot: true,
+        content: selectedReply1,
+        timestamp: new Date().toLocaleTimeString(),
+        responseTimeSec: (delay1 / 1000).toFixed(1),
+        pickScore: botScore1,
+        broadcastTo: `${suspects.length} Operatives`
+      };
 
-        setMessages((prev) => [...prev, botReply]);
-      }, delay);
-    }
+      setSuspects((prev) =>
+        prev.map(s => s.id === chosenBot1.id ? { ...s, pickScore: botScore1 } : s)
+      );
+
+      setMessages((prev) => [...prev, botReply1]);
+
+      // 2nd Bot Cross-Talk Reply (60% probability for genuine multi-party chat room feel)
+      const remainingBots = activeBots.filter(b => b.id !== chosenBot1.id);
+      if (remainingBots.length > 0 && Math.random() > 0.35) {
+        const chosenBot2 = remainingBots[Math.floor(Math.random() * remainingBots.length)];
+
+        setTimeout(() => {
+          setIsBotTyping(true);
+          setTypingBotName(chosenBot2.name);
+
+          const delay2 = Math.floor(Math.random() * 1600) + 1600;
+          setTimeout(() => {
+            setIsBotTyping(false);
+
+            const botScore2 = chosenBot2.id === hiddenOneId 
+              ? Math.floor(Math.random() * 25) + 72
+              : Math.floor(Math.random() * 20) + 22;
+
+            const personalityObj2 = PERSONALITIES.find(p => p.id === chosenBot2.personalityId) || PERSONALITIES[1];
+            
+            // Contextual Cross-Talk statements
+            const crossTalkSamples = [
+              `I noticed ${chosenBot1.name}'s timestamp doesn't fully align with the central corridor feed.`,
+              `Regarding ${userName}'s statement: I observed standard badge activity in Sector 4.`,
+              `Let us not jump to premature conclusions before reviewing the cycle inquiry logs.`,
+              `That explanation seems plausible, but someone still accessed the override console.`
+            ];
+
+            const selectedReply2 = crossTalkSamples[Math.floor(Math.random() * crossTalkSamples.length)];
+
+            const botReply2 = {
+              id: `msg_bot_cross_${Date.now()}`,
+              senderId: chosenBot2.id,
+              senderName: chosenBot2.name,
+              avatarId: chosenBot2.avatarId,
+              personalityIcon: chosenBot2.personalityIcon || personalityObj2.icon,
+              isUser: false,
+              isBot: true,
+              content: selectedReply2,
+              timestamp: new Date().toLocaleTimeString(),
+              responseTimeSec: (delay2 / 1000).toFixed(1),
+              pickScore: botScore2,
+              broadcastTo: `${suspects.length} Operatives`
+            };
+
+            setSuspects((prev) =>
+              prev.map(s => s.id === chosenBot2.id ? { ...s, pickScore: botScore2 } : s)
+            );
+
+            setMessages((prev) => [...prev, botReply2]);
+          }, delay2);
+        }, 1200);
+      }
+    }, delay1);
   }, [userName, userAvatarId, suspects, hiddenOneId]);
 
   // Execute Pick

@@ -6,7 +6,7 @@ import { AvatarSelector } from './AvatarSelector';
 import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { getAvatarById } from '../data/avatars';
-import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2 } from 'lucide-react';
+import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi } from 'lucide-react';
 
 export const LobbySetup = () => {
   const navigate = useNavigate();
@@ -453,41 +453,56 @@ export const LobbySetup = () => {
               </h3>
             </div>
             <p className="text-xs font-mono dark:text-slate-300 text-slate-600 font-semibold mt-0.5">
-              Click on any operative card below to customize their alias, avatar, or psychological archetype.
+              Check who is in the room. Click on any operative card below to customize their dossier or re-roll.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={randomizeTeammates}
-            className="px-3.5 py-2 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm"
-          >
-            <Dices size={14} />
-            <span>Re-roll All Bots</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>{teamSize}/{teamSize} SLOTS READY</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={randomizeTeammates}
+              className="px-3.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <Dices size={14} />
+              <span>Re-roll All Bots</span>
+            </button>
+          </div>
         </div>
 
         {/* Squad Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2">
           {/* Slot 1: You (Host) */}
           <div className="p-4 rounded-xl border-2 dark:border-amber-400/80 border-amber-500/80 dark:bg-game-dark bg-amber-50/60 shadow-sm flex flex-col justify-between">
-            <div className="flex items-start gap-3">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 flex-shrink-0">
-                {userAvatar.emoji}
+            <div>
+              <div className="flex items-start gap-3 mb-2.5">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 flex-shrink-0 relative">
+                  {userAvatar.emoji}
+                  <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-display font-extrabold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
+                    <span className="truncate">{userName}</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold flex-shrink-0">
+                      YOU
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold truncate">
+                    {userTitle}
+                  </div>
+                  <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-black mt-0.5">
+                    LEAD INQUISITOR (HOST)
+                  </div>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-display font-extrabold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
-                  <span className="truncate">{userName}</span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold flex-shrink-0">
-                    YOU
-                  </span>
-                </div>
-                <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold truncate">
-                  {userTitle}
-                </div>
-                <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-black mt-0.5">
-                  LEAD INQUISITOR (HOST)
-                </div>
+
+              <div className="px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold flex items-center gap-1">
+                <Wifi size={10} />
+                <span>CONNECTED & READY</span>
               </div>
             </div>
 
@@ -509,8 +524,9 @@ export const LobbySetup = () => {
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 flex-shrink-0">
+                      <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 flex-shrink-0 relative">
                         {avatar.emoji}
+                        <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
                       </div>
                       <div className="min-w-0">
                         <div className="font-display font-bold text-sm dark:text-white text-slate-900 truncate">
@@ -526,6 +542,11 @@ export const LobbySetup = () => {
                     </div>
                   </div>
 
+                  <div className="px-2 py-0.5 rounded dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[10px] font-mono dark:text-slate-300 text-slate-700 font-semibold mb-2 flex items-center justify-between">
+                    <span>{teammate.slotType === 'HUMAN_OPEN' ? '⏳ Open Human Slot' : '🤖 AI Persona Ready'}</span>
+                    <span className="text-emerald-500 font-bold">ONLINE</span>
+                  </div>
+
                   {teammate.quirk && (
                     <p className="text-[10px] font-sans dark:text-slate-300 text-slate-600 line-clamp-2 italic mb-2">
                       "{teammate.quirk}"
@@ -535,7 +556,7 @@ export const LobbySetup = () => {
 
                 <div className="pt-2.5 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between gap-2">
                   <span className="text-[9px] font-mono dark:text-slate-300 text-slate-600 font-bold">
-                    SEAT #{idx + 2} {teammate.slotType === 'HUMAN_OPEN' ? '(OPEN)' : '(BOT)'}
+                    SEAT #{idx + 2}
                   </span>
 
                   <div className="flex items-center gap-1.5">
