@@ -4,7 +4,7 @@ import { useGame } from '../context/GameContext';
 import { Shield, Bot, User, Users, RefreshCw, Activity, UserPlus, KeyRound, Copy, Check } from 'lucide-react';
 
 export const RoomHeader = () => {
-  const { roomId, roomPassword, roomType, difficulty, currentRound, teamSize, suspects, resetGame } = useGame();
+  const { roomId, roomPassword, roomType, difficulty, currentRound, teamSize, suspects, resetGame, isSocketConnected } = useGame();
   const [copied, setCopied] = useState(false);
 
   const getModeDetails = () => {
@@ -59,8 +59,8 @@ export const RoomHeader = () => {
             )}
           </div>
           <div className="text-[10px] dark:text-slate-300 text-slate-600 font-mono flex items-center gap-1.5 mt-0.5 font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>SECURE SURVEILLANCE FEED // ACTIVE</span>
+            <span className={`w-1.5 h-1.5 rounded-full ${isSocketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-pulse'}`} />
+            <span>{isSocketConnected ? 'LIVE SOCKET FEED // REAL-TIME SYNC' : 'LOCAL ENGINE // OFFLINE MODE'}</span>
           </div>
         </div>
       </div>

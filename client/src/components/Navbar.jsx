@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 
 export const Navbar = () => {
   const { theme, toggleTheme, isDark } = useTheme();
-  const { gameStatus, roomId } = useGame();
+  const { gameStatus, roomId, isSocketConnected } = useGame();
   const navigate = useNavigate();
 
   const isGameActive = gameStatus === 'IN_PROGRESS';
@@ -105,6 +105,17 @@ export const Navbar = () => {
 
         {/* Right: Theme Toggle Switch & Fast Play Button */}
         <div className="flex items-center gap-3">
+
+          {/* Real-time Connection Badge */}
+          <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-black border transition-all ${
+            isSocketConnected
+              ? 'dark:bg-emerald-500/10 dark:border-emerald-500/40 dark:text-emerald-300 bg-emerald-50 border-emerald-300 text-emerald-700'
+              : 'dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 bg-slate-100 border-slate-300 text-slate-500'
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${isSocketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+            <span>{isSocketConnected ? 'LIVE' : 'LOCAL'}</span>
+          </div>
+
           {/* Dark / Light Mode Switch */}
           <motion.button
             whileHover={{ scale: 1.05 }}
