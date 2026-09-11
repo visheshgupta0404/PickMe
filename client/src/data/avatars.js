@@ -1,75 +1,75 @@
 export const AVATAR_PRESETS = [
   {
     id: 'avatar_noir_fedora',
-    name: 'Julian Vance',
-    callsign: 'SHADOW-01',
-    role: 'Senior Inquisitor',
+    name: 'Inspector Kabir',
+    callsign: 'KABIR-01',
+    role: 'Lead Detective',
     emoji: '🕵️‍♂️',
     color: '#e5a93c', // Tactical Gold
-    badge: 'CLEARANCE LEVEL 5',
-    department: 'Special Investigations Bureau',
-    traits: ['Calculated', 'Skeptical', 'Keen Observer'],
-    description: 'Watches vocal cadence and pupil dilation from beneath a tailored charcoal fedora.'
+    badge: 'LEAD INQUISITOR',
+    department: 'Cyber Crime & Interrogation Cell',
+    traits: ['Sharp Observer', 'Chai Lover', 'Daya Squad'],
+    description: 'Catches small typing mistakes and nervous alibis before you even finish typing.'
   },
   {
     id: 'avatar_cyber_monocle',
-    name: 'Damian Cross',
-    callsign: 'CIPHER-04',
-    role: 'Neural Cryptographer',
+    name: 'Techie Rohan',
+    callsign: 'ROHAN-04',
+    role: 'Cyber Hacker',
     emoji: '🧐',
     color: '#38bdf8', // Ice Cyan
-    badge: 'CLEARANCE LEVEL 4',
-    department: 'Cybernetics & Logic Division',
-    traits: ['Analytical', 'Cold', 'Syntax Expert'],
-    description: 'Armed with an augmented optical monocle analyzing lexical diversity in real time.'
+    badge: 'TECH SPECIALIST',
+    department: 'Campus Hackathon Crew',
+    traits: ['Fast Typer', 'Wi-Fi Tracker', 'Night Owl'],
+    description: 'Analyzes typing speed, response time, and suspicious robotic patterns in real time.'
   },
   {
     id: 'avatar_velvet_mask',
-    name: 'Vivienne DuPont',
-    callsign: 'MASK-09',
-    role: 'High-Court Envoy',
+    name: 'Diplomat Zoya',
+    callsign: 'ZOYA-09',
+    role: 'Peacemaker',
     emoji: '🎭',
     color: '#f59e0b', // Amber Gold
-    badge: 'DIPLOMATIC IMMUNITY',
-    department: 'Executive Chancellery',
-    traits: ['Poised', 'Enigmatic', 'Rhetorical'],
-    description: 'Conceals genuine emotional reactions behind a polished porcelain half-mask.'
+    badge: 'COLLEGE PREFECT',
+    department: 'Debate & Strategy Club',
+    traits: ['Calm Mind', 'Logical', 'Never Panics'],
+    description: 'Speaks politely and reminds everyone not to waste strikes on innocent suspects.'
   },
   {
     id: 'avatar_trenchcoat_agent',
-    name: 'Genevieve Mercer',
-    callsign: 'RAVEN-07',
-    role: 'Field Operative',
+    name: 'Agent Vikram',
+    callsign: 'VIKRAM-07',
+    role: 'Field Sleuth',
     emoji: '🧥',
     color: '#10b981', // Emerald Tactical
-    badge: 'SPECIAL FORCES',
-    department: 'Tactical Reconnaissance',
-    traits: ['Intuitive', 'Direct', 'Unflappable'],
-    description: 'Hardened by black-ops counter-intelligence and high-stakes criminal interrogations.'
+    badge: 'CID AGENT',
+    department: 'Special Task Force',
+    traits: ['Direct Talker', 'Sherlock Fan', 'Unshakable'],
+    description: 'Believes in gut feeling and catching the impostor with unexpected counter-questions.'
   },
   {
     id: 'avatar_chrome_synth',
-    name: 'Unit Echo-6',
-    callsign: 'SYNTH-06',
-    role: 'Synthetic Auxiliary',
+    name: 'Bot Chitti-X',
+    callsign: 'CHITTI-06',
+    role: 'Disguised AI Prototype',
     emoji: '🤖',
     color: '#e63946', // Tactical Crimson
-    badge: 'EXPERIMENTAL PROTOTYPE',
-    department: 'Artificial Cognition Lab',
-    traits: ['Hyper-Precise', 'Measured', 'Adaptive'],
-    description: 'A polished titanium android executing behavioral imitation subroutines.'
+    badge: 'SUSPECT BOT',
+    department: 'Advanced AI Simulation',
+    traits: ['Superfast Reply', 'Too Perfect', 'Sneaky'],
+    description: 'Simulates human speech, pretends to have alibis, but occasionally gives away bot cadence.'
   },
   {
-    id: 'avatar_media_inquisitor',
-    name: 'Alistair Sinclair',
-    callsign: 'HERALD-12',
-    role: 'Investigative Chronicler',
-    emoji: '🎙️',
-    color: '#c084fc', // Violet Slate
-    badge: 'PRESS CREDENTIALS',
-    department: 'Independent Bureau of Truth',
-    traits: ['Relentless', 'Articulate', 'Probing'],
-    description: 'Cross-examines timeline claims looking for psychological dissonance.'
+    id: 'avatar_undercover_doc',
+    name: 'Dr. Meera',
+    callsign: 'MEERA-11',
+    role: 'Psychological Profiler',
+    emoji: '🥼',
+    color: '#a855f7', // Purple Neon
+    badge: 'CAMPUS COUNSELOR',
+    department: 'Behavioral Insights Lab',
+    traits: ['Empathetic', 'Detail-Oriented', 'Lie Catcher'],
+    description: 'Reads between the lines to detect when someone is fabricating an alibi on the spot.'
   }
 ];
 

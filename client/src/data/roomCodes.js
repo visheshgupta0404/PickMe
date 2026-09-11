@@ -1,18 +1,16 @@
 /**
- * roomCodes.js — Creative Room Codename & Passcode Generator
- * Provides rich military, cyber, classified, and phonetic presets.
+ * roomCodes.js — Creative, Fun & Desi Room Codename & Passcode Generator
  */
 
 export const TACTICAL_CODENAMES = [
-  'VIPER', 'SHADOW', 'GHOST', 'CIPHER', 'PHANTOM', 'VALKYRIE', 'RAVEN', 'TITAN',
-  'SPECTRE', 'NEXUS', 'APEX', 'BLITZ', 'ECLIPSE', 'KOBRA', 'VORTEX', 'HAWK',
-  'FALCON', 'DELTA', 'OMEGA', 'ONYX', 'CYBER', 'MATRIX', 'ENIGMA', 'SOLARIS',
-  'TEMPEST', 'STEALTH', 'SENTINEL', 'BLACKOUT', 'AURORA', 'VALIANT', 'HYDRA',
-  'BARRACUDA', 'ZERO', 'STRIKE', 'HAVOC', 'VALOR', 'COBALT', 'NEO', 'RONIN', 'TALON'
+  'KABIR', 'SHADOW', 'GHOST', 'DETECTIVE', 'SHERLOCK', 'VIPER', 'JUGAAD', 'CHAI',
+  'MASALA', 'DESI', 'BOMBAY', 'DELHI', 'BANGALORE', 'NEXUS', 'TITAN', 'SPECTRE',
+  'APEX', 'BLITZ', 'ECLIPSE', 'KOBRA', 'VORTEX', 'HAWK', 'FALCON', 'DELTA',
+  'OMEGA', 'ONYX', 'MATRIX', 'CYBER', 'ZULU', 'ALPHA', 'HOSTEL', 'COLLEGE'
 ];
 
 export const CELL_PREFIXES = [
-  'CELL', 'SECTOR', 'VAULT', 'BUNKER', 'ZONE', 'CHAMBER', 'STATION', 'GRID', 'OUTPOST', 'POD'
+  'ROOM', 'CELL', 'DESI', 'CHAI', 'STATION', 'ZONE', 'POD', 'HQ', 'SECTOR', 'CLUB'
 ];
 
 export const NATO_PHONETIC = [
@@ -26,14 +24,14 @@ export const SUFFIX_PATTERNS = [
   () => String(Math.floor(Math.random() * 90) + 10), // 10-99
   () => String(Math.floor(Math.random() * 900) + 100), // 100-999
   () => 'X' + (Math.floor(Math.random() * 9) + 1), // X1-X9
-  () => NATO_PHONETIC[Math.floor(Math.random() * NATO_PHONETIC.length)] // ALPHA, OMEGA, etc.
+  () => '77'
 ];
 
 export const ROOM_PRESETS = [
-  { id: 'TACTICAL', label: 'Tactical Codename', icon: '🕵️', example: 'SHADOW-42' },
-  { id: 'CYBER', label: 'Cyber Syndicate', icon: '⚡', example: 'NEXUS-808' },
-  { id: 'CLASSIFIED', label: 'Classified Cell', icon: '🏛️', example: 'CELL-OMEGA' },
-  { id: 'NUMERIC', label: 'Numeric PIN', icon: '🔢', example: '9482' }
+  { id: 'TACTICAL', label: 'Desi Codename', icon: '🇮🇳', example: 'CHAI-42' },
+  { id: 'CYBER', label: 'Cyber Sleuth', icon: '⚡', example: 'NEXUS-808' },
+  { id: 'CLASSIFIED', label: 'Secret Room', icon: '🕵️', example: 'ROOM-ALPHA' },
+  { id: 'NUMERIC', label: 'Simple PIN', icon: '🔢', example: '9482' }
 ];
 
 /**
@@ -45,7 +43,7 @@ export const generateRandomRoomCode = (style = 'TACTICAL') => {
 
   switch (style) {
     case 'CYBER': {
-      const cyberWords = ['NEXUS', 'MATRIX', 'CYBER', 'ENIGMA', 'SOLARIS', 'NEO', 'VORTEX', 'ECLIPSE', 'OVERRIDE', 'QUANTUM'];
+      const cyberWords = ['NEXUS', 'MATRIX', 'CYBER', 'HACKER', 'NEO', 'VORTEX', 'ECLIPSE', 'OVERRIDE', 'CODE'];
       const word = cyberWords[Math.floor(Math.random() * cyberWords.length)];
       const num = [404, 808, 99, 77, 505, 101, 707, 303][Math.floor(Math.random() * 8)];
       return `${word}-${num}`;
@@ -56,7 +54,6 @@ export const generateRandomRoomCode = (style = 'TACTICAL') => {
       return `${prefix}-${nato}`;
     }
     case 'NUMERIC': {
-      // 4 distinct random digits
       return String(Math.floor(Math.random() * 8999) + 1000);
     }
     case 'TACTICAL':
@@ -81,7 +78,7 @@ export const getQuickCodenameSuggestions = () => {
 };
 
 /**
- * Generate a truly random 4-digit passcode
+ * Generate a random 4-digit passcode
  */
 export const generateRandomPasscode = () => {
   return String(Math.floor(Math.random() * 8999) + 1000);

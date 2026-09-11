@@ -1,36 +1,36 @@
 export const TIER_QUESTIONS = [
   {
     tier: 1,
-    category: "Icebreaker Baseline",
-    text: "Describe your favorite comfort food when working late into the night and why."
+    category: "Icebreaker Alibi",
+    text: "Where were you between 8 PM and 10 PM yesterday, and what were you eating or doing?"
   },
   {
     tier: 1,
-    category: "Icebreaker Baseline",
-    text: "What was the very last item you purchased before arriving at this district?"
+    category: "Quick Check",
+    text: "Quick alibi check: What was the last street food or snack you had, and where did you get it?"
   },
   {
     tier: 2,
-    category: "Scenario & Ethics",
-    text: "You stumble across an unmarked briefcase filled with encrypted credentials and $50,000 cash. What is your exact first action?"
+    category: "Pressure Round",
+    text: "The Wi-Fi or server went down at 9 PM. What was your exact reaction and action at that moment?"
   },
   {
     tier: 2,
-    category: "Scenario & Ethics",
-    text: "A close colleague is accused of corporate espionage with ambiguous evidence. Do you report them or conduct your own investigation?"
+    category: "Human Lie Detector",
+    text: "Explain a funny or awkward moment that happened to you this week to prove you're human."
   },
   {
     tier: 3,
-    category: "Cross-Reference Contradiction",
-    text: "Cross-examine: One of you mentioned being off-grid at 8 PM, yet security logs registered credentials in sector 4. Who was it?"
+    category: "Final Showdown",
+    text: "Final Showdown: Give your solid reason why accusing you will waste our last strike!"
   }
 ];
 
 export const INITIAL_SUSPECTS = [
   {
     id: 'player_user',
-    name: 'Julian Sterling',
-    title: 'Lead Inquisitor',
+    name: 'Inspector Kabir',
+    title: 'Lead Detective',
     avatarId: 'avatar_noir_fedora',
     isUser: true,
     isBot: false,
@@ -39,9 +39,9 @@ export const INITIAL_SUSPECTS = [
     status: 'ACTIVE'
   },
   {
-    id: 'bot_vivienne',
-    name: 'Vivienne Cross',
-    title: 'Biochemical Researcher',
+    id: 'bot_zoya',
+    name: 'Diplomat Zoya',
+    title: 'Peacemaker',
     avatarId: 'avatar_velvet_mask',
     isUser: false,
     isBot: true,
@@ -50,10 +50,10 @@ export const INITIAL_SUSPECTS = [
     status: 'ACTIVE'
   },
   {
-    id: 'bot_damian',
-    name: 'Damian Vance',
-    title: 'Forensic Cryptographer',
-    avatarId: 'avatar_cyber_visor',
+    id: 'bot_rohan',
+    name: 'Techie Rohan',
+    title: 'Cyber Hacker',
+    avatarId: 'avatar_cyber_monocle',
     isUser: false,
     isBot: true,
     isCleared: false,
@@ -61,60 +61,24 @@ export const INITIAL_SUSPECTS = [
     status: 'ACTIVE'
   },
   {
-    id: 'bot_genevieve',
-    name: 'Genevieve Mercer',
-    title: 'Syndicate Archivist',
+    id: 'bot_vikram',
+    name: 'Agent Vikram',
+    title: 'Field Sleuth',
     avatarId: 'avatar_trenchcoat_agent',
     isUser: false,
     isBot: true,
     isCleared: false,
-    pickScore: 42,
+    pickScore: 32,
     status: 'ACTIVE'
   }
 ];
 
 export const INITIAL_MESSAGES = [
   {
-    id: 'msg_sys_1',
+    id: 'msg_sys_init',
     isSystem: true,
-    content: '🚨 INTERROGATION PROTOCOL INITIALIZED. ALL AGENTS CONNECTED TO LIVE CADENCE MONITOR.',
-    timestamp: '20:00:01',
+    content: "🕵️ Welcome to PickMe! One secret AI Bot is hiding among real players. Ask questions, check alibis, and vote out the bot before strikes run out!",
+    timestamp: "Just now",
     tier: 1
-  },
-  {
-    id: 'msg_1',
-    senderId: 'player_user',
-    senderName: 'Julian Sterling',
-    avatarId: 'avatar_noir_fedora',
-    isUser: true,
-    isBot: false,
-    content: 'I prefer hot black coffee with cinnamon and fresh sourdough. Helps keep my focus sharp.',
-    timestamp: '20:00:15',
-    responseTimeSec: 4.2,
-    pickScore: 12
-  },
-  {
-    id: 'msg_2',
-    senderId: 'bot_vivienne',
-    senderName: 'Vivienne Cross',
-    avatarId: 'avatar_velvet_mask',
-    isUser: false,
-    isBot: true,
-    content: 'Matcha tea and shortbread biscuits. Simple, soothing, and leaves zero mess near delicate lab glassware.',
-    timestamp: '20:00:22',
-    responseTimeSec: 3.5,
-    pickScore: 28
-  },
-  {
-    id: 'msg_3',
-    senderId: 'bot_damian',
-    senderName: 'Damian Vance',
-    avatarId: 'avatar_cyber_visor',
-    isUser: false,
-    isBot: true,
-    content: 'Standard nutritional synthetic paste variant-B. Highly efficient calorie density for continuous server maintenance operations.',
-    timestamp: '20:00:29',
-    responseTimeSec: 1.8,
-    pickScore: 78
   }
 ];

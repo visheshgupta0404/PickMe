@@ -29,7 +29,7 @@ export const JoinRoomPage = () => {
     let cleanedId = joinRoomId.trim();
     let cleanedPass = joinPasscode.trim();
 
-    // Support pasted invite string: "Room: ROOM-7842 | Passcode: 4821"
+    // Support pasted invite string: "Room: CHAI-42 | Passcode: 4821"
     if (cleanedId.includes('|')) {
       const parts = cleanedId.split('|');
       cleanedId = parts[0].replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]*/i, '').trim();
@@ -40,7 +40,7 @@ export const JoinRoomPage = () => {
     }
 
     if (!cleanedId) {
-      setJoinError('Please enter a Room ID Code (e.g. ROOM-7842 or 7842).');
+      setJoinError('Please enter a Room Code (e.g. CHAI-42, VIPER-88, or 7842).');
       return;
     }
 
@@ -50,7 +50,7 @@ export const JoinRoomPage = () => {
       await joinRoom(cleanedId, cleanedPass);
       navigate('/lobby');
     } catch (err) {
-      setJoinError(err.message || 'Failed to join room. Check ID and passcode.');
+      setJoinError(err.message || 'Room not found. Please check room code and passcode.');
     } finally {
       setIsJoining(false);
     }
@@ -72,64 +72,58 @@ export const JoinRoomPage = () => {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Header */}
       <motion.div
-        initial={{ opacity: 0, y: -15 }}
+        initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b dark:border-slate-800 border-slate-200"
+        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b dark:border-slate-800 border-slate-200"
       >
         <div>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold dark:text-slate-400 text-slate-600 hover:text-amber-500 dark:hover:text-amber-400 mb-2 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold dark:text-slate-400 text-slate-600 hover:text-amber-500 mb-1.5 cursor-pointer transition-colors"
           >
             <ArrowLeft size={14} />
-            <span>BACK TO HOME</span>
+            <span>Back to Home</span>
           </button>
-          <div className="flex items-center gap-2.5 mb-1">
-            <span className="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 dark:text-emerald-400 font-mono text-[11px] font-bold tracking-widest uppercase flex items-center gap-1.5 shadow-sm">
-              <KeyRound size={12} />
-              JOIN MULTIPLAYER CHAMBER
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight dark:text-white text-slate-900 font-display">
-            ENTER ROOM WITH CODE
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight dark:text-white text-slate-900 font-display">
+            Join Friend's Room
           </h1>
+          <p className="text-xs sm:text-sm font-mono dark:text-slate-400 text-slate-600 mt-0.5">
+            Enter the room code shared by your host to jump straight into the lobby.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('/create')}
-            className="px-4 py-2.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all"
-          >
-            Want to Host instead? Create Room →
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/create')}
+          className="px-4 py-2.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all"
+        >
+          Want to host instead? Create Room →
+        </button>
       </motion.div>
 
       {/* Main Grid: Left Identity / Right Room Input */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Operative Identity Setup (7 cols) */}
+        {/* Left Column: Player Identity (6 cols) */}
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, x: -15 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
-          className="lg:col-span-7 space-y-6 tactical-panel rounded-2xl p-6 sm:p-8"
+          className="lg:col-span-6 space-y-6 tactical-panel rounded-2xl p-6"
         >
-          <div className="flex items-center justify-between pb-2 border-b dark:border-slate-800 border-slate-200">
+          <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200">
             <div>
-              <h2 className="font-display font-black text-xl dark:text-white text-slate-900">
-                1. Your Operative Dossier
+              <h2 className="font-display font-black text-lg dark:text-white text-slate-900">
+                1. Your Player Profile
               </h2>
-              <p className="text-xs dark:text-slate-300 text-slate-600 font-semibold mt-0.5">
-                Customize your name, alias, and avatar before entering the multiplayer lobby.
+              <p className="text-xs dark:text-slate-400 text-slate-600">
+                Pick your detective alias and avatar for this match.
               </p>
             </div>
-            <span className="text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30">
-              OPERATIVE PROFILE
+            <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold">
+              PLAYER DOSSIER
             </span>
           </div>
 
@@ -149,59 +143,58 @@ export const JoinRoomPage = () => {
           />
         </motion.div>
 
-        {/* Right Column: Room Code Input (5 cols) */}
+        {/* Right Column: Room Code Input (6 cols) */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
+          initial={{ opacity: 0, x: 15 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.15 }}
-          className="lg:col-span-5 space-y-6"
+          className="lg:col-span-6 space-y-6"
         >
           <form onSubmit={handleJoinChamber} className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6">
-            <div className="space-y-2">
+            <div className="space-y-1 pb-3 border-b dark:border-slate-800 border-slate-200">
               <h3 className="font-display font-black text-lg dark:text-white text-slate-900">
-                2. Chamber Frequency Details
+                2. Enter Room Code
               </h3>
-              <p className="text-xs dark:text-slate-300 text-slate-600 font-semibold">
-                Enter the Room Code and Passcode given by the room leader.
+              <p className="text-xs dark:text-slate-400 text-slate-600">
+                Ask the room host for the Room Code and optional Passcode.
               </p>
             </div>
 
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                  Room ID Code <span className="text-amber-500">*</span>
+                  Room Codename <span className="text-amber-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={joinRoomId}
                   onChange={handleJoinRoomIdChange}
-                  placeholder="e.g. ROOM-7842 or 7842"
+                  placeholder="e.g. CHAI-42 or VIPER-88 or 7842"
                   required
-                  className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-amber-500 uppercase focus:outline-none focus:border-amber-500"
+                  className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border-2 dark:border-amber-500/50 border-amber-500/60 font-mono text-sm font-black text-amber-500 dark:text-amber-400 uppercase focus:outline-none focus:border-amber-400"
                 />
                 <span className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-1 block">
-                  Tip: Enter full code (ROOM-7842), 4 digits (7842), or paste invite message.
+                  Tip: You can enter full codename (e.g. CHAI-42), PIN (7842), or paste invite message.
                 </span>
               </div>
 
               <div>
                 <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                  Security Passcode <span className="text-slate-400 font-normal">(Optional if open chamber)</span>
+                  Passcode <span className="text-slate-400 font-normal">(Optional for open rooms)</span>
                 </label>
                 <input
                   type="text"
                   value={joinPasscode}
                   onChange={(e) => setJoinPasscode(e.target.value)}
-                  placeholder="e.g. 4821 or leave blank"
-                  className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-emerald-500 focus:outline-none focus:border-emerald-500"
+                  placeholder="e.g. 4821 or leave empty"
+                  className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-extrabold text-emerald-500 dark:text-emerald-400 focus:outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
 
             {/* Error Banner */}
             {joinError && (
-              <div className="p-3 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
-                <AlertTriangle size={14} className="flex-shrink-0" />
+              <div className="p-3.5 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
+                <AlertTriangle size={15} className="flex-shrink-0" />
                 <span>{joinError}</span>
               </div>
             )}
@@ -226,16 +219,6 @@ export const JoinRoomPage = () => {
               )}
             </motion.button>
           </form>
-
-          <div className="tactical-panel rounded-2xl p-5 space-y-2">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-500">
-              <Radio size={14} className="animate-pulse" />
-              <span>Multiplayer Sync Information</span>
-            </div>
-            <p className="text-xs font-sans dark:text-slate-300 text-slate-600 leading-relaxed font-medium">
-              Once you join, you will enter the live waiting lobby with other operatives. When the room host clicks <strong className="text-amber-500">START GAME</strong>, everyone will be dispatched into the interrogation chamber simultaneously!
-            </p>
-          </div>
         </motion.div>
       </div>
     </div>

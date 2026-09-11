@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
 import { TeammateEditorModal } from '../components/TeammateEditorModal';
@@ -10,9 +10,6 @@ import {
   Users,
   User,
   Play,
-  KeyRound,
-  UserPlus,
-  Dices,
   Copy,
   Check,
   Radio,
@@ -22,9 +19,8 @@ import {
   Send,
   MessageSquare,
   Sparkles,
-  Edit3,
-  Clock,
-  Gauge
+  Dices,
+  Edit3
 } from 'lucide-react';
 
 export const LobbyPage = () => {
@@ -49,7 +45,6 @@ export const LobbyPage = () => {
     isHost,
     myPlayerId,
     suspects,
-    isSocketConnected,
     resetGame,
     messages,
     sendMessage
@@ -60,7 +55,7 @@ export const LobbyPage = () => {
   const [isStarting, setIsStarting] = useState(false);
   const [lobbyChatText, setLobbyChatText] = useState('');
 
-  // Synchronized Transition: When game is started by host, all operatives navigate to chamber together!
+  // Synchronized Transition: When host starts, all operatives navigate to chamber together!
   useEffect(() => {
     if (gameStatus === 'IN_PROGRESS') {
       navigate('/chamber');
@@ -104,28 +99,36 @@ export const LobbyPage = () => {
 
   // Find host name
   const hostSuspect = suspects && suspects[0] ? suspects[0] : null;
-  const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Inquisitor');
+  const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Host');
 
   // Count connected humans
   const connectedHumans = (suspects || []).filter(s => s.isHuman || s.isHost).length || 1;
 
+  const QUICK_CHAT_OPTIONS = [
+    '👋 Ready to play!',
+    '☕ Chai peelo pehle',
+    '🕵️ Bot ko pakdo!',
+    '🎯 Mai toh pakka human hu!',
+    '⚡ Don\'t waste strikes'
+  ];
+
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* ── 1. Top Lobby Header & Room Invite Banner ── */}
       <motion.div
-        initial={{ opacity: 0, y: -15 }}
+        initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         className="tactical-panel rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border-2 dark:border-amber-500/40 border-amber-500/50 shadow-xl"
       >
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-mono text-xs font-black tracking-widest uppercase flex items-center gap-1.5 border border-emerald-500/40">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-mono text-xs font-black uppercase flex items-center gap-1.5 border border-emerald-500/40">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
               MULTIPLAYER WAITING LOBBY
             </span>
 
             <span className="px-2.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-400 font-mono text-xs font-bold">
-              PROTOCOL: {roomType}
+              {roomType}
             </span>
 
             <span className="px-2.5 py-0.5 rounded dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-300 text-xs font-mono font-bold dark:text-slate-200 text-slate-700">
@@ -135,16 +138,16 @@ export const LobbyPage = () => {
 
           <div className="flex flex-wrap items-baseline gap-3">
             <h1 className="text-3xl sm:text-5xl font-black font-display tracking-tight dark:text-white text-slate-900">
-              ROOM CODE: <span className="text-amber-500 dark:text-amber-400 font-mono">{roomId}</span>
+              ROOM: <span className="text-amber-500 dark:text-amber-400 font-mono">{roomId}</span>
             </h1>
             {roomPassword && (
               <span className="text-sm font-mono dark:text-slate-300 text-slate-600 font-bold">
-                (Passcode: <span className="text-emerald-500 font-extrabold">{roomPassword}</span>)
+                (PIN: <span className="text-emerald-500 font-extrabold">{roomPassword}</span>)
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600 font-medium">
-            Share this room code with other players to invite them into your interrogation cell.
+          <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600">
+            Share this room code with your friends so they can join the match.
           </p>
         </div>
 
@@ -162,7 +165,7 @@ export const LobbyPage = () => {
           <button
             type="button"
             onClick={handleLeaveLobby}
-            className="px-4 py-3 rounded-xl font-mono text-xs font-bold border dark:border-slate-800 border-slate-300 dark:bg-slate-950/80 bg-slate-100 dark:text-slate-400 text-slate-600 hover:text-rose-500 dark:hover:text-rose-400 hover:border-rose-400/40 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-4 py-3 rounded-xl font-mono text-xs font-bold border dark:border-slate-800 border-slate-300 dark:bg-slate-950/80 bg-slate-100 dark:text-slate-400 text-slate-600 hover:text-rose-500 hover:border-rose-400/40 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <LogOut size={15} />
             <span>Leave Lobby</span>
@@ -170,20 +173,20 @@ export const LobbyPage = () => {
         </div>
       </motion.div>
 
-      {/* ── 2. Live Operatives Grid (Smash Karts / Among Us Style) ── */}
+      {/* ── 2. Live Operatives Grid ── */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Users size={22} className="text-amber-500" />
             <h2 className="font-display font-black text-2xl dark:text-white text-slate-900">
-              Operatives on Tactical Frequency ({teamSize} Total Slots)
+              Players in Room ({teamSize} Slots)
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>{connectedHumans} LIVE HUMAN{connectedHumans > 1 ? 'S' : ''} CONNECTED</span>
+              <span>{connectedHumans} HUMAN{connectedHumans > 1 ? 'S' : ''} CONNECTED</span>
             </span>
 
             {isHost && (
@@ -217,7 +220,7 @@ export const LobbyPage = () => {
               >
                 <div className="absolute top-0 right-0 px-3 py-1 rounded-bl-xl bg-amber-500 text-slate-950 font-mono text-[10px] font-black flex items-center gap-1 shadow-sm">
                   <Crown size={12} className="fill-current" />
-                  <span>LEAD HOST</span>
+                  <span>ROOM HOST</span>
                 </div>
 
                 <div>
@@ -241,9 +244,9 @@ export const LobbyPage = () => {
                       <div className="text-xs font-mono text-amber-500 dark:text-amber-400 font-bold truncate">
                         {hTitle}
                       </div>
-                      <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-black mt-0.5 flex items-center gap-1">
+                      <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold mt-0.5 flex items-center gap-1">
                         <Wifi size={10} />
-                        <span>HOST FREQUENCY ACTIVE</span>
+                        <span>HOST CONNECTED</span>
                       </div>
                     </div>
                   </div>
@@ -255,7 +258,7 @@ export const LobbyPage = () => {
                 </div>
 
                 <div className="pt-3 border-t dark:border-slate-800 border-amber-200/60 flex items-center justify-between text-[11px] font-mono font-bold">
-                  <span className="text-amber-500">🛡️ Primary Search Warrant</span>
+                  <span className="text-amber-500">🛡️ Primary Warrant</span>
                   <span className="dark:text-slate-300 text-slate-600">SEAT #1</span>
                 </div>
               </motion.div>
@@ -275,8 +278,8 @@ export const LobbyPage = () => {
               <motion.div
                 key={operative.id || idx}
                 initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.05 * (idx + 1) }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.04 * (idx + 1) }}
                 className={`tactical-panel rounded-2xl p-5 border shadow-md flex flex-col justify-between space-y-4 transition-all ${
                   isHuman
                     ? 'dark:border-emerald-500/70 border-emerald-500 dark:bg-emerald-950/30 bg-emerald-50/60 ring-1 ring-emerald-500/40'
@@ -292,7 +295,7 @@ export const LobbyPage = () => {
 
                     <div className="min-w-0 flex-1">
                       <div className="font-display font-bold text-base dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
-                        <span className="truncate">{operative.name || `Operative ${idx + 2}`}</span>
+                        <span className="truncate">{operative.name || `Player ${idx + 2}`}</span>
                         {isMe && (
                           <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-extrabold flex-shrink-0">
                             YOU
@@ -300,10 +303,10 @@ export const LobbyPage = () => {
                         )}
                       </div>
                       <div className="text-xs font-mono dark:text-slate-200 text-slate-600 font-semibold truncate">
-                        {operative.title || 'Field Agent'}
+                        {operative.title || 'Detective'}
                       </div>
                       <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold mt-0.5">
-                        {operative.personalityIcon || '🧠'} {operative.personalityLabel || 'Analytical'}
+                        {operative.personalityIcon || '🧠'} {operative.personalityLabel || 'Logical'}
                       </div>
                     </div>
                   </div>
@@ -312,10 +315,10 @@ export const LobbyPage = () => {
                     {isHuman ? (
                       <span className="text-emerald-500 font-bold flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span>👤 LIVE HUMAN OPERATIVE</span>
+                        <span>👤 LIVE HUMAN PLAYER</span>
                       </span>
                     ) : (
-                      <span className="text-amber-500/90 font-medium">🤖 AI Persona Seat</span>
+                      <span className="text-amber-500/90 font-medium">🤖 AI Persona Slot</span>
                     )}
                     <span className="text-emerald-500 font-bold">READY</span>
                   </div>
@@ -337,7 +340,7 @@ export const LobbyPage = () => {
                       <button
                         type="button"
                         onClick={() => randomizeSingleTeammate(operative.id)}
-                        title="Re-roll this operative"
+                        title="Re-roll this bot persona"
                         className="p-1.5 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-amber-500 dark:text-amber-400 transition-colors cursor-pointer"
                       >
                         <Dices size={14} />
@@ -345,7 +348,7 @@ export const LobbyPage = () => {
                       <button
                         type="button"
                         onClick={() => setEditingTeammate(operative)}
-                        title="Edit Operative Dossier"
+                        title="Edit Persona"
                         className="px-2.5 py-1 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Edit3 size={12} />
@@ -371,31 +374,16 @@ export const LobbyPage = () => {
               animate={{ opacity: 1, scale: 1 }}
               className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6 border-2 dark:border-amber-400 border-amber-500 bg-gradient-to-br dark:from-game-panel dark:to-game-dark from-amber-50/70 to-white shadow-xl"
             >
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <Crown size={20} className="text-amber-500 fill-current" />
+                  <Crown size={22} className="text-amber-500 fill-current" />
                   <h3 className="font-display font-black text-xl dark:text-white text-slate-900">
-                    Lead Inquisitor Command Station
+                    Host Control Station
                   </h3>
                 </div>
-                <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600 font-medium">
-                  All operatives have established signal link. When you click <strong className="text-amber-500">START GAME</strong>, all {teamSize} operatives will be dispatched simultaneously into the Interrogation Chamber!
+                <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600">
+                  Everyone is in the lobby! When you click <strong className="text-amber-500 font-bold">START GAME</strong>, all {teamSize} players will be dispatched into the interrogation chamber together.
                 </p>
-              </div>
-
-              <div className="p-4 rounded-xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200 grid grid-cols-3 gap-3 text-center font-mono text-xs">
-                <div>
-                  <div className="text-[10px] dark:text-slate-400 text-slate-500 font-bold">OPERATIVES</div>
-                  <div className="text-lg font-black text-amber-500">{teamSize} Seats</div>
-                </div>
-                <div>
-                  <div className="text-[10px] dark:text-slate-400 text-slate-500 font-bold">PACING</div>
-                  <div className="text-lg font-black text-emerald-500">{difficulty}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] dark:text-slate-400 text-slate-500 font-bold">PROTOCOL</div>
-                  <div className="text-lg font-black text-amber-500 truncate">{roomType}</div>
-                </div>
               </div>
 
               {/* Big Glowing Start Button */}
@@ -410,18 +398,18 @@ export const LobbyPage = () => {
                 {isStarting ? (
                   <>
                     <span className="w-5 h-5 border-3 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                    <span>DISPATCHING CHAMBER...</span>
+                    <span>STARTING GAME...</span>
                   </>
                 ) : (
                   <>
                     <Play size={22} className="fill-current" />
-                    <span>START GAME — DISPATCH CHAMBER ({teamSize} OPERATIVES) →</span>
+                    <span>START GAME — DISPATCH ALL {teamSize} PLAYERS →</span>
                   </>
                 )}
               </motion.button>
             </motion.div>
           ) : (
-            /* GUEST VIEW: WAITING FOR HOST (Smash Karts / Among Us style) */
+            /* GUEST VIEW: WAITING FOR HOST */
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -432,10 +420,10 @@ export const LobbyPage = () => {
                   <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping flex-shrink-0" />
                   <div>
                     <div className="font-display font-extrabold text-sm dark:text-emerald-300 text-emerald-900">
-                      CONNECTED TO FREQUENCY: {roomId}
+                      CONNECTED TO ROOM: {roomId}
                     </div>
                     <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                      Clearance Verified • Operative Slot Reserved
+                      Seat Reserved • Ready for Launch
                     </div>
                   </div>
                 </div>
@@ -444,50 +432,45 @@ export const LobbyPage = () => {
                 </span>
               </div>
 
-              <div className="text-center py-6 space-y-4">
-                <div className="inline-flex p-5 rounded-full bg-amber-500/15 border-2 border-amber-500/40 text-amber-500 dark:text-amber-400">
-                  <Radio size={42} className="animate-pulse" />
+              <div className="text-center py-6 space-y-3">
+                <div className="inline-flex p-4 rounded-full bg-amber-500/15 border-2 border-amber-500/40 text-amber-500 dark:text-amber-400">
+                  <Radio size={36} className="animate-pulse" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <h4 className="font-display font-black text-lg sm:text-xl dark:text-white text-slate-900">
-                    WAITING FOR HOST ({hostDisplayName}) TO START THE MISSION...
+                    Waiting for Host ({hostDisplayName}) to start the game...
                   </h4>
-                  <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600 max-w-lg mx-auto font-medium">
-                    Your terminal is synchronized with room frequency <strong>{roomId}</strong>. Please stand by in the lobby. As soon as the host initiates dispatch, everyone will transition into the interrogation chamber together.
+                  <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600 max-w-lg mx-auto font-medium">
+                    You are in the room! Keep this tab open. As soon as the host hits Start, you will automatically enter the interrogation cell.
                   </p>
                 </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-300 flex items-center gap-3 text-xs font-mono text-amber-500 font-bold">
-                <Sparkles size={16} className="flex-shrink-0" />
-                <span>Tip: You can use the Lobby Comms on the right to send tactical pings before starting!</span>
               </div>
             </motion.div>
           )}
         </div>
 
-        {/* Right: Pre-Game Lobby Comms & Tactical Quick Pings (5 cols) */}
+        {/* Right: Pre-Game Lobby Comms (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="tactical-panel rounded-2xl p-6 space-y-4 flex flex-col justify-between h-[420px]">
+          <div className="tactical-panel rounded-2xl p-6 space-y-4 flex flex-col justify-between h-[400px]">
             <div>
               <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200 mb-3">
                 <div className="flex items-center gap-2">
                   <MessageSquare size={16} className="text-amber-500" />
                   <h3 className="font-display font-bold text-sm dark:text-white text-slate-900">
-                    Lobby Pre-Game Comms
+                    Lobby Pre-Game Chat
                   </h3>
                 </div>
-                <span className="text-[10px] font-mono text-emerald-500 font-bold">LIVE SYNC</span>
+                <span className="text-[10px] font-mono text-emerald-500 font-bold">LIVE CHAT</span>
               </div>
 
               {/* Quick Reactions Bar */}
               <div className="flex flex-wrap gap-1.5 mb-3">
-                {['👋 Ready!', '🕵️ Let\'s find the AI', '⚡ Watch for deflections', '🎯 I\'m innocent'].map((quick, qIdx) => (
+                {QUICK_CHAT_OPTIONS.map((quick, qIdx) => (
                   <button
                     key={qIdx}
                     type="button"
                     onClick={() => handleSendQuickReaction(quick)}
-                    className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer transition-colors"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-sans font-medium dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer transition-colors"
                   >
                     {quick}
                   </button>
@@ -495,7 +478,7 @@ export const LobbyPage = () => {
               </div>
 
               {/* Messages feed */}
-              <div className="space-y-2.5 overflow-y-auto max-h-[220px] pr-1 font-mono text-xs">
+              <div className="space-y-2.5 overflow-y-auto max-h-[200px] pr-1 font-mono text-xs">
                 {messages && messages.length > 0 ? (
                   messages.slice(-8).map((msg, mIdx) => (
                     <div
@@ -510,7 +493,7 @@ export const LobbyPage = () => {
                     >
                       {!msg.isSystem && (
                         <div className="flex items-center justify-between text-[10px] font-bold text-amber-500 mb-0.5">
-                          <span>{msg.senderName || 'Operative'}</span>
+                          <span>{msg.senderName || 'Player'}</span>
                           <span className="opacity-60">{msg.timestamp || 'Just now'}</span>
                         </div>
                       )}
@@ -518,8 +501,8 @@ export const LobbyPage = () => {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-10 dark:text-slate-500 text-slate-400 text-xs font-mono">
-                    Tactical comms open. Send a message to fellow operatives.
+                  <div className="text-center py-10 dark:text-slate-500 text-slate-400 text-xs font-sans">
+                    Say hi or send a quick reaction to fellow players!
                   </div>
                 )}
               </div>
@@ -531,8 +514,8 @@ export const LobbyPage = () => {
                 type="text"
                 value={lobbyChatText}
                 onChange={(e) => setLobbyChatText(e.target.value)}
-                placeholder="Type pre-game transmission..."
-                className="flex-1 px-3 py-2 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-xs focus:outline-none focus:border-amber-500 dark:text-white text-slate-900"
+                placeholder="Type a message to squad..."
+                className="flex-1 px-3.5 py-2 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-sans text-xs focus:outline-none focus:border-amber-500 dark:text-white text-slate-900"
               />
               <button
                 type="submit"

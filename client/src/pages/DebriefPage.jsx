@@ -41,16 +41,16 @@ export const DebriefPage = () => {
   }
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {/* Debrief Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b dark:border-slate-800 border-slate-200">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b dark:border-slate-800 border-slate-200">
         <div>
           <div className="flex items-center gap-2 mb-2 font-mono text-xs font-bold text-amber-500 uppercase tracking-widest">
             <Award size={14} />
-            <span>MISSION CASE RESOLUTION DEBRIEF</span>
+            <span>MATCH RESULT // POST-GAME DEBRIEF</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black font-display dark:text-white text-slate-900">
-            {isVictory ? '🎉 TACTICAL VICTORY // INFILTRATOR UNMASKED' : '💀 MISSION COMPROMISED // TARGET ESCAPED'}
+          <h1 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900">
+            {isVictory ? '🎉 VICTORY! YOU CAUGHT THE BOT!' : '💀 DEFEAT! THE BOT ESCAPED!'}
           </h1>
         </div>
 
@@ -59,12 +59,12 @@ export const DebriefPage = () => {
           whileTap={{ scale: 0.96 }}
           onClick={() => {
             resetGame();
-            navigate('/lobby');
+            navigate('/create');
           }}
           className="px-5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center gap-2 shadow-tactical-gold cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white"
         >
           <RefreshCw size={14} />
-          <span>INITIALIZE NEW SESSION</span>
+          <span>PLAY AGAIN</span>
         </motion.button>
       </div>
 
@@ -82,7 +82,7 @@ export const DebriefPage = () => {
           <div className="tactical-panel rounded-2xl p-6 text-center">
             <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 mb-1 flex items-center justify-center gap-1.5 uppercase font-bold">
               <Zap size={14} className="text-amber-500" />
-              Strikes Preserved
+              Strikes Left
             </div>
             <div className="text-3xl font-black dark:text-slate-100 text-slate-900 font-mono">
               {strikesRemaining} / {maxStrikes}
@@ -92,7 +92,7 @@ export const DebriefPage = () => {
           <div className="tactical-panel rounded-2xl p-6 text-center">
             <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 mb-1 flex items-center justify-center gap-1.5 uppercase font-bold">
               <Target size={14} className="text-emerald-500" />
-              Exchanges Required
+              Messages Sent
             </div>
             <div className="text-3xl font-black text-emerald-500 font-mono">{messages.length}</div>
           </div>
@@ -104,7 +104,7 @@ export const DebriefPage = () => {
         {/* Suspect Roster Result */}
         <div className="lg:col-span-5 space-y-3">
           <h3 className="text-sm font-mono font-bold text-amber-500 dark:text-amber-400 uppercase tracking-widest">
-            Suspect Personnel Roster
+            Players & Suspects
           </h3>
           <div className="space-y-2.5">
             {suspects.map((s) => (
@@ -132,7 +132,7 @@ export const DebriefPage = () => {
                     {s.isCleared ? 'CLEARED' : 'ACCUSED'}
                   </span>
                   <div className="text-[10px] font-mono dark:text-slate-300 text-slate-600 font-bold mt-0.5">
-                    Score: {s.pickScore}%
+                    Suspicion: {s.pickScore}%
                   </div>
                 </div>
               </div>
@@ -143,13 +143,13 @@ export const DebriefPage = () => {
         {/* Message Transcript Record */}
         <div className="lg:col-span-7 space-y-3">
           <h3 className="text-sm font-mono font-bold text-amber-500 dark:text-amber-400 uppercase tracking-widest">
-            Complete Dialogue Archive ({messages.length} Entries)
+            Chat History ({messages.length} messages)
           </h3>
           <div className="tactical-panel rounded-2xl p-4 max-h-[450px] overflow-y-auto space-y-3">
             {messages.map((m) => (
               <div key={m.id} className="text-xs p-3 rounded-lg dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-200">
                 <div className="flex items-center justify-between font-mono text-[10px] opacity-90 mb-1">
-                  <span className="font-bold text-amber-500">{m.senderName || 'SYSTEM'}</span>
+                  <span className="font-bold text-amber-500">{m.senderName || 'ROOM'}</span>
                   <span className="dark:text-slate-300 text-slate-500 font-semibold">{m.timestamp}</span>
                 </div>
                 <div className="dark:text-slate-100 text-slate-900 font-sans text-xs font-medium">{m.content}</div>
