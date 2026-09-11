@@ -11,6 +11,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import confetti from 'canvas-confetti';
 import { AVATAR_PRESETS, getAvatarById } from '../data/avatars';
 import { generateClassyName, generateClassyPersona, PERSONALITIES } from '../data/names';
+import { generateRandomRoomCode, generateRandomPasscode } from '../data/roomCodes';
 import { TIER_QUESTIONS, INITIAL_SUSPECTS, INITIAL_MESSAGES } from '../data/mockData';
 import * as API from '../services/api';
 import { getSocket, disconnectSocket } from '../services/socket';
@@ -31,8 +32,8 @@ export const GameProvider = ({ children }) => {
   const [userAvatarId, setUserAvatarId] = useState('avatar_noir_fedora');
 
   // ── Room Config ───────────────────────────────────────────────────────────
-  const [roomId, setRoomId] = useState(() => `ROOM-${Math.floor(Math.random() * 8999) + 1000}`);
-  const [roomPassword, setRoomPassword] = useState(() => `${Math.floor(Math.random() * 8999) + 1000}`);
+  const [roomId, setRoomId] = useState(() => generateRandomRoomCode('TACTICAL'));
+  const [roomPassword, setRoomPassword] = useState(() => generateRandomPasscode());
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [roomType, setRoomType] = useState('AI_INFILTRATOR');
   const [difficulty, setDifficulty] = useState('MEDIUM');
@@ -331,9 +332,9 @@ export const GameProvider = ({ children }) => {
     setUserAvatarId(randomAvatar.id);
   }, []);
 
-  const randomizeRoomSecurity = useCallback(() => {
-    const newRoomCode = `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
-    const newPasscode = `${Math.floor(Math.random() * 8999) + 1000}`;
+  const randomizeRoomSecurity = useCallback((presetStyle = 'TACTICAL') => {
+    const newRoomCode = generateRandomRoomCode(presetStyle);
+    const newPasscode = generateRandomPasscode();
     setRoomId(newRoomCode);
     setRoomPassword(newPasscode);
   }, []);

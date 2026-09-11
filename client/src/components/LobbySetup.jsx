@@ -5,6 +5,7 @@ import { useGame } from '../context/GameContext';
 import { AvatarSelector } from './AvatarSelector';
 import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
+import { RoomCodeSelector } from './RoomCodeSelector';
 import { getAvatarById } from '../data/avatars';
 import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio } from 'lucide-react';
 
@@ -272,69 +273,13 @@ export const LobbySetup = () => {
         >
           {activeTab === 'CREATE' ? (
             <>
-              {/* Section 1: Room Passcode & Private Security */}
-              <div className="tactical-panel rounded-2xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
-                    <KeyRound size={15} />
-                    Chamber Access & Leader Passcode
-                  </label>
-                  <button
-                    type="button"
-                    onClick={randomizeRoomSecurity}
-                    className="text-[11px] font-mono text-amber-500 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer font-bold"
-                  >
-                    <Dices size={13} />
-                    <span>Randomize</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                      Room ID Code
-                    </label>
-                    <input
-                      type="text"
-                      value={roomId}
-                      onChange={(e) => setRoomId(e.target.value.toUpperCase())}
-                      className="w-full px-3.5 py-2.5 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-xs font-bold text-amber-500 dark:text-amber-400 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                      Security Passcode (Leader Set)
-                    </label>
-                    <input
-                      type="text"
-                      value={roomPassword}
-                      onChange={(e) => setRoomPassword(e.target.value)}
-                      placeholder="e.g. 4821"
-                      className="w-full px-3.5 py-2.5 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-xs font-bold text-emerald-500 dark:text-emerald-400 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-[11px] font-mono dark:text-slate-300 text-slate-600 font-semibold">
-                    Share passcode with party members.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  >
-                    {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-                    <span>{copied ? 'COPIED TO CLIPBOARD' : 'COPY INVITE'}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 font-mono text-[11px] font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-                  <span className="truncate">CHAMBER FREQUENCY SECURED: {roomId} (Passcode: {roomPassword})</span>
-                </div>
-              </div>
+              {/* Section 1: Room Codename & Security Selector */}
+              <RoomCodeSelector
+                roomId={roomId}
+                setRoomId={setRoomId}
+                roomPassword={roomPassword}
+                setRoomPassword={setRoomPassword}
+              />
 
               {/* Section 2: Team Size Selector */}
               <div className="tactical-panel rounded-2xl p-6 space-y-3">

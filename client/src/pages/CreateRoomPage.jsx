@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { AvatarSelector } from '../components/AvatarSelector';
 import { NameGenerator } from '../components/NameGenerator';
+import { RoomCodeSelector } from '../components/RoomCodeSelector';
 import { getAvatarById } from '../data/avatars';
 import {
   Shield,
@@ -211,64 +212,13 @@ export const CreateRoomPage = () => {
           transition={{ delay: 0.15 }}
           className="lg:col-span-5 space-y-6 flex flex-col justify-between"
         >
-          {/* Section 1: Room ID & Passcode */}
-          <div className="tactical-panel rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
-                <KeyRound size={15} />
-                2. Chamber Code & Security
-              </label>
-              <button
-                type="button"
-                onClick={randomizeRoomSecurity}
-                className="text-[11px] font-mono text-amber-500 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer font-bold"
-              >
-                <Dices size={13} />
-                <span>Randomize</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                  Room ID Code
-                </label>
-                <input
-                  type="text"
-                  value={roomId}
-                  onChange={(e) => setRoomId(e.target.value.toUpperCase())}
-                  className="w-full px-3.5 py-2.5 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-xs font-bold text-amber-500 dark:text-amber-400 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                  Passcode (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={roomPassword}
-                  onChange={(e) => setRoomPassword(e.target.value)}
-                  placeholder="e.g. 4821"
-                  className="w-full px-3.5 py-2.5 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-xs font-bold text-emerald-500 dark:text-emerald-400 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] font-mono dark:text-slate-300 text-slate-600 font-semibold">
-                Share code with party members to join.
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyInvite}
-                className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
-              >
-                {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-                <span>{copied ? 'COPIED' : 'COPY CODE'}</span>
-              </button>
-            </div>
-          </div>
+          {/* Section 1: Room Codename & Passcode Selector */}
+          <RoomCodeSelector
+            roomId={roomId}
+            setRoomId={setRoomId}
+            roomPassword={roomPassword}
+            setRoomPassword={setRoomPassword}
+          />
 
           {/* Section 2: Capacity / Team Size */}
           <div className="tactical-panel rounded-2xl p-6 space-y-3">

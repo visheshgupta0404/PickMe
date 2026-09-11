@@ -41,6 +41,28 @@ export const normalizeRoomId = (rawId) => {
   return id.toUpperCase().replace(/\s+/g, '-');
 };
 
+/**
+ * Robust room lookup supporting raw custom codes, normalized IDs, and case-insensitivity
+ */
+export const findActiveRoom = (rawRoomId) => {
+  if (!rawRoomId) return null;
+  const raw = String(rawRoomId).trim();
+  if (activeRooms.has(raw)) return activeRooms.get(raw);
+  
+  const normalized = normalizeRoomId(raw);
+  if (activeRooms.has(normalized)) return activeRooms.get(normalized);
+  
+  // Case-insensitive / whitespace-tolerant lookup
+  const lower = raw.toLowerCase();
+  const normLower = normalized.toLowerCase();
+  for (const [key, room] of activeRooms.entries()) {
+    if (key.toLowerCase() === lower || key.toLowerCase() === normLower) {
+      return room;
+    }
+  }
+  return null;
+};
+
 // Helper to sanitize room state (Never leak hiddenOneId during active play!)
 export const sanitizeRoomState = (room) => {
   if (!room) return null;
@@ -274,8 +296,7 @@ export const createRoom = ({
 
 // 2. Join Chamber / Lobby Slot
 export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode }) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room) {
     const activeList = Array.from(activeRooms.keys()).filter(k => activeRooms.get(k)?.status === 'LOBBY');
     if (activeList.length > 0) {
@@ -283,6 +304,8 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
     }
     throw new Error(`Chamber "${rawRoomId}" not found. No active chambers open. Please have host create chamber first.`);
   }
+
+  const roomId = room.id;
 
   if (room.passcode) {
     const expectedPass = String(room.passcode).trim();
@@ -348,8 +371,7 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
 
 // 3. Start Game Session (Transitions LOBBY -> IN_PROGRESS)
 export const startGameSession = (rawRoomId, hostPlayerId) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room) throw new Error(`Room "${rawRoomId}" not found.`);
   if (room.status === 'IN_PROGRESS') return sanitizeRoomState(room);
 
@@ -397,8 +419,7 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
 
 // 4. Join Chamber via Passcode (Legacy / REST endpoint)
 export const joinRoom = ({ roomId: rawRoomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room) {
     throw new Error(`Room "${rawRoomId}" not found. Please verify the Room ID.`);
   }
@@ -416,16 +437,14 @@ export const joinRoom = ({ roomId: rawRoomId, passcode, playerName = 'Guest Agen
 
 // 3. Get Active Room State
 export const getRoom = (rawRoomId) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room) return null;
   return sanitizeRoomState(room);
 };
 
 // 4. Advance CSP Round & Escalation
 export const advanceNextRound = (rawRoomId) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
   room.currentRound += 1;
@@ -464,8 +483,7 @@ export const advanceNextRound = (rawRoomId) => {
 
 // 5. Post Message (used by REST controller only — Socket.IO bypasses this directly)
 export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
   const wordCount = (content || '').trim().split(/\s+/).filter(Boolean).length;
@@ -528,8 +546,7 @@ export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, con
 
 // 6. Execute Pick Accusation Warrant
 export const executeRoomPick = (rawRoomId, { suspectId }) => {
-  const roomId = normalizeRoomId(rawRoomId);
-  const room = activeRooms.get(roomId);
+  const room = findActiveRoom(rawRoomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
   const targetSuspect = room.suspects.find(s => s.id === suspectId);
