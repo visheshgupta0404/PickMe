@@ -33,7 +33,8 @@ export const TimerConstraintBar = () => {
                 isUrgent ? 'text-rose-500 dark:text-rose-400 animate-pulse' : 'dark:text-white text-slate-900'
               }`}
             >
-              00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+              {/* BUG-001 FIX: proper mm:ss format */}
+              {Math.floor(timeLeft / 60).toString().padStart(2, '0')}:{(timeLeft % 60).toString().padStart(2, '0')}
             </div>
           </div>
         </div>

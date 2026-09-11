@@ -5,7 +5,7 @@ import { getAvatarById } from '../data/avatars';
 import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign } from 'lucide-react';
 
 export const InterrogationChat = () => {
-  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects } = useGame();
+  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects, chatWordCountError } = useGame();
   const [inputText, setInputText] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const messagesEndRef = useRef(null);
@@ -192,7 +192,15 @@ export const InterrogationChat = () => {
         ))}
       </div>
 
-      {/* Input Box with Practical Word Constraint Validation */}
+        {/* Word Count Error Banner (server-side rejection) */}
+        {chatWordCountError && (
+          <div className="px-3.5 py-2.5 border-t dark:border-rose-900/50 border-rose-200 dark:bg-rose-950/60 bg-rose-50 flex items-center gap-2 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold">
+            <AlertCircle size={13} className="flex-shrink-0" />
+            <span>{chatWordCountError}</span>
+          </div>
+        )}
+
+        {/* Input Box with Practical Word Constraint Validation */}
       <form onSubmit={handleSubmit} className="p-3.5 border-t dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 space-y-2">
         <div className="flex items-center justify-between text-xs font-mono">
           <span className="dark:text-slate-300 text-slate-700 font-semibold">

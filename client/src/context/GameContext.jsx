@@ -40,6 +40,7 @@ export const GameProvider = ({ children }) => {
   const [gameStatus, setGameStatus] = useState('LOBBY');
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [chatWordCountError, setChatWordCountError] = useState(''); // BUG-009 fix
 
   // ── Presence ──────────────────────────────────────────────────────────────
   const [presenceList, setPresenceList] = useState([]);
@@ -166,12 +167,12 @@ export const GameProvider = ({ children }) => {
     const sock = getSocket();
     socketRef.current = sock;
 
-    sock.on('connect', () => {
-      setIsSocketConnected(true);
-    });
-    sock.on('disconnect', () => {
-      setIsSocketConnected(false);
-    });
+    // BUG-002 FIX: check if already connected (singleton may return live socket)
+    if (sock.connected) setIsSocketConnected(true);
+
+    sock.on('connect', () => setIsSocketConnected(true));
+    sock.on('disconnect', () => setIsSocketConnected(false));
+    sock.on('connect_error', () => setIsSocketConnected(false));
 
     // ── Incoming Socket Events ────────────────────────────────────────────
     
@@ -191,8 +192,12 @@ export const GameProvider = ({ children }) => {
       setCurrentRound(room.currentRound);
       setSuspects(room.suspects);
       if (room.messages?.length) setMessages(room.messages);
-      if (room.status && room.status !== 'IN_PROGRESS') {
-        setGameStatus(room.status);
+      // BUG-004 FIX: always sync gameStatus from room:state
+      if (room.status) {
+        setGameStatus(prev => {
+          if (prev === 'VICTORY' || prev === 'DEFEAT') return prev; // don't overwrite terminal states
+          return room.status;
+        });
         if (room.status === 'VICTORY') {
           confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
         }
@@ -232,10 +237,11 @@ export const GameProvider = ({ children }) => {
     });
 
     // Pick result
-    sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs }) => {
+    sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs, efficiencyScore: eff }) => {
       setStrikesRemaining(sr);
       if (newMsgs?.length) setMessages(newMsgs);
       if (status === 'VICTORY') {
+        if (eff !== undefined) setEfficiencyScore(eff); // BUG-007 FIX: set efficiency from server
         setGameStatus('VICTORY');
         confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
       } else if (status === 'DEFEAT') {
@@ -243,9 +249,10 @@ export const GameProvider = ({ children }) => {
       }
     });
 
-    // Word count violation feedback
+    // BUG-009 FIX: Word count violation — show visible UI feedback
     sock.on('chat:word_count_error', ({ message }) => {
-      console.warn('[GameContext] Word count error:', message);
+      setChatWordCountError(message || 'Statement too short for current constraints.');
+      setTimeout(() => setChatWordCountError(''), 4000); // auto-clear after 4s
     });
 
     // Error
@@ -254,6 +261,9 @@ export const GameProvider = ({ children }) => {
     });
 
     return () => {
+      sock.off('connect');
+      sock.off('disconnect');
+      sock.off('connect_error');
       sock.off('room:state');
       sock.off('chat:message');
       sock.off('bot:typing');
@@ -292,6 +302,41 @@ export const GameProvider = ({ children }) => {
     setRoomId(newRoomCode);
     setRoomPassword(newPasscode);
   }, []);
+
+  // ── joinRoom (for JOIN tab) ────────────────────────────────────────────────
+  // BUG-003 FIX: emit room:join instead of room:create
+  const joinRoom = useCallback((targetRoomId, passcode) => {
+    return new Promise((resolve, reject) => {
+      if (!socketRef.current?.connected) {
+        // Fallback: just start a local game
+        localStartGame(roomType, difficulty, teamSize, passcode);
+        setRoomId(targetRoomId);
+        resolve(null);
+        return;
+      }
+
+      socketRef.current.emit('room:join', {
+        roomId: targetRoomId,
+        passcode,
+        player: {
+          id: 'player_user', name: userName, avatarId: userAvatarId,
+          title: userTitle, isBot: false, isHost: false
+        }
+      });
+
+      socketRef.current.once('room:state', (room) => {
+        if (!room) { reject(new Error('Room not found or wrong passcode')); return; }
+        activeRoomIdRef.current = room.id;
+        resolve(room);
+      });
+
+      socketRef.current.once('error', ({ message }) => {
+        reject(new Error(message || 'Failed to join room'));
+      });
+
+      setTimeout(() => reject(new Error('Join timed out — room may not exist')), 5000);
+    });
+  }, [userName, userAvatarId, userTitle, roomType, difficulty, teamSize]);
 
   // ── startGame ─────────────────────────────────────────────────────────────
   const startGame = useCallback(async (selectedMode, selectedDifficulty, selectedTeamSize, customPasscode) => {
@@ -449,13 +494,15 @@ export const GameProvider = ({ children }) => {
       setTimeLeft(prev => {
         if (prev <= 1) {
           advanceToNextRound();
-          return startingTimer;
+          // BUG-005 FIX: don't reset to startingTimer here — advanceToNextRound sets new time.
+          // Return a safe value; the actual new timer is set inside advanceToNextRound.
+          return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [gameStatus, advanceToNextRound, startingTimer]);
+  }, [gameStatus, advanceToNextRound]);
 
   // ── sendMessage ────────────────────────────────────────────────────────────
   const sendMessage = useCallback((text) => {
@@ -573,6 +620,11 @@ export const GameProvider = ({ children }) => {
     setEfficiencyScore(0);
     setInspectingDossierSuspect(null);
     setPresenceList([]);
+    setChatWordCountError('');
+    setIsBotTyping(false);
+    setTypingBotName('');
+    setCurrentRound(1);
+    setMessages([]);
   }, []);
 
   const activeQuestion = TIER_QUESTIONS[currentQuestionIndex] || TIER_QUESTIONS[0];
@@ -588,7 +640,7 @@ export const GameProvider = ({ children }) => {
       randomizeRoomSecurity, isBackendConnected, isSocketConnected,
       // Game State
       roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize,
-      gameStatus, setGameStatus, startGame, resetGame,
+      gameStatus, setGameStatus, startGame, joinRoom, resetGame,
       // CSP
       currentRound, timeLeft, startingTimer, minWords, activeQuestion, advanceToNextRound,
       // Suspects & Strikes
@@ -596,7 +648,7 @@ export const GameProvider = ({ children }) => {
       lastAccusedSuspect, efficiencyScore, activeAccuseModal, setActiveAccuseModal,
       inspectingDossierSuspect, setInspectingDossierSuspect,
       // Chat
-      messages, sendMessage, isBotTyping, typingBotName,
+      messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
       // Presence
       presenceList,
     }}>

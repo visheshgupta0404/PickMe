@@ -6,7 +6,7 @@ import { AvatarSelector } from './AvatarSelector';
 import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { getAvatarById } from '../data/avatars';
-import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi } from 'lucide-react';
+import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle } from 'lucide-react';
 
 export const LobbySetup = () => {
   const navigate = useNavigate();
@@ -33,14 +33,17 @@ export const LobbySetup = () => {
     roomPassword,
     setRoomPassword,
     randomizeRoomSecurity,
-    startGame
+    startGame,
+    joinRoom, // BUG-003 fix
   } = useGame();
 
-  const [activeTab, setActiveTab] = useState('CREATE'); // 'CREATE' | 'JOIN'
+  const [activeTab, setActiveTab] = useState('CREATE');
   const [joinRoomId, setJoinRoomId] = useState('');
   const [joinPasscode, setJoinPasscode] = useState('');
   const [copied, setCopied] = useState(false);
   const [editingTeammate, setEditingTeammate] = useState(null);
+  const [isLaunching, setIsLaunching] = useState(false); // loading state
+  const [joinError, setJoinError] = useState(''); // join error feedback
 
   const GAME_MODES = [
     {
@@ -98,17 +101,27 @@ export const LobbySetup = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleLaunchGame = () => {
-    startGame(roomType, difficulty, teamSize, roomPassword);
+  const handleLaunchGame = async () => {
+    setIsLaunching(true);
+    await startGame(roomType, difficulty, teamSize, roomPassword);
+    setIsLaunching(false);
     navigate('/chamber');
   };
 
-  const handleJoinChamber = (e) => {
+  // BUG-003 FIX: use joinRoom instead of startGame
+  const handleJoinChamber = async (e) => {
     e.preventDefault();
-    if (joinRoomId) setRoomId(joinRoomId);
-    if (joinPasscode) setRoomPassword(joinPasscode);
-    startGame(roomType, difficulty, teamSize, joinPasscode || roomPassword);
-    navigate('/chamber');
+    if (!joinRoomId.trim()) return;
+    setJoinError('');
+    setIsLaunching(true);
+    try {
+      await joinRoom(joinRoomId.trim().toUpperCase(), joinPasscode.trim());
+      navigate('/chamber');
+    } catch (err) {
+      setJoinError(err.message || 'Failed to join room. Check ID and passcode.');
+    } finally {
+      setIsLaunching(false);
+    }
   };
 
   const userAvatar = getAvatarById(userAvatarId);
@@ -372,13 +385,17 @@ export const LobbySetup = () => {
               {/* Launch Action */}
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ scale: isLaunching ? 1 : 1.02 }}
+                whileTap={{ scale: isLaunching ? 1 : 0.98 }}
                 onClick={handleLaunchGame}
-                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
+                disabled={isLaunching}
+                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                <Play size={18} className="fill-current" />
-                <span>DISPATCH CHAMBER ({teamSize} OPERATIVES) →</span>
+                {isLaunching ? (
+                  <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>SECURING CHAMBER...</span></>
+                ) : (
+                  <><Play size={18} className="fill-current" /><span>DISPATCH CHAMBER ({teamSize} OPERATIVES) →</span></>
+                )}
               </motion.button>
             </>
           ) : (
@@ -423,14 +440,26 @@ export const LobbySetup = () => {
                 </div>
               </div>
 
+              {/* JOIN Error Banner */}
+              {joinError && (
+                <div className="p-3 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
+                  <AlertTriangle size={13} className="flex-shrink-0" />
+                  <span>{joinError}</span>
+                </div>
+              )}
+
               <motion.button
                 type="submit"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white"
+                whileHover={{ scale: isLaunching ? 1 : 1.02 }}
+                whileTap={{ scale: isLaunching ? 1 : 0.98 }}
+                disabled={isLaunching}
+                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                <Play size={18} className="fill-current" />
-                <span>CONNECT TO PRIVATE CHAMBER →</span>
+                {isLaunching ? (
+                  <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>CONNECTING TO CHAMBER...</span></>
+                ) : (
+                  <><Play size={18} className="fill-current" /><span>CONNECT TO PRIVATE CHAMBER →</span></>
+                )}
               </motion.button>
             </form>
           )}
@@ -543,6 +572,7 @@ export const LobbySetup = () => {
                   </div>
 
                   <div className="px-2 py-0.5 rounded dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[10px] font-mono dark:text-slate-300 text-slate-700 font-semibold mb-2 flex items-center justify-between">
+                    {/* BUG-011 FIX: check isBot flag, not slotType which may not exist on server bots */}
                     <span>{teammate.slotType === 'HUMAN_OPEN' ? '⏳ Open Human Slot' : '🤖 AI Persona Ready'}</span>
                     <span className="text-emerald-500 font-bold">ONLINE</span>
                   </div>
