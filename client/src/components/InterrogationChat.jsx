@@ -5,7 +5,7 @@ import { getAvatarById } from '../data/avatars';
 import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign } from 'lucide-react';
 
 export const InterrogationChat = () => {
-  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects, chatWordCountError } = useGame();
+  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects, chatWordCountError, myPlayerId } = useGame();
   const [inputText, setInputText] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const messagesEndRef = useRef(null);
@@ -84,7 +84,8 @@ export const InterrogationChat = () => {
           }
 
           const avatar = getAvatarById(msg.avatarId);
-          const isUser = msg.isUser;
+          const isUser = msg.senderId ? msg.senderId === myPlayerId : msg.isUser;
+          const isOtherHuman = !isUser && !msg.isBot;
 
           return (
             <motion.div
@@ -103,6 +104,8 @@ export const InterrogationChat = () => {
                 className={`max-w-[82%] rounded-2xl p-4 text-xs leading-relaxed border ${
                   isUser
                     ? 'dark:bg-slate-900 dark:border-amber-400/60 dark:text-white bg-amber-50 border-amber-300 text-slate-900 rounded-tr-none shadow-sm'
+                    : isOtherHuman
+                    ? 'dark:bg-slate-950 dark:border-emerald-500/50 dark:text-slate-100 bg-emerald-50/50 border-emerald-300 text-slate-900 rounded-tl-none shadow-sm'
                     : 'dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 bg-white border-slate-200 text-slate-900 rounded-tl-none shadow-sm'
                 }`}
               >
@@ -120,6 +123,16 @@ export const InterrogationChat = () => {
                     {isUser && (
                       <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500 text-slate-950 font-black">
                         YOU
+                      </span>
+                    )}
+                    {isOtherHuman && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 font-bold">
+                        HUMAN AGENT
+                      </span>
+                    )}
+                    {msg.isBot && (
+                      <span className="text-[9px] px-1 py-0.2 rounded dark:bg-slate-800 bg-slate-200 dark:text-slate-400 text-slate-600 border dark:border-slate-700 border-slate-300 font-mono">
+                        AI BOT
                       </span>
                     )}
                   </div>

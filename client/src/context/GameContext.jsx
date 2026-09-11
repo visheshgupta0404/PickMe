@@ -152,6 +152,18 @@ export const GameProvider = ({ children }) => {
   const [activeAccuseModal, setActiveAccuseModal] = useState(null);
   const [inspectingDossierSuspect, setInspectingDossierSuspect] = useState(null);
 
+  // Persistent Player Identity for Multiplayer
+  const [myPlayerId] = useState(() => {
+    let stored = sessionStorage.getItem('pickme_player_id');
+    if (!stored) {
+      stored = 'player_' + Math.random().toString(36).substring(2, 9);
+      sessionStorage.setItem('pickme_player_id', stored);
+    }
+    return stored;
+  });
+  const [hostPlayerId, setHostPlayerId] = useState(null);
+  const isHost = !hostPlayerId || hostPlayerId === myPlayerId;
+
   const timerRef = useRef(null);
   const socketRef = useRef(null);
   const activeRoomIdRef = useRef(null);
@@ -176,10 +188,12 @@ export const GameProvider = ({ children }) => {
 
     // ── Incoming Socket Events ────────────────────────────────────────────
     
-    // Full room state sync (on join + after picks)
+    // Full room state sync (on join + after picks + lobby updates)
     sock.on('room:state', (room) => {
       if (!room) return;
+      activeRoomIdRef.current = room.id;
       setRoomId(room.id);
+      if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
       setRoomType(room.mode);
       setDifficulty(room.difficulty);
       setTeamSize(room.teamSize);
@@ -202,6 +216,27 @@ export const GameProvider = ({ children }) => {
           confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
         }
       }
+    });
+
+    // Synchronized Launch (Host dispatches chamber -> all operatives transition together)
+    sock.on('game:started', (room) => {
+      if (!room) return;
+      activeRoomIdRef.current = room.id;
+      setRoomId(room.id);
+      if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
+      setRoomType(room.mode);
+      setDifficulty(room.difficulty);
+      setTeamSize(room.teamSize);
+      setStartingTimer(room.startingTimer);
+      setTimeLeft(room.timeLeft);
+      setMinWords(room.minWords);
+      setStartingMinWords(room.startingMinWords);
+      setStrikesRemaining(room.strikesRemaining);
+      setMaxStrikes(room.maxStrikes);
+      setCurrentRound(room.currentRound);
+      setSuspects(room.suspects);
+      if (room.messages?.length) setMessages(room.messages);
+      setGameStatus('IN_PROGRESS');
     });
 
     // Individual chat message (from any player or bot)
@@ -265,6 +300,7 @@ export const GameProvider = ({ children }) => {
       sock.off('disconnect');
       sock.off('connect_error');
       sock.off('room:state');
+      sock.off('game:started');
       sock.off('chat:message');
       sock.off('bot:typing');
       sock.off('bot:typing:stop');
@@ -304,112 +340,155 @@ export const GameProvider = ({ children }) => {
   }, []);
 
   // ── joinRoom (for JOIN tab) ────────────────────────────────────────────────
-  // BUG-003 FIX: emit room:join instead of room:create
   const joinRoom = useCallback((targetRoomId, passcode) => {
     return new Promise((resolve, reject) => {
       if (!socketRef.current?.connected) {
-        // Fallback: just start a local game
-        localStartGame(roomType, difficulty, teamSize, passcode);
-        setRoomId(targetRoomId);
-        resolve(null);
+        reject(new Error('Connecting to server... please try again.'));
         return;
       }
+
+      const playerPayload = {
+        id: myPlayerId,
+        name: userName,
+        avatarId: userAvatarId,
+        title: userTitle,
+        isBot: false,
+        isHost: false
+      };
 
       socketRef.current.emit('room:join', {
         roomId: targetRoomId,
         passcode,
-        player: {
-          id: 'player_user', name: userName, avatarId: userAvatarId,
-          title: userTitle, isBot: false, isHost: false
-        }
+        player: playerPayload
       });
 
-      socketRef.current.once('room:state', (room) => {
-        if (!room) { reject(new Error('Room not found or wrong passcode')); return; }
+      const onJoined = ({ room }) => {
+        cleanup();
         activeRoomIdRef.current = room.id;
+        setRoomId(room.id);
+        setRoomPassword(room.passcode);
+        if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
+        setRoomType(room.mode);
+        setDifficulty(room.difficulty);
+        setTeamSize(room.teamSize);
+        setSuspects(room.suspects);
+        setGameStatus(room.status);
+        resolve(room);
+      };
+
+      const onError = ({ message }) => {
+        cleanup();
+        reject(new Error(message || 'Failed to join room'));
+      };
+
+      const cleanup = () => {
+        socketRef.current?.off('room:joined', onJoined);
+        socketRef.current?.off('error', onError);
+      };
+
+      socketRef.current.once('room:joined', onJoined);
+      socketRef.current.once('error', onError);
+
+      setTimeout(() => {
+        cleanup();
+        reject(new Error('Join timed out — room may not exist or code is invalid'));
+      }, 5000);
+    });
+  }, [myPlayerId, userName, userAvatarId, userTitle]);
+
+  // ── createLobby (Host initializes or updates room on server) ───────────────
+  const createLobby = useCallback((selectedMode, selectedDifficulty, selectedTeamSize, customPasscode) => {
+    const mode = selectedMode || roomType;
+    const diff = selectedDifficulty || difficulty;
+    const size = selectedTeamSize || teamSize;
+    const pass = customPasscode !== undefined ? customPasscode : roomPassword;
+
+    if (!socketRef.current?.connected) return Promise.resolve(null);
+
+    return new Promise((resolve) => {
+      const config = {
+        hostId: myPlayerId,
+        hostName: userName || 'Julian Sterling',
+        hostTitle: userTitle || 'Lead Inquisitor',
+        hostAvatarId: userAvatarId,
+        mode,
+        difficulty: diff,
+        teamSize: size,
+        passcode: pass,
+        customTeammates: teammates.slice(0, size - 1),
+        initialStatus: mode === 'SOLO' ? 'IN_PROGRESS' : 'LOBBY'
+      };
+
+      socketRef.current.emit('room:create', config);
+
+      socketRef.current.once('room:created', (room) => {
+        activeRoomIdRef.current = room.id;
+        setRoomId(room.id);
+        setRoomPassword(room.passcode);
+        setHostPlayerId(room.hostPlayerId || myPlayerId);
+        setRoomType(room.mode);
+        setDifficulty(room.difficulty);
+        setTeamSize(room.teamSize);
+        setSuspects(room.suspects);
+        setGameStatus(room.status);
         resolve(room);
       });
 
-      socketRef.current.once('error', ({ message }) => {
-        reject(new Error(message || 'Failed to join room'));
-      });
-
-      setTimeout(() => reject(new Error('Join timed out — room may not exist')), 5000);
+      setTimeout(() => resolve(null), 3000);
     });
-  }, [userName, userAvatarId, userTitle, roomType, difficulty, teamSize]);
+  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, teammates]);
 
-  // ── startGame ─────────────────────────────────────────────────────────────
+  // ── launchGameSession (Host launches chamber) ─────────────────────────────
+  const launchGameSession = useCallback(() => {
+    if (socketRef.current?.connected && activeRoomIdRef.current) {
+      socketRef.current.emit('game:start', { roomId: activeRoomIdRef.current });
+    } else {
+      setGameStatus('IN_PROGRESS');
+    }
+  }, []);
+
+  // ── startGame (Immediate launch or dispatch) ──────────────────────────────
   const startGame = useCallback(async (selectedMode, selectedDifficulty, selectedTeamSize, customPasscode) => {
     const mode = selectedMode || roomType;
     const diff = selectedDifficulty || difficulty;
     const size = selectedTeamSize || teamSize;
     const pass = customPasscode !== undefined ? customPasscode : roomPassword;
 
-    // Try Socket.IO room:create first
-    if (socketRef.current?.connected) {
-      return new Promise((resolve) => {
+    if (mode === 'SOLO') {
+      if (socketRef.current?.connected) {
         const config = {
+          hostId: myPlayerId,
           hostName: userName || 'Julian Sterling',
           hostTitle: userTitle || 'Lead Inquisitor',
           hostAvatarId: userAvatarId,
-          mode, difficulty: diff, teamSize: size, passcode: pass,
-          customTeammates: teammates.slice(0, size - 1)
+          mode: 'SOLO', difficulty: diff, teamSize: size, passcode: pass,
+          customTeammates: teammates.slice(0, size - 1),
+          initialStatus: 'IN_PROGRESS'
         };
-
         socketRef.current.emit('room:create', config);
-
-        socketRef.current.once('room:created', (room) => {
-          activeRoomIdRef.current = room.id;
-          setRoomId(room.id);
-          setRoomPassword(room.passcode);
-          setRoomType(room.mode);
-          setDifficulty(room.difficulty);
-          setTeamSize(room.teamSize);
-          setStartingTimer(room.startingTimer);
-          setTimeLeft(room.timeLeft);
-          setMinWords(room.minWords);
-          setStartingMinWords(room.startingMinWords);
-          setStrikesRemaining(room.strikesRemaining);
-          setMaxStrikes(room.maxStrikes);
-          setCurrentRound(room.currentRound);
-          setSuspects(room.suspects);
-          setMessages(room.messages || []);
-          setGameStatus('IN_PROGRESS');
-          resolve(room);
+        return new Promise((resolve) => {
+          socketRef.current.once('room:created', (room) => {
+            activeRoomIdRef.current = room.id;
+            setRoomId(room.id);
+            setGameStatus('IN_PROGRESS');
+            resolve(room);
+          });
+          setTimeout(() => resolve(null), 3000);
         });
-
-        // Timeout fallback
-        setTimeout(() => resolve(null), 3000);
-      }).then((room) => {
-        if (!room) localStartGame(mode, diff, size, pass);
-      });
-    }
-
-    // Fallback: REST API
-    try {
-      const serverResponse = await API.createServerRoom({
-        hostName: userName, hostTitle: userTitle, hostAvatarId: userAvatarId,
-        mode, difficulty: diff, teamSize: size, passcode: pass,
-        customTeammates: teammates.slice(0, size - 1)
-      });
-      if (serverResponse?.success && serverResponse.room) {
-        const r = serverResponse.room;
-        activeRoomIdRef.current = r.id;
-        setRoomId(r.id); setRoomPassword(r.passcode); setRoomType(r.mode);
-        setDifficulty(r.difficulty); setTeamSize(r.teamSize);
-        setStartingTimer(r.startingTimer); setTimeLeft(r.timeLeft);
-        setMinWords(r.minWords); setStartingMinWords(r.startingMinWords);
-        setStrikesRemaining(r.strikesRemaining); setMaxStrikes(r.maxStrikes);
-        setCurrentRound(r.currentRound); setSuspects(r.suspects);
-        setMessages(r.messages || []); setGameStatus('IN_PROGRESS');
-        return;
+      } else {
+        localStartGame(mode, diff, size, pass);
       }
-    } catch (err) {
-      console.warn('[GameContext] REST create failed, using local engine:', err.message);
+    } else {
+      // If already in a lobby room on server, dispatch it
+      if (activeRoomIdRef.current) {
+        launchGameSession();
+      } else {
+        // Create and dispatch directly
+        await createLobby(mode, diff, size, pass);
+        launchGameSession();
+      }
     }
-
-    localStartGame(mode, diff, size, pass);
-  }, [userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, teammates]);
+  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, teammates, createLobby, launchGameSession]);
 
   // ── Local Fallback Engine ─────────────────────────────────────────────────
   const localStartGame = (mode, diff, size, pass) => {
@@ -513,7 +592,7 @@ export const GameProvider = ({ children }) => {
       socketRef.current.emit('chat:send', {
         roomId: activeRoomIdRef.current,
         message: {
-          senderId: 'player_user',
+          senderId: myPlayerId,
           senderName: userName,
           avatarId: userAvatarId,
           personalityIcon: '🛡️',
@@ -527,7 +606,7 @@ export const GameProvider = ({ children }) => {
     const randomPickScore = Math.floor(Math.random() * 18) + 8;
     const newMsg = {
       id: `msg_user_${Date.now()}`,
-      senderId: 'player_user', senderName: userName, avatarId: userAvatarId,
+      senderId: myPlayerId, senderName: userName, avatarId: userAvatarId,
       personalityIcon: '🛡️', isUser: true, isBot: false, content: text,
       timestamp: new Date().toLocaleTimeString(),
       responseTimeSec: (Math.random() * 1.5 + 1.2).toFixed(1),
@@ -562,7 +641,7 @@ export const GameProvider = ({ children }) => {
       setSuspects(prev => prev.map(s => s.id === chosenBot.id ? { ...s, pickScore: botScore } : s));
       setMessages(prev => [...prev, botReply]);
     }, delay1);
-  }, [userName, userAvatarId, suspects, hiddenOneId]);
+  }, [myPlayerId, userName, userAvatarId, suspects, hiddenOneId]);
 
   // ── executePick ──────────────────────────────────────────────────────────
   const executePick = useCallback((suspectId) => {
@@ -631,6 +710,8 @@ export const GameProvider = ({ children }) => {
 
   return (
     <GameContext.Provider value={{
+      // Identity & Multiplayer Roles
+      myPlayerId, hostPlayerId, isHost,
       // Identity
       userName, setUserName, userTitle, setUserTitle, userAvatarId, setUserAvatarId, randomizeIdentity,
       // Teammates
@@ -640,7 +721,7 @@ export const GameProvider = ({ children }) => {
       randomizeRoomSecurity, isBackendConnected, isSocketConnected,
       // Game State
       roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize,
-      gameStatus, setGameStatus, startGame, joinRoom, resetGame,
+      gameStatus, setGameStatus, startGame, createLobby, launchGameSession, joinRoom, resetGame,
       // CSP
       currentRound, timeLeft, startingTimer, minWords, activeQuestion, advanceToNextRound,
       // Suspects & Strikes

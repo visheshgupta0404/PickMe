@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
@@ -6,7 +6,7 @@ import { AvatarSelector } from './AvatarSelector';
 import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { getAvatarById } from '../data/avatars';
-import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio } from 'lucide-react';
 
 export const LobbySetup = () => {
   const navigate = useNavigate();
@@ -33,8 +33,15 @@ export const LobbySetup = () => {
     roomPassword,
     setRoomPassword,
     randomizeRoomSecurity,
+    gameStatus,
     startGame,
-    joinRoom, // BUG-003 fix
+    createLobby,
+    launchGameSession,
+    joinRoom,
+    isHost,
+    myPlayerId,
+    suspects,
+    isSocketConnected
   } = useGame();
 
   const [activeTab, setActiveTab] = useState('CREATE');
@@ -44,6 +51,21 @@ export const LobbySetup = () => {
   const [editingTeammate, setEditingTeammate] = useState(null);
   const [isLaunching, setIsLaunching] = useState(false); // loading state
   const [joinError, setJoinError] = useState(''); // join error feedback
+  const [hasJoinedRoom, setHasJoinedRoom] = useState(false);
+
+  // Synchronized Navigation: When game starts, all operatives in room transition together
+  useEffect(() => {
+    if (gameStatus === 'IN_PROGRESS') {
+      navigate('/chamber');
+    }
+  }, [gameStatus, navigate]);
+
+  // Host Lobby Auto-Creation: Ensures Room ID and Passcode are live on server immediately
+  useEffect(() => {
+    if (activeTab === 'CREATE' && isSocketConnected && !hasJoinedRoom) {
+      createLobby(roomType, difficulty, teamSize, roomPassword);
+    }
+  }, [activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, hasJoinedRoom, createLobby]);
 
   const GAME_MODES = [
     {
@@ -103,12 +125,17 @@ export const LobbySetup = () => {
 
   const handleLaunchGame = async () => {
     setIsLaunching(true);
-    await startGame(roomType, difficulty, teamSize, roomPassword);
-    setIsLaunching(false);
-    navigate('/chamber');
+    try {
+      if (roomType === 'SOLO') {
+        await startGame('SOLO', difficulty, teamSize, roomPassword);
+      } else {
+        launchGameSession();
+      }
+    } finally {
+      setIsLaunching(false);
+    }
   };
 
-  // BUG-003 FIX: use joinRoom instead of startGame
   const handleJoinChamber = async (e) => {
     e.preventDefault();
     if (!joinRoomId.trim()) return;
@@ -116,7 +143,7 @@ export const LobbySetup = () => {
     setIsLaunching(true);
     try {
       await joinRoom(joinRoomId.trim().toUpperCase(), joinPasscode.trim());
-      navigate('/chamber');
+      setHasJoinedRoom(true);
     } catch (err) {
       setJoinError(err.message || 'Failed to join room. Check ID and passcode.');
     } finally {
@@ -400,68 +427,113 @@ export const LobbySetup = () => {
             </>
           ) : (
             /* JOIN TAB */
-            <form onSubmit={handleJoinChamber} className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="space-y-2">
-                <h3 className="font-display font-black text-lg dark:text-white text-slate-900">
-                  Join Private Chamber
-                </h3>
-                <p className="text-xs dark:text-slate-300 text-slate-600 font-semibold">
-                  Enter the Room ID and Leader Passcode provided by your room host.
-                </p>
+            hasJoinedRoom ? (
+              /* Connected Waiting Room State */
+              <div className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="p-4 rounded-xl dark:bg-emerald-950/40 bg-emerald-50 border dark:border-emerald-800 border-emerald-300 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping flex-shrink-0"></span>
+                    <div>
+                      <div className="font-display font-extrabold text-sm dark:text-emerald-300 text-emerald-800">
+                        LINKED TO CHAMBER: {roomId}
+                      </div>
+                      <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+                        Clearance Verified • Operative Slot Reserved
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-1 rounded bg-emerald-500 text-slate-950 font-black">
+                    READY
+                  </span>
+                </div>
+
+                <div className="text-center py-8 space-y-4">
+                  <div className="inline-flex p-4 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-500 dark:text-amber-400">
+                    <Radio size={36} className="animate-pulse" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-display font-extrabold text-base dark:text-white text-slate-900">
+                      WAITING FOR LEAD INQUISITOR TO DISPATCH CHAMBER...
+                    </h4>
+                    <p className="text-xs font-mono dark:text-slate-400 text-slate-600 max-w-md mx-auto">
+                      Your link to the tactical frequency is established. Keep this window open. When the host launches the interrogation, everyone transitions into the interrogation chamber simultaneously.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setHasJoinedRoom(false)}
+                  className="w-full py-3 rounded-xl font-mono text-xs font-bold dark:bg-slate-900 bg-slate-100 dark:text-slate-400 text-slate-600 hover:text-rose-500 dark:hover:text-rose-400 border dark:border-slate-800 border-slate-300 transition-colors cursor-pointer"
+                >
+                  ← Disconnect & Leave Chamber
+                </button>
               </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                    Room Identification ID
-                  </label>
-                  <input
-                    type="text"
-                    value={joinRoomId}
-                    onChange={(e) => setJoinRoomId(e.target.value.toUpperCase())}
-                    placeholder="e.g. ROOM-7842"
-                    required
-                    className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-amber-500 uppercase focus:outline-none focus:border-amber-500"
-                  />
+            ) : (
+              /* Join Form */
+              <form onSubmit={handleJoinChamber} className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="space-y-2">
+                  <h3 className="font-display font-black text-lg dark:text-white text-slate-900">
+                    Join Private Chamber
+                  </h3>
+                  <p className="text-xs dark:text-slate-300 text-slate-600 font-semibold">
+                    Enter the Room ID and Leader Passcode provided by your room host.
+                  </p>
                 </div>
 
-                <div>
-                  <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                    Room Passcode
-                  </label>
-                  <input
-                    type="text"
-                    value={joinPasscode}
-                    onChange={(e) => setJoinPasscode(e.target.value)}
-                    placeholder="Enter 4-digit code"
-                    required
-                    className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-emerald-500 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
+                      Room Identification ID
+                    </label>
+                    <input
+                      type="text"
+                      value={joinRoomId}
+                      onChange={(e) => setJoinRoomId(e.target.value.toUpperCase())}
+                      placeholder="e.g. ROOM-7842"
+                      required
+                      className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-amber-500 uppercase focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
 
-              {/* JOIN Error Banner */}
-              {joinError && (
-                <div className="p-3 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
-                  <AlertTriangle size={13} className="flex-shrink-0" />
-                  <span>{joinError}</span>
+                  <div>
+                    <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
+                      Room Passcode
+                    </label>
+                    <input
+                      type="text"
+                      value={joinPasscode}
+                      onChange={(e) => setJoinPasscode(e.target.value)}
+                      placeholder="Enter 4-digit code"
+                      required
+                      className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-emerald-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
                 </div>
-              )}
 
-              <motion.button
-                type="submit"
-                whileHover={{ scale: isLaunching ? 1 : 1.02 }}
-                whileTap={{ scale: isLaunching ? 1 : 0.98 }}
-                disabled={isLaunching}
-                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {isLaunching ? (
-                  <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>CONNECTING TO CHAMBER...</span></>
-                ) : (
-                  <><Play size={18} className="fill-current" /><span>CONNECT TO PRIVATE CHAMBER →</span></>
+                {/* JOIN Error Banner */}
+                {joinError && (
+                  <div className="p-3 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
+                    <AlertTriangle size={13} className="flex-shrink-0" />
+                    <span>{joinError}</span>
+                  </div>
                 )}
-              </motion.button>
-            </form>
+
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: isLaunching ? 1 : 1.02 }}
+                  whileTap={{ scale: isLaunching ? 1 : 0.98 }}
+                  disabled={isLaunching}
+                  className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  {isLaunching ? (
+                    <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>CONNECTING TO CHAMBER...</span></>
+                  ) : (
+                    <><Play size={18} className="fill-current" /><span>CONNECT TO PRIVATE CHAMBER →</span></>
+                  )}
+                </motion.button>
+              </form>
+            )
           )}
         </motion.div>
       </div>
@@ -482,7 +554,7 @@ export const LobbySetup = () => {
               </h3>
             </div>
             <p className="text-xs font-mono dark:text-slate-300 text-slate-600 font-semibold mt-0.5">
-              Check who is in the room. Click on any operative card below to customize their dossier or re-roll.
+              Live operatives linked to room frequency. Human operatives and AI bots occupy seats in real time.
             </p>
           </div>
 
@@ -492,63 +564,87 @@ export const LobbySetup = () => {
               <span>{teamSize}/{teamSize} SLOTS READY</span>
             </span>
 
-            <button
-              type="button"
-              onClick={randomizeTeammates}
-              className="px-3.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Dices size={14} />
-              <span>Re-roll All Bots</span>
-            </button>
+            {isHost && (
+              <button
+                type="button"
+                onClick={randomizeTeammates}
+                className="px-3.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Dices size={14} />
+                <span>Re-roll All Bots</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Squad Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2">
-          {/* Slot 1: You (Host) */}
-          <div className="p-4 rounded-xl border-2 dark:border-amber-400/80 border-amber-500/80 dark:bg-game-dark bg-amber-50/60 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-start gap-3 mb-2.5">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 flex-shrink-0 relative">
-                  {userAvatar.emoji}
-                  <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
+          {/* Seat 1: Host */}
+          {(() => {
+            const hostSuspect = suspects && suspects[0] ? suspects[0] : null;
+            const hName = hostSuspect?.name || userName;
+            const hTitle = hostSuspect?.title || userTitle;
+            const hAvatar = getAvatarById(hostSuspect?.avatarId || userAvatarId);
+            const isMe = hostSuspect ? hostSuspect.id === myPlayerId : isHost;
+
+            return (
+              <div className="p-4 rounded-xl border-2 dark:border-amber-400/80 border-amber-500/80 dark:bg-game-dark bg-amber-50/60 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-start gap-3 mb-2.5">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 flex-shrink-0 relative">
+                      {hAvatar.emoji}
+                      <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-display font-extrabold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
+                        <span className="truncate">{hName}</span>
+                        {isMe && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold flex-shrink-0">
+                            YOU
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold truncate">
+                        {hTitle}
+                      </div>
+                      <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-black mt-0.5">
+                        LEAD INQUISITOR (HOST)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold flex items-center gap-1">
+                    <Wifi size={10} />
+                    <span>HOST FREQUENCY ACTIVE</span>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-display font-extrabold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
-                    <span className="truncate">{userName}</span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold flex-shrink-0">
-                      YOU
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold truncate">
-                    {userTitle}
-                  </div>
-                  <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-black mt-0.5">
-                    LEAD INQUISITOR (HOST)
-                  </div>
+
+                <div className="mt-3 pt-2.5 border-t dark:border-slate-800 border-amber-200/60 flex items-center justify-between text-[10px] font-mono font-bold">
+                  <span className="text-amber-500">🛡️ Lead Warrant</span>
+                  <span className="dark:text-slate-300 text-slate-600">SEAT #1</span>
                 </div>
               </div>
+            );
+          })()}
 
-              <div className="px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold flex items-center gap-1">
-                <Wifi size={10} />
-                <span>CONNECTED & READY</span>
-              </div>
-            </div>
+          {/* Seats 2..N: Operatives */}
+          {Array.from({ length: teamSize - 1 }).map((_, idx) => {
+            const serverSuspect = suspects && suspects[idx + 1] ? suspects[idx + 1] : null;
+            const fallbackTeammate = teammates[idx] || {};
+            const operative = serverSuspect || fallbackTeammate;
+            const avatar = getAvatarById(operative.avatarId);
+            const isHuman = operative.isHuman && !operative.isHost;
+            const isMe = operative.id === myPlayerId;
 
-            <div className="mt-3 pt-2.5 border-t dark:border-slate-800 border-amber-200/60 flex items-center justify-between text-[10px] font-mono font-bold">
-              <span className="text-amber-500">🛡️ Lead Warrant</span>
-              <span className="dark:text-slate-300 text-slate-600">SEAT #1</span>
-            </div>
-          </div>
-
-          {/* Slots 2..N: Teammates */}
-          {teammates.slice(0, teamSize - 1).map((teammate, idx) => {
-            const avatar = getAvatarById(teammate.avatarId);
             return (
               <motion.div
-                key={teammate.id || idx}
+                key={operative.id || idx}
                 whileHover={{ y: -2 }}
-                className="p-4 rounded-xl border dark:border-slate-700 border-slate-200 dark:bg-slate-950/80 bg-white shadow-sm flex flex-col justify-between transition-all group"
+                className={`p-4 rounded-xl border shadow-sm flex flex-col justify-between transition-all group ${
+                  isHuman
+                    ? 'dark:border-emerald-500/60 border-emerald-400 dark:bg-emerald-950/20 bg-emerald-50/50 ring-1 ring-emerald-500/30'
+                    : 'dark:border-slate-700 border-slate-200 dark:bg-slate-950/80 bg-white'
+                }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2.5">
@@ -558,28 +654,39 @@ export const LobbySetup = () => {
                         <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-bold text-sm dark:text-white text-slate-900 truncate">
-                          {teammate.name}
+                        <div className="font-display font-bold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 truncate">
+                          <span className="truncate">{operative.name || `Operative ${idx + 2}`}</span>
+                          {isMe && (
+                            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold flex-shrink-0">
+                              YOU
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] font-mono dark:text-slate-200 text-slate-600 font-semibold truncate">
-                          {teammate.title}
+                          {operative.title || 'Field Agent'}
                         </div>
                         <div className="text-[10px] font-mono text-amber-500 dark:text-amber-400 font-bold mt-0.5">
-                          {teammate.personalityIcon || '🧠'} {teammate.personalityLabel || 'Analytical'}
+                          {operative.personalityIcon || '🧠'} {operative.personalityLabel || 'Analytical'}
                         </div>
                       </div>
                     </div>
                   </div>
 
                   <div className="px-2 py-0.5 rounded dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[10px] font-mono dark:text-slate-300 text-slate-700 font-semibold mb-2 flex items-center justify-between">
-                    {/* BUG-011 FIX: check isBot flag, not slotType which may not exist on server bots */}
-                    <span>{teammate.slotType === 'HUMAN_OPEN' ? '⏳ Open Human Slot' : '🤖 AI Persona Ready'}</span>
+                    {isHuman ? (
+                      <span className="text-emerald-500 font-bold flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span>👤 LIVE HUMAN OPERATIVE</span>
+                      </span>
+                    ) : (
+                      <span>🤖 AI Persona Ready</span>
+                    )}
                     <span className="text-emerald-500 font-bold">ONLINE</span>
                   </div>
 
-                  {teammate.quirk && (
+                  {operative.quirk && (
                     <p className="text-[10px] font-sans dark:text-slate-300 text-slate-600 line-clamp-2 italic mb-2">
-                      "{teammate.quirk}"
+                      "{operative.quirk}"
                     </p>
                   )}
                 </div>
@@ -589,25 +696,27 @@ export const LobbySetup = () => {
                     SEAT #{idx + 2}
                   </span>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => randomizeSingleTeammate(teammate.id)}
-                      title="Re-roll this operative"
-                      className="p-1.5 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-amber-500 dark:text-amber-400 transition-colors cursor-pointer"
-                    >
-                      <Dices size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingTeammate(teammate)}
-                      title="Edit Operative Dossier"
-                      className="px-2 py-1 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Edit3 size={11} />
-                      <span>Edit</span>
-                    </button>
-                  </div>
+                  {!isHuman && isHost && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => randomizeSingleTeammate(operative.id)}
+                        title="Re-roll this operative"
+                        className="p-1.5 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-amber-500 dark:text-amber-400 transition-colors cursor-pointer"
+                      >
+                        <Dices size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTeammate(operative)}
+                        title="Edit Operative Dossier"
+                        className="px-2 py-1 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Edit3 size={11} />
+                        <span>Edit</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             );

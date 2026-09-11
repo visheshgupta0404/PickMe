@@ -18,6 +18,7 @@ export const sanitizeRoomState = (room) => {
   const isGameOver = room.status === 'VICTORY' || room.status === 'DEFEAT';
   return {
     id: room.id,
+    hostPlayerId: room.hostPlayerId,
     mode: room.mode,
     difficulty: room.difficulty,
     teamSize: room.teamSize,
@@ -44,8 +45,9 @@ export const sanitizeRoomState = (room) => {
   };
 };
 
-// 1. Create a New Interrogation Chamber
+// 1. Create a New Interrogation Chamber / Lobby
 export const createRoom = ({
+  hostId = 'player_host',
   hostName = 'Julian Sterling',
   hostTitle = 'Lead Inquisitor',
   hostAvatarId = 'avatar_noir_fedora',
@@ -53,7 +55,8 @@ export const createRoom = ({
   difficulty = 'MEDIUM',
   teamSize = 4,
   passcode = '4821',
-  customTeammates = []
+  customTeammates = [],
+  initialStatus = 'LOBBY'
 }) => {
   const roomId = `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
 
@@ -77,21 +80,23 @@ export const createRoom = ({
 
   // Host Suspect Object
   const hostSuspect = {
-    id: 'player_user',
+    id: hostId,
     name: hostName,
     title: hostTitle,
     avatarId: hostAvatarId,
-    personalityLabel: 'Lead Human Inquisitor',
+    personalityLabel: 'Lead Inquisitor',
     personalityIcon: '🛡️',
-    quirk: 'Holds primary search warrant and leads formal accusation picks.',
+    quirk: 'Room Host & Lead Investigator.',
     isUser: true,
+    isHuman: true,
     isBot: false,
+    isHost: true,
     isCleared: false,
     pickScore: Math.floor(Math.random() * 15) + 5,
     status: 'ACTIVE'
   };
 
-  // Bot Suspects
+  // Bot Suspects to fill remaining slots
   const botSuspects = [];
   const neededBotCount = teamSize - 1;
 
@@ -109,7 +114,9 @@ export const createRoom = ({
         quirk: custom.quirk,
         slotType: custom.slotType || 'BOT',
         isUser: false,
+        isHuman: false,
         isBot: true,
+        isHost: false,
         isCleared: false,
         pickScore: Math.floor(Math.random() * 30) + 20,
         status: 'ACTIVE'
@@ -127,7 +134,9 @@ export const createRoom = ({
         quirk: persona.quirk,
         slotType: 'BOT',
         isUser: false,
+        isHuman: false,
         isBot: true,
+        isHost: false,
         isCleared: false,
         pickScore: Math.floor(Math.random() * 30) + 20,
         status: 'ACTIVE'
@@ -136,26 +145,30 @@ export const createRoom = ({
   }
 
   const allSuspects = [hostSuspect, ...botSuspects];
+  const isImmediateStart = initialStatus === 'IN_PROGRESS';
 
-  // Randomly select secret Hidden One from active bot seats
-  const hiddenOneIndex = Math.floor(Math.random() * botSuspects.length);
-  const hiddenOneId = botSuspects[hiddenOneIndex].id;
-
-  // Elevate initial suspicion score for the hidden one
-  const targetHidden = allSuspects.find(s => s.id === hiddenOneId);
-  if (targetHidden) {
-    targetHidden.pickScore = Math.floor(Math.random() * 20) + 70;
+  // Secret Hidden One is chosen upon game start (or immediately if SOLO)
+  let hiddenOneId = null;
+  if (isImmediateStart) {
+    const candidateBots = botSuspects.length > 0 ? botSuspects : allSuspects;
+    const hiddenOneIndex = Math.floor(Math.random() * candidateBots.length);
+    hiddenOneId = candidateBots[hiddenOneIndex].id;
+    const targetHidden = allSuspects.find(s => s.id === hiddenOneId);
+    if (targetHidden) {
+      targetHidden.pickScore = Math.floor(Math.random() * 20) + 70;
+    }
   }
 
   const firstQuestion = questions[0];
 
   const room = {
     id: roomId,
+    hostPlayerId: hostId,
     passcode: passcode || `${Math.floor(Math.random() * 8999) + 1000}`,
     mode,
     difficulty,
     teamSize,
-    status: 'IN_PROGRESS',
+    status: isImmediateStart ? 'IN_PROGRESS' : 'LOBBY',
     currentRound: 1,
     currentQuestionIndex: 0,
     activeQuestion: firstQuestion,
@@ -169,7 +182,7 @@ export const createRoom = ({
     lastAccusedSuspect: null,
     hiddenOneId,
     suspects: allSuspects,
-    messages: [
+    messages: isImmediateStart ? [
       {
         id: `msg_sys_init_${Date.now()}`,
         isSystem: true,
@@ -185,6 +198,13 @@ export const createRoom = ({
         timestamp: new Date().toLocaleTimeString(),
         tier: 1
       }
+    ] : [
+      {
+        id: `msg_sys_lobby_${Date.now()}`,
+        isSystem: true,
+        content: `📡 TACTICAL LOBBY SECURED [${mode} // ${teamSize} MAX OPERATIVES]. Awaiting operatives to dispatch chamber.`,
+        timestamp: new Date().toLocaleTimeString()
+      }
     ],
     createdAt: Date.now()
   };
@@ -193,7 +213,116 @@ export const createRoom = ({
   return sanitizeRoomState(room);
 };
 
-// 2. Join Chamber via Passcode
+// 2. Join Chamber / Lobby Slot
+export const joinRoomSlot = (roomId, { id, name, title, avatarId, passcode }) => {
+  const room = activeRooms.get(roomId);
+  if (!room) {
+    throw new Error('Room not found. Please verify the Room ID.');
+  }
+
+  if (room.passcode && passcode && room.passcode !== passcode) {
+    throw new Error('Invalid room passcode. Access denied.');
+  }
+
+  // Check if player is already registered in suspects (reconnect scenario)
+  const existingSuspect = room.suspects.find(s => s.id === id);
+  if (existingSuspect) {
+    existingSuspect.status = 'ACTIVE';
+    if (name) existingSuspect.name = name;
+    if (avatarId) existingSuspect.avatarId = avatarId;
+    if (title) existingSuspect.title = title;
+    return { room: sanitizeRoomState(room), suspect: existingSuspect };
+  }
+
+  // If game is already underway, prevent new players from taking slots
+  if (room.status !== 'LOBBY') {
+    throw new Error('Interrogation is already in progress. New operatives cannot join.');
+  }
+
+  // Find first available bot slot to replace with this human player
+  const openSlotIndex = room.suspects.findIndex(s => s.isBot && !s.isHuman);
+  if (openSlotIndex === -1) {
+    throw new Error('Room is full. All operative slots are occupied.');
+  }
+
+  const assignedSuspect = {
+    id: id || `player_${uuidv4().slice(0, 6)}`,
+    name: name || `Operative ${openSlotIndex + 1}`,
+    title: title || 'Field Agent',
+    avatarId: avatarId || 'avatar_tactical_agent',
+    personalityLabel: 'Human Operative',
+    personalityIcon: '👤',
+    quirk: 'Joined interrogation chamber via tactical frequency.',
+    isUser: false,
+    isHuman: true,
+    isBot: false,
+    isHost: false,
+    isCleared: false,
+    pickScore: Math.floor(Math.random() * 20) + 10,
+    status: 'ACTIVE'
+  };
+
+  room.suspects[openSlotIndex] = assignedSuspect;
+
+  room.messages.push({
+    id: `msg_sys_join_${Date.now()}`,
+    isSystem: true,
+    content: `👤 ${assignedSuspect.name} has joined operative slot #${openSlotIndex + 1}.`,
+    timestamp: new Date().toLocaleTimeString()
+  });
+
+  return { room: sanitizeRoomState(room), suspect: assignedSuspect };
+};
+
+// 3. Start Game Session (Transitions LOBBY -> IN_PROGRESS)
+export const startGameSession = (roomId, hostPlayerId) => {
+  const room = activeRooms.get(roomId);
+  if (!room) throw new Error('Room not found.');
+  if (room.status === 'IN_PROGRESS') return sanitizeRoomState(room);
+
+  // Pick secret Hidden One
+  // If AI_INFILTRATOR mode: prefer a bot suspect; if none, any non-host
+  let candidates = room.suspects.filter(s => s.isBot);
+  if (candidates.length === 0) {
+    candidates = room.suspects.filter(s => s.id !== room.hostPlayerId);
+  }
+  if (candidates.length === 0) {
+    candidates = room.suspects;
+  }
+
+  const chosenOne = candidates[Math.floor(Math.random() * candidates.length)];
+  room.hiddenOneId = chosenOne.id;
+  chosenOne.pickScore = Math.floor(Math.random() * 20) + 70;
+
+  const firstQuestion = questions[0] || { text: 'State your whereabouts during the network breach.', tier: 1 };
+  room.activeQuestion = firstQuestion;
+  room.status = 'IN_PROGRESS';
+  room.currentRound = 1;
+  room.currentQuestionIndex = 0;
+  room.timeLeft = room.startingTimer;
+
+  room.messages.push(
+    {
+      id: `msg_sys_init_${Date.now()}`,
+      isSystem: true,
+      content: `🚨 INTERROGATION CELL DISPATCHED [${room.mode} // ${room.teamSize} OPERATIVES // ${room.difficulty}]. ALL AGENTS MUST OBSERVE CONSTRAINTS.`,
+      timestamp: new Date().toLocaleTimeString(),
+      tier: 1
+    },
+    {
+      id: `msg_sys_q_${Date.now()}`,
+      isSystem: true,
+      isQuestion: true,
+      content: `📋 TIER 1 BASELINE: "${firstQuestion.text}"`,
+      timestamp: new Date().toLocaleTimeString(),
+      tier: 1
+    }
+  );
+
+  return sanitizeRoomState(room);
+};
+
+// 4. Join Chamber via Passcode (Legacy / REST endpoint)
 export const joinRoom = ({ roomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
   const room = activeRooms.get(roomId);
   if (!room) {

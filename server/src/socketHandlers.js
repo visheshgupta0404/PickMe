@@ -8,6 +8,8 @@ import { v4 as uuidv4 } from 'uuid';
 import {
   createRoom,
   joinRoom,
+  joinRoomSlot,
+  startGameSession,
   getRoom,
   postRoomMessage,
   executeRoomPick,
@@ -158,80 +160,23 @@ export const registerSocketHandlers = (io) => {
     console.log(`[Socket] ✅ Connected: ${socket.id}`);
 
     // ─────────────────────────────────────────────
-    // EVENT: room:join
-    // Payload: { roomId, passcode, player: { name, avatarId, title, isBot } }
-    // ─────────────────────────────────────────────
-    socket.on('room:join', ({ roomId, passcode, player }) => {
-      try {
-        const room = getRoom(roomId);
-        if (!room) {
-          socket.emit('error', { message: 'Room not found. Check the Room ID.' });
-          return;
-        }
-
-        // Passcode check for non-host joins
-        if (room.passcode && passcode && room.passcode !== passcode) {
-          socket.emit('error', { message: 'Invalid passcode. Access denied.' });
-          return;
-        }
-
-        // Join the Socket.IO room
-        socket.join(roomId);
-
-        // Register in socketRoomMap
-        const presenceEntry = {
-          socketId: socket.id,
-          playerId: player?.id || `player_${socket.id.slice(0, 6)}`,
-          name: player?.name || 'Anonymous Agent',
-          avatarId: player?.avatarId || 'avatar_tactical_agent',
-          title: player?.title || 'Field Operative',
-          isBot: player?.isBot || false,
-          isHost: player?.isHost || false,
-          status: 'ONLINE',
-          joinedAt: Date.now()
-        };
-
-        socketRoomMap.set(socket.id, { roomId, player: presenceEntry });
-        getRoomPresence(roomId).set(socket.id, presenceEntry);
-
-        console.log(`[Socket] 🚪 ${presenceEntry.name} joined room ${roomId} (${buildPresenceList(roomId).length} present)`);
-
-        // Send full game state to the joining player
-        socket.emit('room:state', room);
-
-        // Send updated presence list to everyone in room
-        io.to(roomId).emit('presence:update', buildPresenceList(roomId));
-
-        // Announce arrival to others
-        const announcement = {
-          id: `msg_sys_join_${Date.now()}`,
-          isSystem: true,
-          content: `📡 ${presenceEntry.name} has entered the interrogation chamber.`,
-          timestamp: new Date().toLocaleTimeString()
-        };
-        // Only broadcast to others (not sender)
-        socket.to(roomId).emit('chat:message', announcement);
-
-      } catch (err) {
-        console.error('[Socket] room:join error:', err.message);
-        socket.emit('error', { message: err.message });
-      }
-    });
-
-    // ─────────────────────────────────────────────
     // EVENT: room:create
     // Payload: room config object
     // ─────────────────────────────────────────────
     socket.on('room:create', (config) => {
       try {
-        const room = createRoom(config);
+        const pId = config.hostId || `player_${socket.id.slice(0, 6)}`;
+        const room = createRoom({
+          ...config,
+          hostId: pId
+        });
 
         // Host auto-joins their own room
         socket.join(room.id);
 
         const hostPresence = {
           socketId: socket.id,
-          playerId: 'player_user',
+          playerId: pId,
           name: config.hostName || 'Lead Inquisitor',
           avatarId: config.hostAvatarId || 'avatar_noir_fedora',
           title: config.hostTitle || 'Lead Inquisitor',
@@ -244,13 +189,87 @@ export const registerSocketHandlers = (io) => {
         socketRoomMap.set(socket.id, { roomId: room.id, player: hostPresence });
         getRoomPresence(room.id).set(socket.id, hostPresence);
 
-        console.log(`[Socket] 🏠 Room ${room.id} created by ${hostPresence.name}`);
+        console.log(`[Socket] 🏠 Room ${room.id} created by ${hostPresence.name} (${pId}) in status ${room.status}`);
 
         socket.emit('room:created', room);
-        socket.emit('presence:update', buildPresenceList(room.id));
+        socket.emit('room:state', room);
+        io.to(room.id).emit('presence:update', buildPresenceList(room.id));
 
       } catch (err) {
         console.error('[Socket] room:create error:', err.message);
+        socket.emit('error', { message: err.message });
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // EVENT: room:join
+    // Payload: { roomId, passcode, player: { id, name, avatarId, title } }
+    // ─────────────────────────────────────────────
+    socket.on('room:join', ({ roomId, passcode, player }) => {
+      try {
+        const pId = player?.id || `player_${socket.id.slice(0, 6)}`;
+        const { room: updatedRoom, suspect: assignedSuspect } = joinRoomSlot(roomId, {
+          id: pId,
+          name: player?.name,
+          title: player?.title,
+          avatarId: player?.avatarId,
+          passcode
+        });
+
+        // Join the Socket.IO room channel
+        socket.join(roomId);
+
+        // Register in socketRoomMap
+        const presenceEntry = {
+          socketId: socket.id,
+          playerId: pId,
+          name: assignedSuspect.name,
+          avatarId: assignedSuspect.avatarId,
+          title: assignedSuspect.title,
+          isBot: false,
+          isHost: false,
+          status: 'ONLINE',
+          joinedAt: Date.now()
+        };
+
+        socketRoomMap.set(socket.id, { roomId, player: presenceEntry });
+        getRoomPresence(roomId).set(socket.id, presenceEntry);
+
+        console.log(`[Socket] 🚪 ${presenceEntry.name} (${pId}) joined room ${roomId} as operative slot`);
+
+        // Send confirmation to the joining player
+        socket.emit('room:joined', { room: updatedRoom, assignedSuspect });
+
+        // Broadcast updated room state & presence to EVERYONE in the room (including host)
+        io.to(roomId).emit('room:state', updatedRoom);
+        io.to(roomId).emit('presence:update', buildPresenceList(roomId));
+
+        // Announce arrival to others in chat
+        io.to(roomId).emit('chat:message', {
+          id: `msg_sys_join_${Date.now()}`,
+          isSystem: true,
+          content: `📡 Operative ${presenceEntry.name} has linked to tactical frequency.`,
+          timestamp: new Date().toLocaleTimeString()
+        });
+
+      } catch (err) {
+        console.error('[Socket] room:join error:', err.message);
+        socket.emit('error', { message: err.message });
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // EVENT: game:start (Host launches interrogation chamber from LOBBY)
+    // Payload: { roomId }
+    // ─────────────────────────────────────────────
+    socket.on('game:start', ({ roomId }) => {
+      try {
+        const room = startGameSession(roomId);
+        console.log(`[Socket] 🚀 Room ${roomId} dispatched by host! Broadcasting to all operatives.`);
+        io.to(roomId).emit('game:started', room);
+        io.to(roomId).emit('room:state', room);
+      } catch (err) {
+        console.error('[Socket] game:start error:', err.message);
         socket.emit('error', { message: err.message });
       }
     });
@@ -284,12 +303,16 @@ export const registerSocketHandlers = (io) => {
         }
 
         const pickScore = Math.floor(Math.random() * 18) + 8;
+        const entry = socketRoomMap.get(socket.id);
+        const pId = message.senderId || entry?.player?.playerId || `player_${socket.id.slice(0, 6)}`;
+        const sName = message.senderName || entry?.player?.name || 'Agent';
+        const aId = message.avatarId || entry?.player?.avatarId || 'avatar_tactical_agent';
 
         const fullMsg = {
           id: `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
-          senderId: message.senderId || 'player_user',
-          senderName: message.senderName || 'Agent',
-          avatarId: message.avatarId,
+          senderId: pId,
+          senderName: sName,
+          avatarId: aId,
           personalityIcon: message.personalityIcon || '🛡️',
           isUser: true,
           isBot: false,
