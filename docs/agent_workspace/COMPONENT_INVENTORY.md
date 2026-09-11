@@ -1,0 +1,60 @@
+# COMPONENT_INVENTORY.md — Codebase & Module Directory
+
+This document tracks all files, UI components, backend services, ML scripts, and data assets in the PickMe repository.
+
+---
+
+## 📁 Workspace Directory Structure
+
+```
+PickMe/
+├── README.md                              # Main landing page & index
+├── AGENTS.md                              # Operational rules for AI agents
+├── pickme_pitch.docx                      # Original concept pitch
+├── docs/
+│   ├── learning/                          # 📘 USER LEARNING FOLDER
+│   │   ├── 01_PROJECT_OVERVIEW.md         # Concept & 3-mode unified engine
+│   │   ├── 02_GAME_MECHANICS.md           # Tiers, CSP formulas, strikes, scoring
+│   │   ├── 03_AI_CONCEPTS_EXPLAINED.md    # Sem-5 AI topics (Turing, CSP, GAN, Search)
+│   │   ├── 04_TECH_STACK_GUIDE.md         # Full-stack architectural breakdown
+│   │   ├── 05_HOW_TO_RUN_AND_TEST.md      # Running, testing & debugging commands
+│   │   └── 06_DYNAMIC_FLOW_AND_AVATARS.md # Dynamic UI, avatars & classy names guide
+│   │
+│   └── agent_workspace/                   # 🤖 AGENT & PROJECT WORKSPACE
+│       ├── SYSTEM_BLUEPRINT.md            # Technical specs, API contracts, schemas
+│       ├── WORKFLOW_AND_PROGRESS.md       # Live project dashboard, sprint log, blockers
+│       ├── COMPONENT_INVENTORY.md         # File & component registry
+│       ├── PHASED_BUILD_PLAN.md           # 5-Phase detailed development roadmap
+│       └── QA_AND_VERIFICATION.md         # Testing matrices, edge cases & acceptance criteria
+│
+├── client/                                # 💻 FRONTEND (React 18 + Vite + Tailwind) [PHASE 1 COMPLETE]
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── AvatarSelector.jsx         # 🎭 Operative avatar carousel (6 profiles)
+│   │   │   ├── NameGenerator.jsx          # 🎲 Classy name & alias randomizer
+│   │   │   ├── LobbySetup.jsx             # 🚀 Identity setup, mode toggle & difficulty selector
+│   │   │   ├── RoomHeader.jsx             # 🛡️ Room ID, status badge & round counter
+│   │   │   ├── TimerConstraintBar.jsx     # ⏱️ Dynamic countdown + 15s pulse + min words
+│   │   │   ├── StrikeTracker.jsx          # ⚡ Visual strikes with fracture animation
+│   │   │   ├── SuspectCard.jsx            # 🔍 Suspect card with live Pick Score gauge
+│   │   │   ├── InterrogationChat.jsx      # 💬 Chat feed, tier banners & word validator
+│   │   │   ├── PickModal.jsx              # ⚠️ Accusation confirmation dialog
+│   │   │   ├── EndGameModal.jsx           # 🏆 Victory/Defeat screen & efficiency metrics
+│   │   │   └── InterrogationRoom.jsx      # 🏢 Main interrogation terminal view
+│   │   ├── context/
+│   │   │   └── GameContext.jsx            # 🧠 Global game state & simulation engine
+│   │   ├── data/
+│   │   │   ├── avatars.js                 # 🎨 Avatar presets & metadata
+│   │   │   ├── names.js                   # 📜 Classy name generation algorithm
+│   │   │   └── mockData.js                # 🧪 Mock suspects, tier questions & chat
+│   │   ├── App.jsx                        # 🖥️ Root application view
+│   │   ├── main.jsx                       # 🚪 Entry point with GameProvider
+│   │   └── index.css                      # 🌌 Cyberpunk styles, scrollbars & glow utilities
+│   ├── index.html
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
+│
+├── server/                                # ⚙️ BACKEND (Node.js + Express) [PHASE 2]
+└── ml_service/                            # 🐍 ML CLASSIFIER (Python + scikit-learn) [PHASE 3]
+```

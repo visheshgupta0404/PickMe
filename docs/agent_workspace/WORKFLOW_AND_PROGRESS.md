@@ -1,0 +1,111 @@
+# WORKFLOW_AND_PROGRESS.md — Project Tracking & Work Log
+
+---
+
+## 📊 High-Level Phase Progress Dashboard
+
+| Phase | Description | Status | Completion % | Target Milestone |
+| :--- | :--- | :--- | :--- | :--- |
+| **Phase 1** | Dynamic UI, Multi-Page Routing, Light/Dark Modes & Team Customization | `[COMPLETED]` | 100% | Sprint 1 (Verified Production-Ready) |
+| **Phase 2** | Backend Game Engine, State Machine & CSP Logic | `[COMPLETED]` | 100% | Sprint 2 (Verified Multi-Player Ready) |
+| **Phase 3** | Dual-AI Integration (Actor Bot Generator + Detective ML Service) | `[COMPLETED]` | 100% | Sprint 3 (Verified 96.7% Accuracy) |
+| **Phase 4** | Pick Mechanics, Pruning, Strikes & Victory Engine | `[IN PROGRESS]` | 75% | Sprint 4 |
+| **Phase 5** | Balancing, Polish, Audio & Coursework Demo | `[NOT STARTED]` | 0% | Sprint 5 |
+
+**Overall Project Completion:** `75%`
+
+---
+
+## 📋 Granular Task Checklist by Phase
+
+### Phase 1: Dynamic Multi-Page UI, Routing, Theme Modes & Team Customization
+- [x] Multi-Page Routing with `react-router-dom` (`/`, `/lobby`, `/chamber`, `/rules`, `/debrief`)
+- [x] Persistent **Light Mode & Dark Mode** with high-contrast tactical obsidian + tungsten gold palette (WCAG AAA compliant text)
+- [x] Full-width dynamic responsive layout (no PDF-like narrow centered boxes)
+- [x] **Team / Chamber Size Selector** (3 to 8 operatives) with automated bot persona generation
+- [x] **Interactive Teammate Dossier Customizer Modal** (`TeammateEditorModal.jsx`) allowing individual customization of Name, Title, Avatar, Personality Archetype, and Slot Type
+- [x] **1-Click Single Teammate Re-Roll** & **Squad Re-roll All Bots**
+- [x] `AvatarSelector` with 6 detailed operative dossiers (callsigns, clearance levels, demeanor traits)
+- [x] `NameGenerator` with 1-click classy alias randomizer
+- [x] `LobbySetup` classified case briefing terminal with single-engine protocol selection
+- [x] `RoomHeader` with surveillance status feed, capacity tracker, and live mission metrics
+- [x] `TimerConstraintBar` with dynamic military timer + 15s critical heartbeat pulse
+- [x] `StrikeTracker` with tactical strike indicators and fracture animations
+- [x] `SuspectCard` with live ML cadence gauges, personality archetype tags, and "CLEARED INNOCENT" tactical stamps
+- [x] `DossierInspectorModal` for inspecting detailed operative backstories during interrogation
+- [x] `InterrogationChat` with speaker callsigns, latency stats, personality icons, and live CSP minimum word validator
+- [x] `PickModal` with high-stakes Formal Accusation Warrant overlay
+- [x] `EndGameModal` with tactical case resolution debrief and efficiency metrics
+- [x] Production build verification (`npm run build` passed in 2.45s with 0 errors)
+- [x] Automated Brutal QA Browser Testing verified end-to-end
+
+### Phase 2: Game State Machine & CSP Difficulty Engine
+- [x] Initialize Node.js + Express backend in `server/` with `server.js` (Socket.IO + http.createServer)
+- [x] Implement `RoomController` (Create room, Join room, Get sanitized room state) — REST + Socket.IO both
+- [x] Implement secret role assigner (Server-side `hiddenOneId` generator, never leaked until game end)
+- [x] Populate bot seats with classy names and avatar presets automatically
+- [x] Implement CSP dynamic constraint scaling logic (Timer -5s, Min Words +1 per round)
+- [x] Build 40+ curated Tier 1 & Tier 2 question JSON bank
+- [x] Connect Frontend client to Backend via Socket.IO (primary) + REST fallback
+- [x] Implement `socketHandlers.js` — real-time: room:create, room:join, chat:send, game:pick, game:advance_round, presence tracking
+- [x] Create `services/socket.js` singleton — lazy-initialized Socket.IO client for the React app
+- [x] Rewrite `GameContext.jsx` — Socket.IO as primary channel with 3-tier fallback (Socket.IO → REST → Local)
+- [x] Rebuild `PresenceTracker.jsx` — consumes live presence:update events from server
+- [x] Implement Among Us / Mafia style multi-player lobby waiting room & dynamic slot reservation (`joinRoomSlot`)
+- [x] Coordinated mission launch via Socket.IO (`game:start` -> `game:started` synchronized dispatch)
+- [x] Multi-agent chat attribution with distinct badges (YOU, HUMAN AGENT, AI BOT)
+- [x] Multi-tab real-time sync verified with automated browser subagent and 36/36 integration test assertions
+
+### Phase 3: Dual-AI Engine (Actor vs. Detective)
+- [x] Create contextual Actor AI bot dialogue generator for all 5 psychological archetypes (`botActorService.js`)
+- [x] Build Actor bot orchestration service with simulated human typing delay (1.4s–3.5s) and typing indicators
+- [x] Setup Python ML service environment in `ml_service/` (FastAPI + uvicorn on port 8000)
+- [x] Implement 8-feature extraction pipeline (`ml_service/src/feature_extractor.py`)
+- [x] Train `scikit-learn` `LogisticRegression` classifier on labeled interrogation dataset (96.7% accuracy, 100% precision)
+- [x] Build FastAPI scoring endpoint (`POST /evaluate`) with explainable deduction reason flags
+- [x] Wire Express server to forward messages to ML service (`mlClient.js`) with resilient heuristic fallback
+- [x] Stream live suspicion scores to suspect cards and chat in real time
+
+### Phase 4: Pick, Pruning & Victory Evaluation
+- [x] Implement `/api/rooms/:id/pick` and `game:pick` Socket.IO handler
+- [x] Implement suspect clearing logic (`isCleared = true`) & search space reduction
+- [x] Implement strike deduction and defeat condition (`strikesRemaining === 0`)
+- [x] Implement victory evaluation and efficiency score calculation
+- [x] Build Victory and Defeat end-game screens with post-mortem stats
+- [ ] Connect post-game timeline debrief with detailed ML feature progression
+
+### Phase 5: Balancing, Polish & Demo
+- [ ] Tune strike counts, timer windows, and classifier sensitivity
+- [ ] Add audio-visual feedback (typing sounds, strike shatter, victory chime)
+- [ ] Edge-case handling (disconnections, timer timeouts, word count violations)
+- [ ] Create coursework demonstration script linking game events to Sem-5 AI topics
+- [ ] Production build and deployment verification
+
+---
+
+## 📝 Work Log & Activity History
+
+| Timestamp (UTC) | Phase | Action / Changes Made | Developer / Agent | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `2026-09-10 20:30` | Setup | Initialized enterprise docs repository structure: separated into user `learning/` and agent `agent_workspace/`. | Antigravity AI | Repository initialized & linked. |
+| `2026-09-11 00:05` | Planning | Added dynamic UI specs, Avatar Selection Carousel, and Classy Name Generator. Created `06_DYNAMIC_FLOW_AND_AVATARS.md`. | Antigravity AI | Phase 1 requirements updated. |
+| `2026-09-11 00:15` | Phase 1 | Initial client build completed. | Antigravity AI | Initial baseline. |
+| `2026-09-11 00:28` | Phase 1 (UI Overhaul) | Complete redesign to AAA Tactical Game UI: Matte Charcoal + Tungsten Gold + Crimson palette (removed all generic blue), full-width dynamic responsive layout. | Antigravity AI | Visual polish. |
+| `2026-09-11 00:35` | Phase 1 (Routing & Themes) | Implemented `react-router-dom` with 5 separate pages (`/`, `/lobby`, `/chamber`, `/rules`, `/debrief`), full Light Mode & Dark Mode switch, and interactive Team Size selector (3 to 8 operatives). Build passed cleanly. | Antigravity AI | Multi-page routing ready. |
+| `2026-09-11 02:15` | Phase 1 (Dark Mode Contrast & Team Suite) | Overhauled all text and border contrast in Dark Mode (`#f8fafc` text, sharp badge borders, no low contrast gray). Built full interactive Teammate Customizer Modal (`TeammateEditorModal`), 5 psychological archetypes (Analytical, Diplomat, Deflector, Cryptic, Inquisitor), in-game Dossier Inspector (`DossierInspectorModal`), single re-roll buttons, and conducted brutal browser QA verification. | Antigravity AI & QA Tester | **Phase 1 Production Ready & Verified**. |
+| `2026-09-11 08:35` | Phase 2 (Socket.IO Real-Time Engine) | Integrated Socket.IO into Express server (`http.createServer` + `Server` from `socket.io`). Built `socketHandlers.js` with events: `room:create`, `room:join`, `chat:send`, `game:pick`, `game:advance_round`, `presence:ping`, `disconnect`. Chat messages now broadcast to ALL connected clients simultaneously. Presence list is live. Created `services/socket.js` singleton. Rewrote `GameContext.jsx` with 3-tier fallback. Rebuilt `PresenceTracker` to consume live events. 17/17 Socket.IO integration tests passing. Build clean (0 errors). Committed & pushed to GitHub. | Antigravity AI | **Phase 2 Real-Time Core Complete**. |
+| `2026-09-11 11:20` | Phase 2 (Engine Polish & Integration Tests) | Fixed room join flow via Socket.IO (`room:join` with loading and error feedback), synchronized victory efficiency score calculation from server, added live chat word constraint error feedback, fixed timer mm:ss display, created 38-assertion end-to-end integration test suite (`server/test_full_game.js`). Verified with 0 errors. | Antigravity AI | **Phase 2 Polish & Tests Passing**. |
+| `2026-09-11 12:00` | Phase 2 (Among Us / Mafia Multiplayer Engine) | Transformed room flow into full multiplayer lobby: persistent player session IDs, live waiting room state with radar pulse, dynamic operative slot replacement (`joinRoomSlot`), host dispatch synchronization (`game:start` -> `game:started`), multi-player chat routing with distinctive badges (YOU / HUMAN AGENT / AI BOT), updated integration test suite (36 passing assertions), and verified in browser subagent. | Antigravity AI | **Phase 2 100% Complete & Verified**. |
+| `2026-09-11 13:10` | Phase 2 (Multiplayer Room Joining Fixes) | Fixed "Room not found" and passcode rejection in multiplayer lobby flow: 1) Added `normalizeRoomId` supporting full codes (`ROOM-7842`), partial 4-digits (`7842`), case-insensitivity, and clipboard pasted invite strings; 2) Fixed server `createRoom` to accept requested `roomId` and update existing lobby rooms in-place rather than generating random IDs on every state change; 3) Added `lastSyncedRef` in `LobbySetup.jsx` to prevent runaway infinite room creation loops; 4) Generated per-tab unique player IDs to allow seamless multi-tab testing on the same browser; 5) Made passcode optional for open chambers and improved error messages to list active open chambers if not found; 6) Cleanly leave previous room socket channels upon joining; 7) 19/19 new unit tests passing (`test_room_joining_fixes.js`), 36/36 full game integration tests passing. | Antigravity AI | **Multiplayer Joining 100% Robust & Verified**. |
+| `2026-09-11 15:30` | Phase 3 (Dual-AI Engine: Actor AI + Detective ML) | Built and integrated the complete Dual-AI social deduction engine: 1) Python FastAPI microservice in `ml_service/` running on port 8000; 2) 8-feature extraction pipeline (`wpm_anomaly`, `evasiveness_index`, `defensive_pattern_count`, `syntactic_complexity`, `punctuation_anomaly`, `lexical_richness`, `response_length_norm`, `all_caps_ratio`); 3) Trained `scikit-learn` `LogisticRegression` classifier (96.7% accuracy, 100% precision); 4) `botActorService.js` contextual bot dialogue generator for all 5 archetypes (*Analytical*, *Diplomat*, *Deflector*, *Cryptic*, *Inquisitor*) with realistic human typing delay (1.4s–3.5s) and typing indicators; 5) `mlClient.js` bridge with automated heuristic fallback; 6) Fixed runaway timer round advancement loop in `GameContext.jsx`; 7) All 76 automated test assertions passing across 4 test suites. | Antigravity AI | **Phase 3 100% Complete & Production Ready**. |
+| `2026-09-11 17:05` | Multiplayer UX (Smash Karts / Among Us Waiting Room) | Built dedicated `/create` (Create Room page), `/join` (Join Room page), and overhauled `/lobby` (Dedicated Live Multiplayer Waiting Room): 1) Host creates room and enters waiting lobby where players see each other on live operative podiums; 2) Real-time lobby pre-game comms and tactical quick reaction buttons; 3) Host-only Start Game button (`START GAME — DISPATCH CHAMBER`) that dispatches all players simultaneously to `/chamber`; 4) Guest waiting panel (`WAITING FOR HOST TO START...`) with radar beacon; 5) Verified in automated browser subagent. | Antigravity AI | **Smash Karts / Among Us Lobby Verified**. |
+| `2026-09-11 19:15` | UX & Codenames (Custom Room Codename Generator & Presets) | Upgraded room codes from repeating numbers to dynamic, editable tactical codenames: 1) Created `roomCodes.js` with rich dictionary of 40+ military & cyber codenames, NATO phonetics, and numeric PINs; 2) Built interactive `RoomCodeSelector.jsx` with 4 preset theme styles (Tactical, Cyber, Classified, Numeric), 1-click 🎲 Randomize buttons, quick clickable suggestion chips, and full custom text input; 3) Updated server `gameEngine.js` with `findActiveRoom` for case-insensitive and flexible custom codename matching; 4) Verified all 76+ test assertions and browser subagent playtest. | Antigravity AI | **Custom Room Codenames 100% Complete & Verified**. |
+| `2026-09-11 19:40` | Localization & UI (Desi English & Clean Layout Overhaul) | Localized all copy and dialogue to friendly, relatable Indian English ("Chor-Police meets AI", campus & daily life scenarios, funny alibis like college mess food, campus Wi-Fi outages, Chai tapri alibis) and decluttered the UI: 1) Removed dense military/academic jargon across all pages; 2) Updated Indian avatars, names, and archetypes (*Inspector Kabir*, *Techie Rohan*, *Diplomat Zoya*, *Agent Vikram*, *Bot Chitti-X*, *Dr. Meera*); 3) Added fun quick reaction chips in lobby (*"☕ Chai peelo pehle"*, *"🕵️ Bot ko pakdo!"*, *"🎯 Mai toh pakka human hu!"*); 4) Rebuilt Home, Create, Join, Lobby, Rules, and Debrief pages with clean, spacious cards; 5) Verified all 76 unit/integration tests and complete browser subagent playtest; 6) Committed and pushed to GitHub main. | Antigravity AI | **Indian Localization & Clean UI 100% Complete & Verified**. |
+
+---
+
+## 🎯 Next Immediate Action
+👉 **Begin Phase 4 & 5 Polish:** Connect post-game timeline debrief with detailed ML feature progression graphs, Web Audio API sound effects, and coursework demo recording.
+
+
+

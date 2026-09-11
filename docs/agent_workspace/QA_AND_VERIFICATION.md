@@ -1,0 +1,32 @@
+# QA_AND_VERIFICATION.md — Quality Assurance & Acceptance Testing
+
+---
+
+## 🧪 Acceptance Criteria Matrix
+
+| Feature / System | Test Case Description | Expected Result | Pass / Fail Criteria |
+| :--- | :--- | :--- | :--- |
+| **Room Toggle** | Switch between `SOLO`, `AI_INFILTRATOR`, and `ALL_HUMAN`. | `ALL_HUMAN` hides ML gauge. `SOLO` fills empty seats with bots automatically. | UI and room state match mode invariants. |
+| **Secret Assignment** | Server randomly selects 1 suspect as `hiddenOneId`. | Client payload NEVER receives `hiddenOneId` during active play. | Inspect network tab: `hiddenOneId` is `undefined` on client. |
+| **CSP Timer Scaling** | Advance from Round 1 to Round 2. | Timer drops by 5s ($\max(15, T_0 - 5)$), Min words increases by $+5$. | Timers and word validation enforce new constraints. |
+| **Correct Accusation** | Accuse the actual `hiddenOneId`. | Game immediately transitions to `VICTORY`. Unmasks suspect. Displays efficiency score. | Victory screen shown, score formula computed. |
+| **Wrong Accusation** | Accuse an innocent suspect. | Suspect marked `isCleared = true` (cleared badge). Strikes reduce by 1. Pool reduces by 1. | Suspect cannot be picked again; search space pruned. |
+| **Zero Strikes Defeat** | Exhaust all strikes on wrong accusations. | Game transitions to `DEFEAT`. Hidden One identity is revealed. | Defeat screen shown; true role unmasked. |
+| **ML Detective Scoring**| Send human casual message vs robotic message. | Realistic distribution: casual text $\to$ low score; rigid/monotone text $\to$ high score. | ML score normalized between 0–100%. |
+
+---
+
+## ⚡ Edge Cases & Stress Scenarios
+
+1. **Word Count Violation:**
+   * *Trigger:* Player attempts to send a 5-word message when the minimum is 20 words.
+   * *Expected Behavior:* Input button disabled; UI displays warning banner *"Minimum 20 words required (Currently 5)"*.
+2. **Timer Expiration:**
+   * *Trigger:* Round timer hits 0 without a Pick.
+   * *Expected Behavior:* Round automatically transitions to next round, escalating CSP constraints (timer shrinks, word count increases).
+3. **Double Pick Prevention:**
+   * *Trigger:* Fast double-clicking on the "Pick" button.
+   * *Expected Behavior:* Button is debounced and disabled immediately upon the first click.
+4. **ML Service Failure / Offline:**
+   * *Trigger:* Python microservice is stopped or unreachable.
+   * *Expected Behavior:* Backend gracefully falls back to heuristic rule-based score without crashing the room session.
