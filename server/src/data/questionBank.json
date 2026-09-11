@@ -3,72 +3,192 @@
     "id": "q1",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Where were you between 8 PM and 10 PM yesterday, and what were you eating or doing?"
+    "text": "Bolo bhai — subah kya khaaya? Aur school/college/office ke liye nikle ya ghar pe hi baithe rahe?"
   },
   {
     "id": "q2",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Quick alibi check: What was the last street food or snack you had, and where did you get it?"
+    "text": "Last weekend kya kiya? Sach bolo — ghar pe soye ya kuch interesting nikla life mein?"
   },
   {
     "id": "q3",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "What was the last excuse you gave for being late or missing a call recently?"
+    "text": "Abhi tak ka sabse favourite Indian movie kaun si hai aur kyun? Ek genuine reason do!"
   },
   {
     "id": "q4",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "If we call your best friend right now, what will they say you were doing today?"
+    "text": "IPL mein tumhara favourite team kaun sa hai? Aur kya tum actually match dekhte ho ya bas bakwaas karte ho?"
   },
   {
     "id": "q5",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "What song, reel audio, or playlist is currently stuck on loop in your head?"
+    "text": "Ghar ka khana ya bahar ka dhaba — honestly kya prefer karte ho aur kyun?"
   },
   {
     "id": "q6",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "What app was on your screen right before you joined this room?"
+    "text": "Pehli baar kab aur kahan gaye the bina maa-baap ke — kya hua tha wahan?"
   },
   {
     "id": "q7",
-    "tier": 2,
-    "category": "SCENARIO_PRESSURE",
-    "text": "The college Wi-Fi / office server went down at 9 PM. What was your exact reaction and action?"
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Subah uthte hi pehla kaam kya karte ho — phone uthana ya kuch aur? Honestly batao!"
   },
   {
     "id": "q8",
-    "tier": 2,
-    "category": "SCENARIO_PRESSURE",
-    "text": "You find an unlocked phone with your group's upcoming exam paper or secret project. What do you do?"
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Tumhara favourite chai ki dukaan kaun si hai aur wahan kya order karte ho?"
   },
   {
     "id": "q9",
-    "tier": 2,
-    "category": "SCENARIO_PRESSURE",
-    "text": "Someone in this room just gave a super robotic alibi. Who looks most suspicious to you and why?"
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Zindagi mein sabse zyada kiska bhaav khaate ho — dost, family ya koi aur? Naam lene ki zaroorat nahi!"
   },
   {
     "id": "q10",
-    "tier": 2,
-    "category": "SCENARIO_PRESSURE",
-    "text": "Explain a funny or awkward moment that happened to you this week to prove you're human."
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Kya tumne kabhi exam mein cheating ki hai? Agar haan — method kya tha? (sab judge-free zone mein hain)"
   },
   {
     "id": "q11",
-    "tier": 3,
-    "category": "CROSS_EXAMINATION",
-    "text": "Cross-examination: Two suspects just gave conflicting timelines. Spot the lie!"
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Tumhara phone lock kiya hua hai ya sabke liye open? Kyun?"
   },
   {
     "id": "q12",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Abhi is waqt jo Instagram/YouTube reel dekh rahe the wo kya tha? Jhooth mat bolna!"
+  },
+  {
+    "id": "q13",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Tumhara sabse bura teacher/professor kaun tha aur kyun tum unhe pasand nahi karte the?"
+  },
+  {
+    "id": "q14",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Ghar mein sabse zyada kaun si baat pe jhagda hota hai? Honestly bolo!"
+  },
+  {
+    "id": "q15",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Ek baar ka woh moment batao jab tum public mein bahut embarrass hue the!"
+  },
+  {
+    "id": "q16",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Tumhare friend ne kuch galat kiya. Tum use cover karoge ya sach bologe? Real situation mein kya karoge?"
+  },
+  {
+    "id": "q17",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Group project mein sab kaam tumpe aata hai. Tum kya karte ho — karte ho ya bakwas lagate ho?"
+  },
+  {
+    "id": "q18",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Tumhe pata chala ki tumhara dost tum pe peethe peeche bura bol raha hai. Reaction kya hoga?"
+  },
+  {
+    "id": "q19",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Raat ko 2 baje neend nahi aa rahi — tum kya karte ho? Batao details mein!"
+  },
+  {
+    "id": "q20",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Road pe 500 rupay padte mile. Koi dekh nahi raha. Tum kya karoge — seedha batao!"
+  },
+  {
+    "id": "q21",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Tumhara phone kho gaya 24 ghante ke liye. Pehle 3 cheezon ki kya kami lagegi sabse zyada?"
+  },
+  {
+    "id": "q22",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Agar sirf ek hi khana khaa sakte ho poori zindagi — kya hoga wo? Aur kyun?"
+  },
+  {
+    "id": "q23",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "College/School ke time ki sabse crazy baat jo tumne ki — jo ab bhi yaad hai!"
+  },
+  {
+    "id": "q24",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Kisi ko gift karna hai birthday pe — budget 200 rupay. Practically kya loge aur kyun?"
+  },
+  {
+    "id": "q25",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Tumhari zindagi ka ek aisa rule batao jo tum kabhi nahi todte — aur ek jo hamesha todte ho!"
+  },
+  {
+    "id": "q26",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Is room mein jo sabse suspicious lag raha hai — uska naam lo aur ek solid reason do!"
+  },
+  {
+    "id": "q27",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Tumhare ghar mein family ke saath kaunsa topic kabhi nahi uthate — aur kyun nahi?"
+  },
+  {
+    "id": "q28",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Ek chhoti si baat batao jo tum akele karte ho lekin kisi ko nahi batate — kuch bhi!"
+  },
+  {
+    "id": "q29",
     "tier": 3,
     "category": "CROSS_EXAMINATION",
-    "text": "Final Showdown: Give your 10-word solid reason why accusing you will waste our last strike!"
+    "text": "Ab seedha bolo — ek insaan ko point karo is room mein jiska jawab sabse zyada nakli laga. Reason bhi do!"
+  },
+  {
+    "id": "q30",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Final round! Apna ek aisa trait batao jo sirf HUMAN hi bata sakta hai — robots kabhi nahi samjhenge!"
+  },
+  {
+    "id": "q31",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Sabka ek jawab tune dhyan se suna. Kisko lagta hai AI ne likha — ek line mein solid reason chahiye!"
+  },
+  {
+    "id": "q32",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Ab vote karo! Puri team se baat karo — kiska jawab sabse zyada rehearsed aur robotic laga is poore game mein?"
   }
 ]

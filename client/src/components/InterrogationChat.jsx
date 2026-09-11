@@ -68,17 +68,26 @@ export const InterrogationChat = () => {
                 key={msg.id}
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className={`p-3.5 rounded-xl text-xs font-mono border ${
+                className={`p-4 sm:p-5 rounded-2xl border shadow-md ${
                   msg.isQuestion
-                    ? 'dark:bg-amber-500/15 dark:border-amber-500/50 dark:text-amber-200 bg-amber-50 border-amber-300 text-amber-900 shadow-sm'
-                    : 'dark:bg-slate-950 dark:border-slate-800 dark:text-slate-200 bg-slate-100 border-slate-200 text-slate-700'
+                    ? 'dark:bg-gradient-to-r dark:from-amber-950/50 dark:to-orange-950/40 dark:border-amber-500/60 dark:text-amber-100 bg-amber-50/90 border-amber-300 text-amber-950'
+                    : 'dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200 bg-slate-100 border-slate-200 text-slate-700 text-xs font-mono'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1 opacity-90 text-[10px] font-bold">
-                  <span>ROOM ANNOUNCEMENT // {msg.timestamp}</span>
-                  {msg.tier && <span className="text-amber-500 font-black">ROUND {msg.tier} QUESTION</span>}
+                <div className="flex items-center justify-between mb-2 text-xs font-mono font-bold tracking-wide text-amber-600 dark:text-amber-400">
+                  <span className="flex items-center gap-1.5">
+                    <span>📢</span>
+                    <span>CURRENT TOPIC TO DISCUSS</span>
+                  </span>
+                  {msg.tier && (
+                    <span className="px-2.5 py-0.5 rounded-full dark:bg-amber-500/20 bg-amber-200/80 border border-amber-400/40 text-[11px] font-black uppercase">
+                      ROUND {msg.tier}
+                    </span>
+                  )}
                 </div>
-                <div className="leading-relaxed font-bold">{msg.content}</div>
+                <div className="text-base sm:text-lg font-bold leading-relaxed font-sans">
+                  {msg.content}
+                </div>
               </motion.div>
             );
           }
@@ -139,7 +148,7 @@ export const InterrogationChat = () => {
                   <span className="text-[10px] font-semibold flex-shrink-0">{msg.timestamp}</span>
                 </div>
 
-                <div className="font-sans text-sm font-medium leading-normal">{msg.content}</div>
+                <div className="font-sans text-sm sm:text-base font-medium leading-relaxed">{msg.content}</div>
 
                 {/* Score & Broadcast Info */}
                 <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[10px] font-mono">
@@ -233,21 +242,21 @@ export const InterrogationChat = () => {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={`Type your answer to the room (Min ${minWords} words to send)...`}
-            className="flex-1 px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-xs font-mono font-medium transition-all"
+            className="flex-1 px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm font-sans font-medium transition-all"
           />
           <motion.button
             type="submit"
             whileHover={{ scale: isWordCountValid ? 1.04 : 1 }}
             whileTap={{ scale: isWordCountValid ? 0.96 : 1 }}
             disabled={!isWordCountValid}
-            className={`px-5 py-3 rounded-xl font-mono text-xs font-black flex items-center gap-2 transition-all ${
+            className={`px-6 py-3 rounded-xl font-mono text-sm font-black flex items-center gap-2 transition-all ${
               isWordCountValid
                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-tactical-gold cursor-pointer'
                 : 'dark:bg-slate-800 bg-slate-200 dark:text-slate-400 text-slate-400 cursor-not-allowed'
             }`}
           >
             <span>SEND</span>
-            <Send size={13} />
+            <Send size={15} />
           </motion.button>
         </div>
       </form>

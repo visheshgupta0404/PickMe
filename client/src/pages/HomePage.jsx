@@ -23,11 +23,8 @@ export const HomePage = () => {
   const navigate = useNavigate();
   const { startGame, setRoomType } = useGame();
 
-  const handleInstantSolo = async () => {
-    setRoomType('SOLO');
-    await startGame('SOLO', 'MEDIUM', 4);
-    navigate('/chamber');
-  };
+  const handleInstantSolo = () => navigate('/play/solo');
+  const handlePlayNow = () => navigate('/play');
 
   const GAME_MODES = [
     {
@@ -94,44 +91,34 @@ export const HomePage = () => {
         </div>
 
         <h1 className="text-4xl sm:text-6xl font-black tracking-tight dark:text-white text-slate-900 font-display leading-[1.15]">
-          CHOR-POLICE MEETS AI. <br />
-          <span className="text-amber-500 dark:text-amber-400">SPOT THE BOT. SAVE THE SQUAD.</span>
+          Chor-Police meets AI! 🇮🇳<br />
+          <span className="text-amber-500 dark:text-amber-400">Pakad lo bot, bachao squad!</span>
         </h1>
 
-        <p className="text-base sm:text-lg dark:text-slate-300 text-slate-700 max-w-2xl mx-auto leading-relaxed font-sans font-medium">
-          Step into a high-stakes interrogation room with your college group or friends. Cross-examine suspects, catch suspicious typing habits, and find the secret AI bot before strikes run out!
+        <p className="text-lg sm:text-xl dark:text-slate-300 text-slate-700 max-w-2xl mx-auto leading-relaxed font-sans font-medium">
+          Dosto ke saath ek interrogation room mein ghuso. Sawaal karo, suspicious log pakdo — aur AI bot ko dhundh ke nikaalo!
         </p>
 
         {/* Big Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3.5 pt-3">
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/create')}
-            className="px-8 py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center gap-2.5 shadow-tactical-gold cursor-pointer transition-all dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
+            onClick={handlePlayNow}
+            className="px-10 py-5 rounded-2xl font-display font-black text-base tracking-wide uppercase flex items-center gap-3 shadow-tactical-gold cursor-pointer transition-all dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
           >
-            <PlusCircle size={20} className="stroke-[2.5]" />
-            <span>CREATE ROOM (HOST)</span>
+            <Play size={22} className="stroke-[2.5]" />
+            <span>ABHI KHELNA SHURU KARO</span>
           </motion.button>
 
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             onClick={() => navigate('/join')}
-            className="px-7 py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center gap-2.5 border-2 dark:border-amber-400/80 border-amber-500 dark:bg-game-panel bg-white text-amber-500 dark:text-amber-400 hover:bg-amber-500/10 transition-all cursor-pointer shadow-sm"
+            className="px-8 py-5 rounded-2xl font-display font-black text-base tracking-wide uppercase flex items-center gap-3 border-2 dark:border-amber-400/80 border-amber-500 dark:bg-game-panel bg-white text-amber-500 dark:text-amber-400 hover:bg-amber-500/10 transition-all cursor-pointer shadow-sm"
           >
-            <KeyRound size={18} />
-            <span>JOIN WITH CODE</span>
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={handleInstantSolo}
-            className="px-6 py-4 rounded-2xl font-mono text-xs font-bold border flex items-center gap-2 transition-all cursor-pointer dark:bg-slate-900 dark:border-emerald-500/40 text-emerald-500 hover:border-emerald-400 bg-emerald-50 border-emerald-300 shadow-sm"
-          >
-            <User size={16} />
-            <span>SOLO PRACTICE (3 MIN)</span>
+            <KeyRound size={20} />
+            <span>CODE SE JOIN KARO</span>
           </motion.button>
         </div>
       </motion.div>
@@ -167,15 +154,15 @@ export const HomePage = () => {
                   </div>
 
                   <div className="space-y-1 mb-2.5">
-                    <h3 className="font-display font-black text-lg dark:text-white text-slate-900">
+                    <h3 className="font-display font-black text-xl dark:text-white text-slate-900">
                       {mode.name}
                     </h3>
-                    <div className="text-xs font-mono font-bold text-amber-500 dark:text-amber-400">
+                    <div className="text-sm font-mono font-bold text-amber-500 dark:text-amber-400">
                       {mode.subtitle}
                     </div>
                   </div>
 
-                  <p className="text-xs dark:text-slate-300 text-slate-600 leading-relaxed font-sans font-medium">
+                  <p className="text-sm dark:text-slate-300 text-slate-600 leading-relaxed font-sans font-medium">
                     {mode.desc}
                   </p>
                 </div>
@@ -183,12 +170,14 @@ export const HomePage = () => {
                 <button
                   onClick={() => {
                     setRoomType(mode.id);
-                    navigate('/create');
+                    if (mode.id === 'SOLO') navigate('/play/solo');
+                    else if (mode.id === 'AI_INFILTRATOR') navigate('/play/ai');
+                    else navigate('/play/friends');
                   }}
-                  className="w-full py-3 rounded-xl font-mono text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-400 dark:hover:bg-amber-500/25 bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                  className="w-full py-3.5 rounded-xl font-mono text-sm font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-400 dark:hover:bg-amber-500/25 bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
                 >
                   <span>{mode.cta}</span>
-                  <ChevronRight size={14} />
+                  <ChevronRight size={15} />
                 </button>
               </motion.div>
             );

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useGame } from '../context/GameContext';
-import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal, PlusCircle, KeyRound, Users, Volume2, VolumeX } from 'lucide-react';
+import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal, PlusCircle, KeyRound, Users, Volume2, VolumeX, Gamepad2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { sounds } from '../utils/soundEffects';
 
@@ -52,6 +52,20 @@ export const Navbar = () => {
               }
             >
               Home
+            </NavLink>
+
+            <NavLink
+              to="/play"
+              className={({ isActive }) =>
+                `px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                  isActive
+                    ? 'dark:bg-game-panel dark:text-amber-400 dark:border dark:border-amber-500/40 bg-slate-100 text-amber-700 font-black'
+                    : 'dark:text-slate-200 dark:hover:text-white text-slate-700 hover:text-slate-900 font-bold'
+                }`
+              }
+            >
+              <Gamepad2 size={13} />
+              <span>Game Modes</span>
             </NavLink>
 
             <NavLink
@@ -177,15 +191,15 @@ export const Navbar = () => {
             </span>
           </motion.button>
 
-          {/* Quick Create CTA */}
+          {/* Quick Play CTA */}
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/create')}
-            className="px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
+            onClick={() => navigate('/play')}
+            className="px-4 py-2 rounded-xl text-xs font-mono font-black flex items-center gap-1.5 transition-all shadow-sm cursor-pointer dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
           >
-            <PlusCircle size={14} className="stroke-[2.5]" />
-            <span>HOST ROOM</span>
+            <Play size={13} className="fill-current" />
+            <span>PLAY NOW</span>
           </motion.button>
         </div>
       </div>

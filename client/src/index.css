@@ -3,8 +3,13 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 17px;
+  }
+
   body {
     @apply transition-colors duration-200 antialiased min-h-screen font-sans;
+    line-height: 1.65;
   }
 
   html.dark body {
