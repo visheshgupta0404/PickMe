@@ -329,16 +329,30 @@ export const registerSocketHandlers = (io) => {
           return;
         }
 
+        // Calculate efficiency score on victory
+        let efficiencyScore;
+        if (updatedRoom.status === 'VICTORY') {
+          const diff = updatedRoom.difficulty || 'MEDIUM';
+          const basePoints = diff === 'HARD' ? 5000 : diff === 'MEDIUM' ? 3500 : 2000;
+          efficiencyScore = Math.max(0,
+            basePoints
+            - (updatedRoom.messages.length * 15)
+            + (updatedRoom.strikesRemaining * 300)
+          );
+        }
+
         // Broadcast updated game state to all in room
         io.to(roomId).emit('room:state', updatedRoom);
         io.to(roomId).emit('game:pick:result', {
           suspectId,
           status: updatedRoom.status,
           strikesRemaining: updatedRoom.strikesRemaining,
-          messages: updatedRoom.messages
+          messages: updatedRoom.messages,
+          efficiencyScore, // BUG-007 FIX
+          hiddenOneId: updatedRoom.status !== 'IN_PROGRESS' ? updatedRoom.hiddenOneId : undefined
         });
 
-        console.log(`[Socket] ⚡ Pick in ${roomId}: suspect=${suspectId}, result=${updatedRoom.status}`);
+        console.log(`[Socket] ⚡ Pick in ${roomId}: suspect=${suspectId}, result=${updatedRoom.status}${efficiencyScore ? `, score=${efficiencyScore}` : ''}`);
 
       } catch (err) {
         console.error('[Socket] game:pick error:', err.message);
