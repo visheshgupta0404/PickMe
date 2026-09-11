@@ -168,6 +168,7 @@ export const registerSocketHandlers = (io) => {
         const pId = config.hostId || `player_${socket.id.slice(0, 6)}`;
         const room = createRoom({
           ...config,
+          roomId: config.roomId,
           hostId: pId
         });
 
@@ -216,8 +217,17 @@ export const registerSocketHandlers = (io) => {
           passcode
         });
 
-        // Join the Socket.IO room channel
-        socket.join(roomId);
+        // If socket was previously registered in another room, leave it cleanly
+        const prev = socketRoomMap.get(socket.id);
+        if (prev?.roomId && prev.roomId !== updatedRoom.id) {
+          socket.leave(prev.roomId);
+          const prevPres = getRoomPresence(prev.roomId);
+          prevPres.delete(socket.id);
+          io.to(prev.roomId).emit('presence:update', buildPresenceList(prev.roomId));
+        }
+
+        // Join the Socket.IO room channel using canonical room ID
+        socket.join(updatedRoom.id);
 
         // Register in socketRoomMap
         const presenceEntry = {
@@ -232,20 +242,20 @@ export const registerSocketHandlers = (io) => {
           joinedAt: Date.now()
         };
 
-        socketRoomMap.set(socket.id, { roomId, player: presenceEntry });
-        getRoomPresence(roomId).set(socket.id, presenceEntry);
+        socketRoomMap.set(socket.id, { roomId: updatedRoom.id, player: presenceEntry });
+        getRoomPresence(updatedRoom.id).set(socket.id, presenceEntry);
 
-        console.log(`[Socket] 🚪 ${presenceEntry.name} (${pId}) joined room ${roomId} as operative slot`);
+        console.log(`[Socket] 🚪 ${presenceEntry.name} (${pId}) joined room ${updatedRoom.id} as operative slot`);
 
         // Send confirmation to the joining player
         socket.emit('room:joined', { room: updatedRoom, assignedSuspect });
 
         // Broadcast updated room state & presence to EVERYONE in the room (including host)
-        io.to(roomId).emit('room:state', updatedRoom);
-        io.to(roomId).emit('presence:update', buildPresenceList(roomId));
+        io.to(updatedRoom.id).emit('room:state', updatedRoom);
+        io.to(updatedRoom.id).emit('presence:update', buildPresenceList(updatedRoom.id));
 
         // Announce arrival to others in chat
-        io.to(roomId).emit('chat:message', {
+        io.to(updatedRoom.id).emit('chat:message', {
           id: `msg_sys_join_${Date.now()}`,
           isSystem: true,
           content: `📡 Operative ${presenceEntry.name} has linked to tactical frequency.`,

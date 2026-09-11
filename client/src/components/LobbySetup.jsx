@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
@@ -60,12 +60,16 @@ export const LobbySetup = () => {
     }
   }, [gameStatus, navigate]);
 
-  // Host Lobby Auto-Creation: Ensures Room ID and Passcode are live on server immediately
+  // Host Lobby Auto-Creation: Ensures Room ID and Passcode are live on server immediately without loops
+  const lastSyncedRef = useRef(null);
   useEffect(() => {
     if (activeTab === 'CREATE' && isSocketConnected && !hasJoinedRoom) {
-      createLobby(roomType, difficulty, teamSize, roomPassword);
+      const configKey = `${roomId}_${roomPassword}_${roomType}_${difficulty}_${teamSize}`;
+      if (lastSyncedRef.current === configKey) return;
+      lastSyncedRef.current = configKey;
+      createLobby(roomType, difficulty, teamSize, roomPassword, roomId);
     }
-  }, [activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, hasJoinedRoom, createLobby]);
+  }, [activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, roomId, hasJoinedRoom, createLobby]);
 
   const GAME_MODES = [
     {
@@ -137,18 +141,50 @@ export const LobbySetup = () => {
   };
 
   const handleJoinChamber = async (e) => {
-    e.preventDefault();
-    if (!joinRoomId.trim()) return;
+    e?.preventDefault?.();
+    let cleanedId = joinRoomId.trim();
+    let cleanedPass = joinPasscode.trim();
+
+    // Support pasted invite string: "Room: ROOM-7842 | Passcode: 4821"
+    if (cleanedId.includes('|')) {
+      const parts = cleanedId.split('|');
+      cleanedId = parts[0].replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]*/i, '').trim();
+      if (!cleanedPass && parts[1]) {
+        cleanedPass = parts[1].replace(/Passcode[:\s]*/i, '').trim();
+        setJoinPasscode(cleanedPass);
+      }
+    }
+
+    if (!cleanedId) {
+      setJoinError('Please enter a Room ID Code.');
+      return;
+    }
+
     setJoinError('');
     setIsLaunching(true);
     try {
-      await joinRoom(joinRoomId.trim().toUpperCase(), joinPasscode.trim());
+      await joinRoom(cleanedId, cleanedPass);
       setHasJoinedRoom(true);
     } catch (err) {
       setJoinError(err.message || 'Failed to join room. Check ID and passcode.');
     } finally {
       setIsLaunching(false);
     }
+  };
+
+  const handleJoinRoomIdChange = (e) => {
+    const val = e.target.value;
+    if (val.includes('|') || val.includes('Passcode:')) {
+      const parts = val.split('|');
+      const rawRoom = parts[0].replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]*/i, '').trim().toUpperCase();
+      setJoinRoomId(rawRoom);
+      if (parts[1]) {
+        const rawPass = parts[1].replace(/Passcode[:\s]*/i, '').trim();
+        setJoinPasscode(rawPass);
+      }
+      return;
+    }
+    setJoinRoomId(val.toUpperCase());
   };
 
   const userAvatar = getAvatarById(userAvatarId);
@@ -291,6 +327,11 @@ export const LobbySetup = () => {
                     {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                     <span>{copied ? 'COPIED TO CLIPBOARD' : 'COPY INVITE'}</span>
                   </button>
+                </div>
+
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 font-mono text-[11px] font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                  <span className="truncate">CHAMBER FREQUENCY SECURED: {roomId} (Passcode: {roomPassword})</span>
                 </div>
               </div>
 
@@ -489,23 +530,25 @@ export const LobbySetup = () => {
                     <input
                       type="text"
                       value={joinRoomId}
-                      onChange={(e) => setJoinRoomId(e.target.value.toUpperCase())}
-                      placeholder="e.g. ROOM-7842"
+                      onChange={handleJoinRoomIdChange}
+                      placeholder="e.g. ROOM-7842 or 7842"
                       required
                       className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-amber-500 uppercase focus:outline-none focus:border-amber-500"
                     />
+                    <span className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-1 block">
+                      Tip: Enter full code (e.g. ROOM-7842), 4 digits (e.g. 7842), or paste invite message.
+                    </span>
                   </div>
 
                   <div>
                     <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                      Room Passcode
+                      Room Passcode <span className="text-slate-400 font-normal">(Optional if open chamber)</span>
                     </label>
                     <input
                       type="text"
                       value={joinPasscode}
                       onChange={(e) => setJoinPasscode(e.target.value)}
-                      placeholder="Enter 4-digit code"
-                      required
+                      placeholder="e.g. 4821 or leave blank"
                       className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-mono text-sm font-bold text-emerald-500 focus:outline-none focus:border-emerald-500"
                     />
                   </div>

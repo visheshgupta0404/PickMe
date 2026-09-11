@@ -2,8 +2,9 @@ import * as GameEngine from '../services/gameEngine.js';
 
 export const handleCreateRoom = (req, res) => {
   try {
-    const { hostName, hostTitle, hostAvatarId, mode, difficulty, teamSize, passcode, customTeammates } = req.body;
+    const { roomId, hostName, hostTitle, hostAvatarId, mode, difficulty, teamSize, passcode, customTeammates } = req.body;
     const roomState = GameEngine.createRoom({
+      roomId,
       hostName,
       hostTitle,
       hostAvatarId,

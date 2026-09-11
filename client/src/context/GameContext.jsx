@@ -31,8 +31,8 @@ export const GameProvider = ({ children }) => {
   const [userAvatarId, setUserAvatarId] = useState('avatar_noir_fedora');
 
   // ── Room Config ───────────────────────────────────────────────────────────
-  const [roomId, setRoomId] = useState('ROOM-7842');
-  const [roomPassword, setRoomPassword] = useState('4821');
+  const [roomId, setRoomId] = useState(() => `ROOM-${Math.floor(Math.random() * 8999) + 1000}`);
+  const [roomPassword, setRoomPassword] = useState(() => `${Math.floor(Math.random() * 8999) + 1000}`);
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [roomType, setRoomType] = useState('AI_INFILTRATOR');
   const [difficulty, setDifficulty] = useState('MEDIUM');
@@ -152,14 +152,9 @@ export const GameProvider = ({ children }) => {
   const [activeAccuseModal, setActiveAccuseModal] = useState(null);
   const [inspectingDossierSuspect, setInspectingDossierSuspect] = useState(null);
 
-  // Persistent Player Identity for Multiplayer
+  // Unique per-tab Player Identity for Multiplayer
   const [myPlayerId] = useState(() => {
-    let stored = sessionStorage.getItem('pickme_player_id');
-    if (!stored) {
-      stored = 'player_' + Math.random().toString(36).substring(2, 9);
-      sessionStorage.setItem('pickme_player_id', stored);
-    }
-    return stored;
+    return 'player_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36).slice(-4);
   });
   const [hostPlayerId, setHostPlayerId] = useState(null);
   const isHost = !hostPlayerId || hostPlayerId === myPlayerId;
@@ -397,16 +392,18 @@ export const GameProvider = ({ children }) => {
   }, [myPlayerId, userName, userAvatarId, userTitle]);
 
   // ── createLobby (Host initializes or updates room on server) ───────────────
-  const createLobby = useCallback((selectedMode, selectedDifficulty, selectedTeamSize, customPasscode) => {
+  const createLobby = useCallback((selectedMode, selectedDifficulty, selectedTeamSize, customPasscode, customRoomId) => {
     const mode = selectedMode || roomType;
     const diff = selectedDifficulty || difficulty;
     const size = selectedTeamSize || teamSize;
     const pass = customPasscode !== undefined ? customPasscode : roomPassword;
+    const targetRoomId = customRoomId || roomId;
 
     if (!socketRef.current?.connected) return Promise.resolve(null);
 
     return new Promise((resolve) => {
       const config = {
+        roomId: targetRoomId,
         hostId: myPlayerId,
         hostName: userName || 'Julian Sterling',
         hostTitle: userTitle || 'Lead Inquisitor',
@@ -436,7 +433,7 @@ export const GameProvider = ({ children }) => {
 
       setTimeout(() => resolve(null), 3000);
     });
-  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, teammates]);
+  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, roomId, teammates]);
 
   // ── launchGameSession (Host launches chamber) ─────────────────────────────
   const launchGameSession = useCallback(() => {

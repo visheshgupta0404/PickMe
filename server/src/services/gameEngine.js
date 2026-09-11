@@ -12,6 +12,35 @@ const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
 // In-Memory Active Room Store
 const activeRooms = new Map();
 
+/**
+ * Normalizes any user-entered or pasted room ID into canonical "ROOM-XXXX" format.
+ * Tolerates: "7842", "room-7842", "room 7842", "ROOM-7842", "Room: ROOM-7842 | Passcode: 4821"
+ */
+export const normalizeRoomId = (rawId) => {
+  if (!rawId) return '';
+  let id = String(rawId).trim();
+  // Strip common label prefixes
+  id = id.replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]+/i, '').trim();
+
+  // If pasted with copy string: "ROOM-7842 | Passcode: 4821"
+  if (id.includes('|')) {
+    id = id.split('|')[0].trim();
+  }
+
+  // Pure 4-6 digits, e.g. "7842" -> "ROOM-7842"
+  if (/^\d{4,6}$/.test(id)) {
+    return `ROOM-${id}`;
+  }
+
+  // Standard ROOM-XXXX (case-insensitive, with hyphen, underscore or space)
+  const match = id.match(/^ROOM[-_\s]?([A-Za-z0-9]+)$/i);
+  if (match) {
+    return `ROOM-${match[1].toUpperCase()}`;
+  }
+
+  return id.toUpperCase().replace(/\s+/g, '-');
+};
+
 // Helper to sanitize room state (Never leak hiddenOneId during active play!)
 export const sanitizeRoomState = (room) => {
   if (!room) return null;
@@ -47,6 +76,7 @@ export const sanitizeRoomState = (room) => {
 
 // 1. Create a New Interrogation Chamber / Lobby
 export const createRoom = ({
+  roomId: requestedRoomId,
   hostId = 'player_host',
   hostName = 'Julian Sterling',
   hostTitle = 'Lead Inquisitor',
@@ -58,7 +88,11 @@ export const createRoom = ({
   customTeammates = [],
   initialStatus = 'LOBBY'
 }) => {
-  const roomId = `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
+  const roomId = requestedRoomId
+    ? normalizeRoomId(requestedRoomId)
+    : `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
+
+  const cleanPasscode = passcode !== undefined && passcode !== null ? String(passcode).trim() : '4821';
 
   let baseTimer = 60;
   let baseWords = 4;
@@ -76,6 +110,31 @@ export const createRoom = ({
     baseTimer = 45;
     baseWords = 6;
     strikes = 1;
+  }
+
+  // If room already exists in LOBBY mode with the same host, update room properties without erasing connected players
+  if (activeRooms.has(roomId)) {
+    const existing = activeRooms.get(roomId);
+    if (existing.status === 'LOBBY' && (!existing.hostPlayerId || existing.hostPlayerId === hostId)) {
+      existing.mode = mode;
+      existing.difficulty = difficulty;
+      existing.teamSize = teamSize;
+      existing.passcode = cleanPasscode;
+      existing.startingTimer = baseTimer;
+      existing.timeLeft = baseTimer;
+      existing.startingMinWords = baseWords;
+      existing.minWords = baseWords;
+      existing.strikesRemaining = strikes;
+      existing.maxStrikes = strikes;
+
+      const hostSuspect = existing.suspects.find(s => s.isHost);
+      if (hostSuspect) {
+        if (hostName) hostSuspect.name = hostName;
+        if (hostTitle) hostSuspect.title = hostTitle;
+        if (hostAvatarId) hostSuspect.avatarId = hostAvatarId;
+      }
+      return sanitizeRoomState(existing);
+    }
   }
 
   // Host Suspect Object
@@ -214,14 +273,27 @@ export const createRoom = ({
 };
 
 // 2. Join Chamber / Lobby Slot
-export const joinRoomSlot = (roomId, { id, name, title, avatarId, passcode }) => {
+export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode }) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room) {
-    throw new Error('Room not found. Please verify the Room ID.');
+    const activeList = Array.from(activeRooms.keys()).filter(k => activeRooms.get(k)?.status === 'LOBBY');
+    if (activeList.length > 0) {
+      throw new Error(`Chamber "${rawRoomId}" not found. Active chambers on server: ${activeList.join(', ')}`);
+    }
+    throw new Error(`Chamber "${rawRoomId}" not found. No active chambers open. Please have host create chamber first.`);
   }
 
-  if (room.passcode && passcode && room.passcode !== passcode) {
-    throw new Error('Invalid room passcode. Access denied.');
+  if (room.passcode) {
+    const expectedPass = String(room.passcode).trim();
+    const providedPass = passcode !== undefined && passcode !== null ? String(passcode).trim() : '';
+    if (room.isPrivateRoom) {
+      if (!providedPass || providedPass !== expectedPass) {
+        throw new Error(`Invalid passcode for private chamber "${roomId}". Passcode is "${expectedPass}".`);
+      }
+    } else if (providedPass && providedPass !== expectedPass) {
+      throw new Error(`Invalid room passcode. Passcode is "${expectedPass}" (or leave blank).`);
+    }
   }
 
   // Check if player is already registered in suspects (reconnect scenario)
@@ -275,9 +347,10 @@ export const joinRoomSlot = (roomId, { id, name, title, avatarId, passcode }) =>
 };
 
 // 3. Start Game Session (Transitions LOBBY -> IN_PROGRESS)
-export const startGameSession = (roomId, hostPlayerId) => {
+export const startGameSession = (rawRoomId, hostPlayerId) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
-  if (!room) throw new Error('Room not found.');
+  if (!room) throw new Error(`Room "${rawRoomId}" not found.`);
   if (room.status === 'IN_PROGRESS') return sanitizeRoomState(room);
 
   // Pick secret Hidden One
@@ -323,28 +396,35 @@ export const startGameSession = (roomId, hostPlayerId) => {
 };
 
 // 4. Join Chamber via Passcode (Legacy / REST endpoint)
-export const joinRoom = ({ roomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
+export const joinRoom = ({ roomId: rawRoomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room) {
-    throw new Error('Room not found. Please verify the Room ID.');
+    throw new Error(`Room "${rawRoomId}" not found. Please verify the Room ID.`);
   }
 
-  if (room.passcode && room.passcode !== passcode) {
-    throw new Error('Invalid room passcode. Access denied.');
+  if (room.passcode) {
+    const expectedPass = String(room.passcode).trim();
+    const providedPass = passcode !== undefined && passcode !== null ? String(passcode).trim() : '';
+    if (expectedPass && providedPass !== expectedPass) {
+      throw new Error('Invalid room passcode. Access denied.');
+    }
   }
 
   return sanitizeRoomState(room);
 };
 
 // 3. Get Active Room State
-export const getRoom = (roomId) => {
+export const getRoom = (rawRoomId) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room) return null;
   return sanitizeRoomState(room);
 };
 
 // 4. Advance CSP Round & Escalation
-export const advanceNextRound = (roomId) => {
+export const advanceNextRound = (rawRoomId) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
@@ -383,7 +463,8 @@ export const advanceNextRound = (roomId) => {
 };
 
 // 5. Post Message (used by REST controller only — Socket.IO bypasses this directly)
-export const postRoomMessage = (roomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
+export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
@@ -446,7 +527,8 @@ export const postRoomMessage = (roomId, { senderId, senderName, avatarId, conten
 };
 
 // 6. Execute Pick Accusation Warrant
-export const executeRoomPick = (roomId, { suspectId }) => {
+export const executeRoomPick = (rawRoomId, { suspectId }) => {
+  const roomId = normalizeRoomId(rawRoomId);
   const room = activeRooms.get(roomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
