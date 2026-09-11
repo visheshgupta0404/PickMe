@@ -1,16 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useGame } from '../context/GameContext';
-import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal, PlusCircle, KeyRound, Users } from 'lucide-react';
+import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal, PlusCircle, KeyRound, Users, Volume2, VolumeX } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { sounds } from '../utils/soundEffects';
 
 export const Navbar = () => {
   const { theme, toggleTheme, isDark } = useTheme();
   const { gameStatus, roomId, isSocketConnected } = useGame();
+  const [isMuted, setIsMuted] = useState(() => sounds.getMuted());
   const navigate = useNavigate();
 
   const isGameActive = gameStatus === 'IN_PROGRESS';
+
+  const handleToggleSound = () => {
+    const muted = sounds.toggleMute();
+    setIsMuted(muted);
+    if (!muted) sounds.playClick();
+  };
 
   return (
     <nav className="sticky top-0 z-40 w-full border-b transition-colors duration-200 backdrop-blur-md dark:bg-game-dark/95 dark:border-slate-800 bg-white/95 border-slate-200">
@@ -132,8 +140,8 @@ export const Navbar = () => {
           </div>
         </div>
 
-        {/* Right: Theme Toggle Switch & Fast Play Button */}
-        <div className="flex items-center gap-3">
+        {/* Right: Audio Toggle, Theme Toggle & Fast Play Button */}
+        <div className="flex items-center gap-2.5">
           {/* Real-time Connection Badge */}
           <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-black border transition-all ${
             isSocketConnected
@@ -143,6 +151,17 @@ export const Navbar = () => {
             <span className={`w-1.5 h-1.5 rounded-full ${isSocketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
             <span>{isSocketConnected ? 'LIVE' : 'LOCAL'}</span>
           </div>
+
+          {/* Sound FX Toggle */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={handleToggleSound}
+            className="p-2 rounded-xl border transition-all flex items-center gap-1 text-xs font-mono dark:bg-game-panel dark:border-slate-700 dark:text-slate-300 bg-slate-100 border-slate-300 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm"
+            title={isMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+          >
+            {isMuted ? <VolumeX size={16} className="text-rose-500" /> : <Volume2 size={16} className="text-amber-500" />}
+          </motion.button>
 
           {/* Dark / Light Mode Switch */}
           <motion.button

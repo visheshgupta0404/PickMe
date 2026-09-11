@@ -15,6 +15,7 @@ import { generateRandomRoomCode, generateRandomPasscode } from '../data/roomCode
 import { TIER_QUESTIONS, INITIAL_SUSPECTS, INITIAL_MESSAGES } from '../data/mockData';
 import * as API from '../services/api';
 import { getSocket, disconnectSocket } from '../services/socket';
+import { sounds } from '../utils/soundEffects';
 
 const GameContext = createContext();
 
@@ -241,6 +242,11 @@ export const GameProvider = ({ children }) => {
 
     // Individual chat message (from any player or bot)
     sock.on('chat:message', (msg) => {
+      if (msg.senderId === myPlayerId || msg.isUser) {
+        sounds.playMessageSent();
+      } else {
+        sounds.playMessageReceived();
+      }
       setMessages(prev => {
         // Avoid duplicate IDs
         if (prev.some(m => m.id === msg.id)) return prev;
@@ -278,9 +284,13 @@ export const GameProvider = ({ children }) => {
       if (status === 'VICTORY') {
         if (eff !== undefined) setEfficiencyScore(eff); // BUG-007 FIX: set efficiency from server
         setGameStatus('VICTORY');
+        sounds.playVictory();
         confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
       } else if (status === 'DEFEAT') {
         setGameStatus('DEFEAT');
+        sounds.playDefeat();
+      } else {
+        sounds.playStrikeLost();
       }
     });
 
@@ -605,6 +615,7 @@ export const GameProvider = ({ children }) => {
     }
 
     // Local fallback (offline mode)
+    sounds.playMessageSent();
     const randomPickScore = Math.floor(Math.random() * 18) + 8;
     const newMsg = {
       id: `msg_user_${Date.now()}`,
@@ -627,6 +638,7 @@ export const GameProvider = ({ children }) => {
     const delay1 = Math.floor(Math.random() * 1400) + 1500;
     setTimeout(() => {
       setIsBotTyping(false);
+      sounds.playMessageReceived();
       const botScore = chosenBot.id === hiddenOneId
         ? Math.floor(Math.random() * 25) + 70
         : Math.floor(Math.random() * 20) + 25;
@@ -665,6 +677,7 @@ export const GameProvider = ({ children }) => {
       const calculatedScore = Math.max(0, basePoints - (messages.length * 15) + (strikesRemaining * 300));
       setEfficiencyScore(calculatedScore);
       setGameStatus('VICTORY');
+      sounds.playVictory();
       confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
       setMessages(prev => [...prev, {
         id: `msg_vic_${Date.now()}`, isSystem: true,
@@ -678,12 +691,14 @@ export const GameProvider = ({ children }) => {
       if (newStrikes <= 0) {
         const hiddenSuspect = suspects.find(s => s.id === hiddenOneId);
         setGameStatus('DEFEAT');
+        sounds.playDefeat();
         setMessages(prev => [...prev, {
           id: `msg_def_${Date.now()}`, isSystem: true,
           content: `💀 STRIKES EXHAUSTED! Hidden One: ${hiddenSuspect?.name || 'Unknown'}`,
           timestamp: new Date().toLocaleTimeString()
         }]);
       } else {
+        sounds.playStrikeLost();
         setMessages(prev => [...prev, {
           id: `msg_err_${Date.now()}`, isSystem: true,
           content: `❌ WRONG! ${targetSuspect.name} is INNOCENT. [${newStrikes} Strikes Left]`,
