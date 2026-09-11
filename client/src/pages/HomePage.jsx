@@ -1,10 +1,35 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Shield, Bot, Users, User, Play, Crosshair, Gauge, Zap, BookOpen, ChevronRight, Activity, Award } from 'lucide-react';
+import { useGame } from '../context/GameContext';
+import {
+  Shield,
+  Bot,
+  Users,
+  User,
+  Play,
+  Crosshair,
+  Gauge,
+  Zap,
+  BookOpen,
+  ChevronRight,
+  Activity,
+  Award,
+  PlusCircle,
+  KeyRound,
+  Radio,
+  Sparkles
+} from 'lucide-react';
 
 export const HomePage = () => {
   const navigate = useNavigate();
+  const { startGame, setRoomType } = useGame();
+
+  const handleInstantSolo = async () => {
+    setRoomType('SOLO');
+    await startGame('SOLO', 'MEDIUM', 4);
+    navigate('/chamber');
+  };
 
   const GAME_MODES = [
     {
@@ -73,26 +98,50 @@ export const HomePage = () => {
           Step into a high-stakes digital interrogation room. Cross-examine suspects under real-time machine-learning suspicion tracking and strike-based search pruning.
         </p>
 
-        {/* CTA Actions */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        {/* Smash Karts / Multiplayer Action CTA Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+          {/* 1. CREATE ROOM */}
           <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/lobby')}
-            className="px-8 py-4 rounded-xl font-display font-black text-sm tracking-wider uppercase flex items-center gap-2.5 shadow-tactical-gold cursor-pointer transition-all dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/create')}
+            className="px-8 py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center gap-2.5 shadow-tactical-gold cursor-pointer transition-all dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
           >
-            <Play size={18} className="fill-current" />
-            <span>ENTER BRIEFING ROOM →</span>
+            <PlusCircle size={19} className="stroke-[2.5]" />
+            <span>CREATE ROOM</span>
           </motion.button>
 
+          {/* 2. JOIN ROOM */}
           <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/join')}
+            className="px-7 py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center gap-2.5 border-2 dark:border-amber-400/80 border-amber-500 dark:bg-game-panel bg-white text-amber-500 dark:text-amber-400 hover:bg-amber-500/10 transition-all cursor-pointer shadow-sm"
+          >
+            <KeyRound size={18} />
+            <span>JOIN WITH CODE</span>
+          </motion.button>
+
+          {/* 3. INSTANT SOLO */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={handleInstantSolo}
+            className="px-6 py-4 rounded-2xl font-mono text-xs font-bold border flex items-center gap-2 transition-all cursor-pointer dark:bg-slate-900 dark:border-emerald-500/40 text-emerald-500 hover:border-emerald-400 bg-emerald-50 border-emerald-300 shadow-sm"
+          >
+            <User size={16} />
+            <span>SOLO CELL (INSTANT)</span>
+          </motion.button>
+
+          {/* 4. RULES & THEORY */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/rules')}
-            className="px-6 py-4 rounded-xl font-mono text-xs font-bold border flex items-center gap-2 transition-all cursor-pointer dark:bg-game-panel dark:border-slate-700 dark:text-slate-200 dark:hover:border-amber-500/40 bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm"
+            className="px-6 py-4 rounded-2xl font-mono text-xs font-bold border flex items-center gap-2 transition-all cursor-pointer dark:bg-game-panel dark:border-slate-700 dark:text-slate-200 dark:hover:border-amber-500/40 bg-white border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm"
           >
             <BookOpen size={16} />
-            <span>HOW TO PLAY & THEORY</span>
+            <span>RULES & THEORY</span>
           </motion.button>
         </div>
       </motion.div>
@@ -115,7 +164,7 @@ export const HomePage = () => {
               <motion.div
                 key={mode.id}
                 whileHover={{ y: -4 }}
-                className="tactical-panel rounded-2xl p-6 flex flex-col justify-between space-y-4"
+                className="tactical-panel rounded-2xl p-6 flex flex-col justify-between space-y-4 shadow-md"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -135,13 +184,24 @@ export const HomePage = () => {
                   </p>
                 </div>
 
-                <button
-                  onClick={() => navigate('/lobby')}
-                  className="w-full py-2.5 rounded-xl font-mono text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-game-surface dark:border-game-border dark:text-amber-400 dark:hover:bg-game-border bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200"
-                >
-                  <span>SELECT PROTOCOL</span>
-                  <ChevronRight size={14} />
-                </button>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    onClick={() => {
+                      setRoomType(mode.id);
+                      navigate('/create');
+                    }}
+                    className="flex-1 py-2.5 rounded-xl font-mono text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-400 dark:hover:bg-amber-500/25 bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100"
+                  >
+                    <span>HOST ROOM</span>
+                    <ChevronRight size={14} />
+                  </button>
+                  <button
+                    onClick={() => navigate('/join')}
+                    className="px-4 py-2.5 rounded-xl font-mono text-xs font-bold border transition-colors flex items-center justify-center dark:bg-game-surface dark:border-game-border dark:text-slate-300 dark:hover:bg-game-border bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200 cursor-pointer"
+                  >
+                    <span>JOIN</span>
+                  </button>
+                </div>
               </motion.div>
             );
           })}

@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useGame } from '../context/GameContext';
-import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal } from 'lucide-react';
+import { Sun, Moon, Shield, Radio, BookOpen, User, Play, Award, Terminal, PlusCircle, KeyRound, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const Navbar = () => {
@@ -47,16 +47,45 @@ export const Navbar = () => {
             </NavLink>
 
             <NavLink
-              to="/lobby"
+              to="/create"
               className={({ isActive }) =>
-                `px-3 py-1.5 rounded-lg transition-all ${
+                `px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
                   isActive
                     ? 'dark:bg-game-panel dark:text-amber-400 dark:border dark:border-amber-500/40 bg-slate-100 text-amber-700 font-black'
                     : 'dark:text-slate-200 dark:hover:text-white text-slate-700 hover:text-slate-900 font-bold'
                 }`
               }
             >
-              Briefing & Setup
+              <PlusCircle size={13} />
+              <span>Create Room</span>
+            </NavLink>
+
+            <NavLink
+              to="/join"
+              className={({ isActive }) =>
+                `px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                  isActive
+                    ? 'dark:bg-game-panel dark:text-amber-400 dark:border dark:border-amber-500/40 bg-slate-100 text-amber-700 font-black'
+                    : 'dark:text-slate-200 dark:hover:text-white text-slate-700 hover:text-slate-900 font-bold'
+                }`
+              }
+            >
+              <KeyRound size={13} />
+              <span>Join Room</span>
+            </NavLink>
+
+            <NavLink
+              to="/lobby"
+              className={({ isActive }) =>
+                `px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                  isActive
+                    ? 'dark:bg-game-panel dark:text-amber-400 dark:border dark:border-amber-500/40 bg-slate-100 text-amber-700 font-black'
+                    : 'dark:text-slate-200 dark:hover:text-white text-slate-700 hover:text-slate-900 font-bold'
+                }`
+              }
+            >
+              <Users size={13} />
+              <span>Lobby</span>
             </NavLink>
 
             <NavLink
@@ -69,7 +98,7 @@ export const Navbar = () => {
                 }`
               }
             >
-              <span>Interrogation Cell</span>
+              <span>Chamber</span>
               {isGameActive && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               )}
@@ -85,7 +114,7 @@ export const Navbar = () => {
                 }`
               }
             >
-              Rules & AI Theory
+              Rules
             </NavLink>
 
             <NavLink
@@ -105,7 +134,6 @@ export const Navbar = () => {
 
         {/* Right: Theme Toggle Switch & Fast Play Button */}
         <div className="flex items-center gap-3">
-
           {/* Real-time Connection Badge */}
           <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-black border transition-all ${
             isSocketConnected
@@ -130,15 +158,15 @@ export const Navbar = () => {
             </span>
           </motion.button>
 
-          {/* Quick Launch CTA */}
+          {/* Quick Create CTA */}
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/lobby')}
+            onClick={() => navigate('/create')}
             className="px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
           >
-            <Play size={13} className="fill-current" />
-            <span>ENTER ROOM</span>
+            <PlusCircle size={14} className="stroke-[2.5]" />
+            <span>HOST ROOM</span>
           </motion.button>
         </div>
       </div>

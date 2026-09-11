@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
+import { CreateRoomPage } from './pages/CreateRoomPage';
+import { JoinRoomPage } from './pages/JoinRoomPage';
 import { LobbyPage } from './pages/LobbyPage';
 import { InterrogationPage } from './pages/InterrogationPage';
 import { RulesPage } from './pages/RulesPage';
@@ -16,7 +18,10 @@ export function AppContent() {
         <main className="flex-1 w-full">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/create" element={<CreateRoomPage />} />
+            <Route path="/join" element={<JoinRoomPage />} />
             <Route path="/lobby" element={<LobbyPage />} />
+            <Route path="/lobby/:roomId" element={<LobbyPage />} />
             <Route path="/chamber" element={<InterrogationPage />} />
             <Route path="/rules" element={<RulesPage />} />
             <Route path="/debrief" element={<DebriefPage />} />
