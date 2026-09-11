@@ -40,6 +40,7 @@ export const GameProvider = ({ children }) => {
   const [gameStatus, setGameStatus] = useState('LOBBY');
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [socketEpoch, setSocketEpoch] = useState(0);
   const [chatWordCountError, setChatWordCountError] = useState(''); // BUG-009 fix
 
   // ── Presence ──────────────────────────────────────────────────────────────
@@ -177,7 +178,10 @@ export const GameProvider = ({ children }) => {
     // BUG-002 FIX: check if already connected (singleton may return live socket)
     if (sock.connected) setIsSocketConnected(true);
 
-    sock.on('connect', () => setIsSocketConnected(true));
+    sock.on('connect', () => {
+      setIsSocketConnected(true);
+      setSocketEpoch(prev => prev + 1);
+    });
     sock.on('disconnect', () => setIsSocketConnected(false));
     sock.on('connect_error', () => setIsSocketConnected(false));
 
@@ -563,22 +567,22 @@ export const GameProvider = ({ children }) => {
     });
   }, [startingTimer, startingMinWords]);
 
-  // ── Timer Tick ────────────────────────────────────────────────────────────
+  // ── Timer Tick (Only Host triggers round advancement) ─────────────────────
   useEffect(() => {
     if (gameStatus !== 'IN_PROGRESS') return;
     timerRef.current = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
-          advanceToNextRound();
-          // BUG-005 FIX: don't reset to startingTimer here — advanceToNextRound sets new time.
-          // Return a safe value; the actual new timer is set inside advanceToNextRound.
-          return 0;
+          if (isHost) {
+            advanceToNextRound();
+          }
+          return startingTimer || 60;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [gameStatus, advanceToNextRound]);
+  }, [gameStatus, isHost, startingTimer, advanceToNextRound]);
 
   // ── sendMessage ────────────────────────────────────────────────────────────
   const sendMessage = useCallback((text) => {
@@ -715,7 +719,7 @@ export const GameProvider = ({ children }) => {
       teammates, setTeammates, updateTeammate, randomizeSingleTeammate, randomizeTeammates,
       // Room
       roomId, setRoomId, roomPassword, setRoomPassword, isPrivateRoom, setIsPrivateRoom,
-      randomizeRoomSecurity, isBackendConnected, isSocketConnected,
+      randomizeRoomSecurity, isBackendConnected, isSocketConnected, socketEpoch,
       // Game State
       roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize,
       gameStatus, setGameStatus, startGame, createLobby, launchGameSession, joinRoom, resetGame,

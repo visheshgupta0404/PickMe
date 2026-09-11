@@ -17,6 +17,8 @@ import {
   sanitizeRoomState
 } from './services/gameEngine.js';
 import { PERSONALITIES } from './data/namesAndPersonas.js';
+import { generateBotResponse } from './services/botActorService.js';
+import { evaluateMessageSuspicion } from './services/mlClient.js';
 
 // Tracks who is in which room: Map<roomId, Map<socketId, presenceObj>>
 const roomPresence = new Map();
@@ -55,101 +57,146 @@ const buildPresenceList = (roomId) => {
 };
 
 /**
- * Schedule staggered bot replies after a human message
+ * Schedule staggered bot replies after a human message using Actor AI and Detective ML
  */
 const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
   const activeBots = room.suspects.filter(s => s.isBot && !s.isCleared);
   if (activeBots.length === 0) return;
 
-  // Primary bot reply
+  // Primary bot reply using Actor AI Contextual Generator
   const bot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
-  const delay1 = Math.floor(Math.random() * 1800) + 1500; // 1.5–3.3s
+  const isHidden1 = bot1.id === room.hiddenOneId;
+
+  const botResp1 = generateBotResponse({
+    botId: bot1.id,
+    botName: bot1.name,
+    personalityId: bot1.personalityId,
+    isTheHiddenOne: isHidden1,
+    activeQuestion: room.activeQuestion,
+    recentMessages: room.messages
+  });
 
   // Signal typing to room
   setTimeout(() => {
     io.to(roomId).emit('bot:typing', { name: bot1.name, avatarId: bot1.avatarId });
-  }, 600);
+  }, 400);
 
-  setTimeout(() => {
+  setTimeout(async () => {
     io.to(roomId).emit('bot:typing:stop');
 
-    const isHidden1 = bot1.id === room.hiddenOneId;
-    const pickScore1 = isHidden1
-      ? Math.floor(Math.random() * 20) + 72
-      : Math.floor(Math.random() * 22) + 18;
-
-    const personality1 = PERSONALITIES.find(p => p.id === bot1.personalityId) || PERSONALITIES[0];
-    const speech1 = personality1.speechSamples[Math.floor(Math.random() * personality1.speechSamples.length)];
+    // Run statement through Detective ML Model
+    const mlEval1 = await evaluateMessageSuspicion({
+      message: botResp1.content,
+      senderId: bot1.id,
+      senderName: bot1.name,
+      responseTimeSec: botResp1.responseTimeSec,
+      isBot: true,
+      topicTier: room.currentRound || 1,
+      questionText: room.activeQuestion?.text
+    });
 
     const botMsg1 = {
       id: `msg_bot_${Date.now()}_${uuidv4().slice(0, 6)}`,
       senderId: bot1.id,
       senderName: bot1.name,
       avatarId: bot1.avatarId,
-      personalityIcon: bot1.personalityIcon || personality1.icon,
+      personalityIcon: bot1.personalityIcon || botResp1.personalityIcon,
       isUser: false,
       isBot: true,
-      content: speech1,
+      content: botResp1.content,
       timestamp: new Date().toLocaleTimeString(),
-      responseTimeSec: (delay1 / 1000).toFixed(1),
-      pickScore: pickScore1,
+      responseTimeSec: botResp1.responseTimeSec,
+      pickScore: mlEval1.suspicionScore,
+      flagReasons: mlEval1.flagReasons,
       broadcastTo: `${room.suspects.length} Operatives`
     };
 
-    // Update suspect's pick score in engine and broadcast the message
+    // Update suspect's pick score in engine
     try {
       postRoomMessage(roomId, {
         senderId: bot1.id,
         senderName: bot1.name,
         avatarId: bot1.avatarId,
-        content: speech1,
+        content: botResp1.content,
         isBot: true,
-        pickScore: pickScore1,
-        _skipBotReply: true // Prevent recursive bot replies
+        pickScore: mlEval1.suspicionScore,
+        _skipBotReply: true
       });
     } catch (_) { /* ignore */ }
 
     io.to(roomId).emit('chat:message', botMsg1);
 
+    // Sync updated room state to room
+    const freshRoom1 = getRoom(roomId);
+    if (freshRoom1) io.to(roomId).emit('room:state', freshRoom1);
+
     // Secondary cross-talk (65% chance if more bots available)
     const remainingBots = activeBots.filter(b => b.id !== bot1.id);
     if (remainingBots.length > 0 && Math.random() > 0.35) {
       const bot2 = remainingBots[Math.floor(Math.random() * remainingBots.length)];
-      const delay2 = Math.floor(Math.random() * 1600) + 2000; // 2–3.6s
+      const isHidden2 = bot2.id === room.hiddenOneId;
+
+      const botResp2 = generateBotResponse({
+        botId: bot2.id,
+        botName: bot2.name,
+        personalityId: bot2.personalityId,
+        isTheHiddenOne: isHidden2,
+        activeQuestion: room.activeQuestion,
+        recentMessages: room.messages
+      });
 
       setTimeout(() => {
         io.to(roomId).emit('bot:typing', { name: bot2.name, avatarId: bot2.avatarId });
-      }, 400);
+      }, 500);
 
-      setTimeout(() => {
+      setTimeout(async () => {
         io.to(roomId).emit('bot:typing:stop');
 
-        const isHidden2 = bot2.id === room.hiddenOneId;
-        const pickScore2 = isHidden2
-          ? Math.floor(Math.random() * 20) + 70
-          : Math.floor(Math.random() * 22) + 20;
-
-        const crossTalkText = CROSS_TALK[Math.floor(Math.random() * CROSS_TALK.length)];
+        const mlEval2 = await evaluateMessageSuspicion({
+          message: botResp2.content,
+          senderId: bot2.id,
+          senderName: bot2.name,
+          responseTimeSec: botResp2.responseTimeSec,
+          isBot: true,
+          topicTier: room.currentRound || 1,
+          questionText: room.activeQuestion?.text
+        });
 
         const botMsg2 = {
           id: `msg_bot_x_${Date.now()}_${uuidv4().slice(0, 6)}`,
           senderId: bot2.id,
           senderName: bot2.name,
           avatarId: bot2.avatarId,
-          personalityIcon: bot2.personalityIcon || '🧠',
+          personalityIcon: bot2.personalityIcon || botResp2.personalityIcon,
           isUser: false,
           isBot: true,
-          content: crossTalkText,
+          content: botResp2.content,
           timestamp: new Date().toLocaleTimeString(),
-          responseTimeSec: (delay2 / 1000).toFixed(1),
-          pickScore: pickScore2,
+          responseTimeSec: botResp2.responseTimeSec,
+          pickScore: mlEval2.suspicionScore,
+          flagReasons: mlEval2.flagReasons,
           broadcastTo: `${room.suspects.length} Operatives`
         };
 
+        try {
+          postRoomMessage(roomId, {
+            senderId: bot2.id,
+            senderName: bot2.name,
+            avatarId: bot2.avatarId,
+            content: botResp2.content,
+            isBot: true,
+            pickScore: mlEval2.suspicionScore,
+            _skipBotReply: true
+          });
+        } catch (_) { /* ignore */ }
+
         io.to(roomId).emit('chat:message', botMsg2);
-      }, delay2);
+
+        const freshRoom2 = getRoom(roomId);
+        if (freshRoom2) io.to(roomId).emit('room:state', freshRoom2);
+      }, botResp2.delayMs + 700);
     }
-  }, delay1);
+  }, botResp1.delayMs);
 };
 
 /**
@@ -288,7 +335,7 @@ export const registerSocketHandlers = (io) => {
     // EVENT: chat:send
     // Payload: { roomId, message: { content, senderId, senderName, avatarId, personalityIcon } }
     // ─────────────────────────────────────────────
-    socket.on('chat:send', ({ roomId, message }) => {
+    socket.on('chat:send', async ({ roomId, message }) => {
       try {
         const room = getRoom(roomId);
         if (!room) {
@@ -302,21 +349,32 @@ export const registerSocketHandlers = (io) => {
         }
 
         // Word count validation
-        const wordCount = message.content?.trim().split(/\s+/).length || 0;
+        const wordCount = message.content?.trim().split(/\s+/).filter(Boolean).length || 0;
         if (wordCount < room.minWords) {
           socket.emit('chat:word_count_error', {
             required: room.minWords,
             actual: wordCount,
-            message: `Statement too short. Needs at least ${room.minWords} words.`
+            message: `Statement too short. Needs at least ${room.minWords} words under current cycle constraints.`
           });
           return;
         }
 
-        const pickScore = Math.floor(Math.random() * 18) + 8;
         const entry = socketRoomMap.get(socket.id);
         const pId = message.senderId || entry?.player?.playerId || `player_${socket.id.slice(0, 6)}`;
         const sName = message.senderName || entry?.player?.name || 'Agent';
         const aId = message.avatarId || entry?.player?.avatarId || 'avatar_tactical_agent';
+        const respTime = message.responseTimeSec || 2.4;
+
+        // Run human statement through Detective ML Model
+        const mlEval = await evaluateMessageSuspicion({
+          message: message.content,
+          senderId: pId,
+          senderName: sName,
+          responseTimeSec: respTime,
+          isBot: false,
+          topicTier: room.currentRound || 1,
+          questionText: room.activeQuestion?.text
+        });
 
         const fullMsg = {
           id: `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
@@ -328,17 +386,31 @@ export const registerSocketHandlers = (io) => {
           isBot: false,
           content: message.content,
           timestamp: new Date().toLocaleTimeString(),
-          responseTimeSec: ((Date.now() % 2000 + 1000) / 1000).toFixed(1),
-          pickScore,
+          responseTimeSec: String(respTime),
+          pickScore: mlEval.suspicionScore,
+          flagReasons: mlEval.flagReasons,
           broadcastTo: `${room.suspects.length} Operatives`
         };
+
+        // Update suspect state in engine
+        try {
+          postRoomMessage(roomId, {
+            senderId: pId,
+            senderName: sName,
+            avatarId: aId,
+            content: message.content,
+            isBot: false,
+            pickScore: mlEval.suspicionScore,
+            _skipBotReply: true
+          });
+        } catch (_) { /* ignore */ }
 
         // Broadcast to ALL clients in the room (including sender)
         io.to(roomId).emit('chat:message', fullMsg);
 
-        console.log(`[Socket] 💬 ${fullMsg.senderName}: "${fullMsg.content.slice(0, 40)}..." → room ${roomId}`);
+        console.log(`[Socket] 💬 ${fullMsg.senderName}: "${fullMsg.content.slice(0, 40)}..." [ML Score: ${mlEval.suspicionScore}%]`);
 
-        // Schedule bot replies (only if AI mode)
+        // Schedule contextual bot replies (only if AI mode)
         if (room.mode !== 'ALL_HUMAN') {
           const freshRoom = getRoom(roomId);
           if (freshRoom) scheduleBotReplies(io, roomId, freshRoom, fullMsg);

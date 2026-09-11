@@ -1,0 +1,116 @@
+/**
+ * mlClient.js — Detective AI Microservice Bridge
+ * Communicates with Python FastAPI ML service on http://localhost:8000.
+ * Includes automated heuristic fallback if ML service is unreachable.
+ */
+
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
+
+const HEDGE_PATTERNS = [
+  /\b(?:maybe|perhaps|honestly|believe|think|guess|suppose|cannot|can't|forget|wasn't|definitely|swear|someone else)\b/gi,
+  /\b(?:why are you asking me|check the logs|impossible|ridiculous|nothing to hide)\b/gi
+];
+
+/**
+ * Fallback linguistic heuristic when Python ML service is offline
+ */
+const evaluateHeuristically = ({ message, responseTimeSec = 2.0, isBot = false }) => {
+  const text = (message || '').trim();
+  const words = text.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+
+  let hedgeMatches = 0;
+  for (const pat of HEDGE_PATTERNS) {
+    const hits = text.match(pat);
+    if (hits) hedgeMatches += hits.length;
+  }
+
+  const evasionRatio = wordCount > 0 ? (hedgeMatches / wordCount) : 0;
+  const ellipsisCount = (text.match(/\.{2,}/g) || []).length;
+  const exclamationCount = (text.match(/!+/g) || []).length;
+
+  // Base score from evasion and punctuation
+  let score = 25 + Math.floor(evasionRatio * 90) + (ellipsisCount * 8) + (exclamationCount * 6);
+
+  // Cadence anomaly
+  const safeTime = Math.max(0.4, parseFloat(responseTimeSec) || 2.0);
+  const wpm = (wordCount / (safeTime / 60));
+  if (wpm > 110) score += 12;
+
+  score = Math.max(8, Math.min(96, score));
+
+  const flagReasons = [];
+  if (evasionRatio > 0.2) flagReasons.push('Evasive Phrasing Detected');
+  if (ellipsisCount > 0) flagReasons.push('Hesitation Cadence');
+  if (wpm > 110) flagReasons.push('Rapid Response Burst');
+
+  if (flagReasons.length === 0) {
+    flagReasons.push(score >= 50 ? 'Minor Cadence Variation' : 'Calm & Grounded Statement');
+  }
+
+  return {
+    suspicionScore: score,
+    probability: (score / 100).toFixed(4),
+    isSuspicious: score >= 60,
+    confidence: 0.85,
+    flagReasons,
+    features: {
+      word_count: wordCount,
+      raw_wpm: Math.round(wpm),
+      evasion_ratio: evasionRatio.toFixed(3)
+    },
+    source: 'HEURISTIC_FALLBACK'
+  };
+};
+
+/**
+ * Evaluate statement through Python ML Microservice with resilient fallback.
+ */
+export const evaluateMessageSuspicion = async ({
+  message,
+  senderId = 'unknown',
+  senderName = 'Agent',
+  responseTimeSec = 2.0,
+  isBot = false,
+  topicTier = 1,
+  questionText = null
+}) => {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1200);
+
+    const res = await fetch(`${ML_SERVICE_URL}/evaluate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        sender_id: senderId,
+        sender_name: senderName,
+        response_time_sec: parseFloat(responseTimeSec) || 2.0,
+        is_bot: Boolean(isBot),
+        topic_tier: topicTier || 1,
+        question_text: questionText
+      }),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        suspicionScore: data.suspicion_score,
+        probability: data.probability,
+        isSuspicious: data.is_suspicious,
+        confidence: data.confidence,
+        flagReasons: data.flag_reasons,
+        features: data.features,
+        source: 'PYTHON_ML_SERVICE'
+      };
+    }
+  } catch (err) {
+    // Expected during service warm-up or offline testing — seamless fallback
+  }
+
+  return evaluateHeuristically({ message, responseTimeSec, isBot });
+};

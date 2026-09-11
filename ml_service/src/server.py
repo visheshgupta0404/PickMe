@@ -1,0 +1,79 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+import uvicorn
+
+from .feature_extractor import extract_features
+from .model import get_classifier
+
+app = FastAPI(
+    title="PickMe Detective ML Service",
+    description="Real-time linguistic feature extraction & suspicion classification for social deduction",
+    version="1.0.0"
+)
+
+# Enable CORS for local Node backend & frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class EvaluationRequest(BaseModel):
+    message: str = Field(..., description="Statement text to analyze")
+    sender_id: Optional[str] = Field("unknown", description="Player or bot ID")
+    sender_name: Optional[str] = Field("Agent", description="Player or bot display name")
+    response_time_sec: Optional[float] = Field(2.0, description="Time taken to respond in seconds")
+    is_bot: Optional[bool] = Field(False, description="Whether sender is an AI persona")
+    topic_tier: Optional[int] = Field(1, description="Current CSP topic tier (1, 2, or 3)")
+    question_text: Optional[str] = Field(None, description="Active question text being answered")
+
+class EvaluationResponse(BaseModel):
+    sender_id: str
+    sender_name: str
+    suspicion_score: int
+    probability: float
+    is_suspicious: bool
+    confidence: float
+    flag_reasons: List[str]
+    features: Dict[str, Any]
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "OK",
+        "service": "PickMe Detective ML Engine",
+        "classifier_ready": True,
+        "version": "1.0.0"
+    }
+
+@app.post("/evaluate", response_model=EvaluationResponse)
+def evaluate_statement(req: EvaluationRequest):
+    try:
+        classifier = get_classifier()
+        feature_dict, feature_vector = extract_features(
+            text=req.message,
+            response_time_sec=req.response_time_sec or 2.0,
+            is_bot=req.is_bot or False
+        )
+
+        result = classifier.predict(feature_dict, feature_vector)
+
+        return EvaluationResponse(
+            sender_id=req.sender_id or "unknown",
+            sender_name=req.sender_name or "Agent",
+            suspicion_score=result["suspicion_score"],
+            probability=result["probability"],
+            is_suspicious=result["is_suspicious"],
+            confidence=result["confidence"],
+            flag_reasons=result["flag_reasons"],
+            features=feature_dict
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ML evaluation error: {str(e)}")
+
+if __name__ == "__main__":
+    uvicorn.run("ml_service.src.server:app", host="0.0.0.0", port=8000, reload=False)

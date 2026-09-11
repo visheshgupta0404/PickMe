@@ -41,7 +41,8 @@ export const LobbySetup = () => {
     isHost,
     myPlayerId,
     suspects,
-    isSocketConnected
+    isSocketConnected,
+    socketEpoch
   } = useGame();
 
   const [activeTab, setActiveTab] = useState('CREATE');
@@ -64,12 +65,12 @@ export const LobbySetup = () => {
   const lastSyncedRef = useRef(null);
   useEffect(() => {
     if (activeTab === 'CREATE' && isSocketConnected && !hasJoinedRoom) {
-      const configKey = `${roomId}_${roomPassword}_${roomType}_${difficulty}_${teamSize}`;
+      const configKey = `${socketEpoch}_${roomId}_${roomPassword}_${roomType}_${difficulty}_${teamSize}`;
       if (lastSyncedRef.current === configKey) return;
       lastSyncedRef.current = configKey;
       createLobby(roomType, difficulty, teamSize, roomPassword, roomId);
     }
-  }, [activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, roomId, hasJoinedRoom, createLobby]);
+  }, [socketEpoch, activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, roomId, hasJoinedRoom, createLobby]);
 
   const GAME_MODES = [
     {

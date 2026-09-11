@@ -1,0 +1,30 @@
+{
+  "model_type": "LogisticRegression",
+  "feature_names": [
+    "wpm_anomaly",
+    "evasiveness_index",
+    "defensive_pattern_count",
+    "syntactic_complexity",
+    "punctuation_anomaly",
+    "lexical_richness",
+    "response_length_norm",
+    "all_caps_ratio"
+  ],
+  "weights": [
+    -0.0006020341534167528,
+    1.6957217454910278,
+    1.0391840934753418,
+    -0.15985800325870514,
+    2.4500675201416016,
+    0.018151776865124702,
+    0.5498034358024597,
+    0.008624213747680187
+  ],
+  "bias": -1.1949360370635986,
+  "metrics": {
+    "accuracy": 0.9666666666666667,
+    "precision": 1.0,
+    "recall": 0.9333333333333333,
+    "f1": 0.9655172413793104
+  }
+}
