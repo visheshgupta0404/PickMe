@@ -104,8 +104,11 @@ export const PickModal = () => {
               </div>
             </div>
           ) : (
-            <div className="dark:bg-rose-950/60 bg-rose-50 border border-rose-500/50 rounded-xl p-4 text-xs dark:text-rose-100 text-rose-900 leading-relaxed font-mono">
-              ⚠️ <strong>TACTICAL CONSEQUENCE:</strong> If this suspect is innocent, they will receive an irrevocable <span className="text-emerald-500 dark:text-emerald-400 font-black">CLEARED INNOCENT</span> badge and your team will lose <strong>1 Strike</strong> ({strikesRemaining} remaining).
+            <div className="dark:bg-rose-950/60 bg-rose-50 border border-rose-500/50 rounded-xl p-4 text-xs dark:text-rose-100 text-rose-900 leading-relaxed font-mono flex items-start gap-2.5">
+              <AlertTriangle size={18} className="text-rose-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="tracking-wide">TACTICAL CONSEQUENCE:</strong> If this suspect is innocent, they will receive an irrevocable <span className="text-emerald-500 dark:text-emerald-400 font-black">CLEARED INNOCENT</span> badge and your team will lose <strong>1 Strike</strong> ({strikesRemaining} remaining).
+              </div>
             </div>
           )}
 
@@ -128,14 +131,14 @@ export const PickModal = () => {
               whileHover={isScanning ? {} : { scale: 1.02 }}
               whileTap={isScanning ? {} : { scale: 0.98 }}
               onClick={handleCommitPick}
-              className={`flex-1 py-3.5 rounded-xl text-white font-mono text-xs font-black flex items-center justify-center gap-1.5 shadow-tactical-crimson transition-all ${
+              className={`flex-1 py-3.5 rounded-xl text-white font-mono text-xs font-black flex items-center justify-center gap-2 shadow-tactical-crimson transition-all ${
                 isScanning
                   ? 'bg-rose-700 cursor-wait animate-pulse'
-                  : 'bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-600 cursor-pointer'
+                  : 'bg-gradient-to-r from-rose-600 via-rose-500 to-rose-600 hover:from-rose-500 hover:to-rose-600 cursor-pointer'
               }`}
             >
-              <Crosshair size={15} className={isScanning ? 'animate-spin' : ''} />
-              <span>{isScanning ? 'VERIFYING...' : 'COMMIT PICK 🎯'}</span>
+              <Crosshair size={16} className={isScanning ? 'animate-spin' : ''} />
+              <span>{isScanning ? 'VERIFYING...' : 'EXECUTE INDICTMENT [PICK]'}</span>
             </motion.button>
           </div>
         </motion.div>

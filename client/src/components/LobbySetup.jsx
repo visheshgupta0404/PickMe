@@ -7,7 +7,7 @@ import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { RoomCodeSelector } from './RoomCodeSelector';
 import { getAvatarById } from '../data/avatars';
-import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio, Zap } from 'lucide-react';
+import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio, Zap, ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export const LobbySetup = () => {
@@ -55,6 +55,7 @@ export const LobbySetup = () => {
   const [isLaunching, setIsLaunching] = useState(false); // loading state
   const [joinError, setJoinError] = useState(''); // join error feedback
   const [hasJoinedRoom, setHasJoinedRoom] = useState(false);
+  const [showAdvancedConfig, setShowAdvancedConfig] = useState(false);
 
   // Synchronized Navigation: When game starts, all operatives in room transition together
   useEffect(() => {
@@ -311,25 +312,17 @@ export const LobbySetup = () => {
         >
           {activeTab === 'CREATE' ? (
             <>
-              {/* Section 1: Room Codename & Security Selector */}
-              <RoomCodeSelector
-                roomId={roomId}
-                setRoomId={setRoomId}
-                roomPassword={roomPassword}
-                setRoomPassword={setRoomPassword}
-              />
-
-              {/* Section 1.5: Quick Mission Presets */}
-              <div className="tactical-panel rounded-2xl p-5 space-y-3 border-amber-500/40 bg-amber-500/5">
+              {/* Section 1: Hero Operation Presets (1-Click Launch) */}
+              <div className="tactical-panel rounded-2xl p-6 space-y-4 border-amber-500/40 bg-amber-500/5 shadow-lg">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-black flex items-center gap-2">
                     <Zap size={15} className="text-amber-500 fill-current animate-pulse" />
-                    <span>Tactical Operation Presets (1-Click Setup)</span>
+                    <span>CHOOSE TACTICAL OPERATION (1-CLICK SETUP)</span>
                   </label>
-                  <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold">Fast Configuration</span>
+                  <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold">Fast Play Ready</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-3">
                   {TACTICAL_PRESETS.map((preset) => {
                     const isPresetActive =
                       roomType === preset.mode &&
@@ -341,157 +334,187 @@ export const LobbySetup = () => {
                         key={preset.id}
                         type="button"
                         onClick={() => handleApplyPreset(preset)}
-                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
+                        className={`w-full p-3.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                           isPresetActive
-                            ? 'dark:bg-amber-500/20 bg-amber-100 border-amber-500 text-slate-950 dark:text-white shadow-tactical-gold ring-1 ring-amber-400'
-                            : 'dark:bg-slate-900/60 bg-white border-slate-300 dark:border-slate-800 hover:border-amber-400'
+                            ? 'dark:bg-amber-500/20 bg-amber-100 border-amber-500 text-slate-950 dark:text-white shadow-tactical-gold ring-2 ring-amber-400/80 scale-[1.01]'
+                            : 'dark:bg-slate-900/60 bg-white border-slate-300 dark:border-slate-800 hover:border-amber-400 opacity-85 hover:opacity-100'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <span className="font-extrabold text-xs font-mono dark:text-slate-100 text-slate-900">{preset.name}</span>
-                          <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-500 font-black border border-amber-500/40">
-                            {preset.tag}
-                          </span>
-                        </div>
-                        <div className="text-[10px] font-mono dark:text-slate-300 text-slate-600 leading-tight">
-                          {preset.desc}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Section 2: Team Size Selector */}
-              <div className="tactical-panel rounded-2xl p-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
-                    <UserPlus size={15} />
-                    Chamber Capacity & Team Size
-                  </label>
-                  <span className="text-xs font-mono font-bold text-amber-500 dark:text-amber-400">
-                    {teamSize} Total Operatives
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-6 gap-2">
-                  {TEAM_SIZES.map((size) => {
-                    const isSelected = teamSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setTeamSize(size)}
-                        className={`py-2.5 rounded-xl font-mono text-center font-bold text-xs transition-all border cursor-pointer ${
-                          isSelected
-                            ? 'dark:bg-game-dark dark:border-amber-400 dark:text-amber-400 bg-amber-50 border-amber-500 text-amber-700 shadow-sm ring-1 ring-amber-400/50'
-                            : 'dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-200 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="text-sm font-extrabold">{size}</div>
-                        <div className="text-[9px] opacity-80">SEATS</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Section 3: Chamber Protocol Mode */}
-              <div className="tactical-panel rounded-2xl p-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
-                    <Crosshair size={14} />
-                    Interrogation Protocol
-                  </label>
-                </div>
-
-                <div className="space-y-2">
-                  {GAME_MODES.map((mode) => {
-                    const isSelected = roomType === mode.id;
-                    const Icon = mode.icon;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setRoomType(mode.id)}
-                        className={`w-full p-3 rounded-xl text-left transition-all border flex items-start gap-3 cursor-pointer ${
-                          isSelected
-                            ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 shadow-sm ring-1 ring-amber-400/50'
-                            : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className={`p-1.5 rounded-lg mt-0.5 ${isSelected ? 'dark:bg-amber-400 dark:text-slate-950 bg-amber-500 text-white' : 'dark:bg-slate-900 dark:text-amber-400 bg-slate-200 text-slate-700'}`}>
-                          <Icon size={15} />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between mb-0.5">
-                            <span className="font-bold text-xs font-mono dark:text-slate-100 text-slate-900">{mode.name}</span>
-                            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded dark:bg-slate-900 dark:text-slate-200 bg-white text-slate-600 border dark:border-slate-800 border-slate-300 font-semibold">
-                              {mode.tag}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-extrabold text-sm font-mono dark:text-slate-100 text-slate-900">{preset.name}</span>
+                            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-500 font-black border border-amber-500/40">
+                              {preset.tag}
                             </span>
                           </div>
-                          <p className="text-[11px] dark:text-slate-300 text-slate-600 leading-snug font-sans">{mode.desc}</p>
+                          <div className="text-xs font-mono dark:text-slate-300 text-slate-600">
+                            {preset.desc}
+                          </div>
+                        </div>
+                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isPresetActive ? 'border-amber-400 bg-amber-500' : 'border-slate-500'}`}>
+                          {isPresetActive && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
                         </div>
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Direct Launch Button Under Presets */}
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: isLaunching ? 1 : 1.02 }}
+                  whileTap={{ scale: isLaunching ? 1 : 0.98 }}
+                  onClick={handleLaunchGame}
+                  disabled={isLaunching}
+                  className="w-full py-4 rounded-xl font-display font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-2xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-70 disabled:cursor-not-allowed mt-2"
+                >
+                  {isLaunching ? (
+                    <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>SECURING CHAMBER...</span></>
+                  ) : (
+                    <><Play size={18} className="fill-current" /><span>DISPATCH CHAMBER ({teamSize} OPERATIVES) →</span></>
+                  )}
+                </motion.button>
               </div>
 
-              {/* Section 4: Practical Difficulty Calibration */}
-              <div className="tactical-panel rounded-2xl p-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
-                    <Gauge size={14} />
-                    Pacing & Word Constraints
-                  </label>
-                  <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold">Practical Pacing</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {DIFFICULTIES.map((diff) => {
-                    const isSelected = difficulty === diff.id;
-                    return (
-                      <button
-                        key={diff.id}
-                        type="button"
-                        onClick={() => setDifficulty(diff.id)}
-                        className={`p-2.5 rounded-xl text-center transition-all border flex flex-col justify-between cursor-pointer ${
-                          isSelected
-                            ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 shadow-sm ring-1 ring-amber-400/50'
-                            : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="font-mono text-xs font-bold truncate mb-1">
-                          {diff.label.split(' ')[0]}
-                        </div>
-                        <div className="text-[11px] font-mono text-emerald-500 dark:text-emerald-400 font-extrabold mb-0.5">
-                          {diff.minWords}
-                        </div>
-                        <div className="text-[10px] font-mono dark:text-slate-200 text-slate-600 font-semibold">
-                          {diff.timer.split(' ')[0]}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Launch Action */}
-              <motion.button
+              {/* Accordion Toggle for Advanced Manual Config */}
+              <button
                 type="button"
-                whileHover={{ scale: isLaunching ? 1 : 1.02 }}
-                whileTap={{ scale: isLaunching ? 1 : 0.98 }}
-                onClick={handleLaunchGame}
-                disabled={isLaunching}
-                className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-70 disabled:cursor-not-allowed"
+                onClick={() => setShowAdvancedConfig(!showAdvancedConfig)}
+                className="w-full py-3 px-4 rounded-xl border font-mono text-xs font-bold flex items-center justify-between transition-all cursor-pointer dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 hover:dark:border-amber-500/50 bg-slate-100 border-slate-300 text-slate-700"
               >
-                {isLaunching ? (
-                  <><span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" /><span>SECURING CHAMBER...</span></>
-                ) : (
-                  <><Play size={18} className="fill-current" /><span>DISPATCH CHAMBER ({teamSize} OPERATIVES) →</span></>
-                )}
-              </motion.button>
+                <span className="flex items-center gap-2">
+                  <Sliders size={14} className="text-amber-500" />
+                  <span>{showAdvancedConfig ? 'COLLAPSE CUSTOM PROTOCOLS' : '⚙️ CUSTOM PROTOCOLS & ROOM CODE (OPTIONAL)'}</span>
+                </span>
+                {showAdvancedConfig ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </button>
+
+              {/* Advanced Parameters Drawer */}
+              {showAdvancedConfig && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-4 pt-1"
+                >
+                  {/* Room Codename & Security Selector */}
+                  <RoomCodeSelector
+                    roomId={roomId}
+                    setRoomId={setRoomId}
+                    roomPassword={roomPassword}
+                    setRoomPassword={setRoomPassword}
+                  />
+
+                  {/* Team Size Selector */}
+                  <div className="tactical-panel rounded-2xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
+                        <UserPlus size={14} />
+                        Custom Capacity
+                      </label>
+                      <span className="text-xs font-mono font-bold text-amber-500">
+                        {teamSize} Operatives
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-6 gap-2">
+                      {TEAM_SIZES.map((size) => {
+                        const isSelected = teamSize === size;
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => setTeamSize(size)}
+                            className={`py-2 rounded-xl font-mono text-center font-bold text-xs transition-all border cursor-pointer ${
+                              isSelected
+                                ? 'dark:bg-game-dark dark:border-amber-400 dark:text-amber-400 bg-amber-50 border-amber-500 text-amber-700 ring-1 ring-amber-400/50'
+                                : 'dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-200 bg-slate-50 border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <div className="text-sm font-extrabold">{size}</div>
+                            <div className="text-[8px] opacity-70">SEATS</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Chamber Protocol Mode */}
+                  <div className="tactical-panel rounded-2xl p-5 space-y-3">
+                    <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
+                      <Crosshair size={14} />
+                      Interrogation Protocol
+                    </label>
+
+                    <div className="space-y-2">
+                      {GAME_MODES.map((mode) => {
+                        const isSelected = roomType === mode.id;
+                        const Icon = mode.icon;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => setRoomType(mode.id)}
+                            className={`w-full p-2.5 rounded-xl text-left transition-all border flex items-start gap-2.5 cursor-pointer ${
+                              isSelected
+                                ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 ring-1 ring-amber-400/50'
+                                : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <div className={`p-1.5 rounded-lg mt-0.5 ${isSelected ? 'dark:bg-amber-400 dark:text-slate-950 bg-amber-500 text-white' : 'dark:bg-slate-900 dark:text-amber-400 bg-slate-200 text-slate-700'}`}>
+                              <Icon size={14} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between mb-0.5">
+                                <span className="font-bold text-xs font-mono dark:text-slate-100 text-slate-900">{mode.name}</span>
+                                <span className="text-[8px] font-mono px-1 py-0.2 rounded bg-slate-800 text-slate-300">
+                                  {mode.tag}
+                                </span>
+                              </div>
+                              <p className="text-[10px] dark:text-slate-300 text-slate-600 leading-snug font-sans truncate">{mode.desc}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Difficulty Calibration */}
+                  <div className="tactical-panel rounded-2xl p-5 space-y-3">
+                    <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold flex items-center gap-2">
+                      <Gauge size={14} />
+                      Timer & Word Constraint
+                    </label>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {DIFFICULTIES.map((diff) => {
+                        const isSelected = difficulty === diff.id;
+                        return (
+                          <button
+                            key={diff.id}
+                            type="button"
+                            onClick={() => setDifficulty(diff.id)}
+                            className={`p-2 rounded-xl text-center transition-all border flex flex-col justify-between cursor-pointer ${
+                              isSelected
+                                ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 ring-1 ring-amber-400/50'
+                                : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <div className="font-mono text-xs font-bold truncate mb-1">
+                              {diff.label.split(' ')[0]}
+                            </div>
+                            <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-extrabold">
+                              {diff.minWords}
+                            </div>
+                            <div className="text-[9px] font-mono dark:text-slate-300 text-slate-600">
+                              {diff.timer.split(' ')[0]}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
             </>
           ) : (
             /* JOIN TAB */

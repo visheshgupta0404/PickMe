@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
-import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star } from 'lucide-react';
+import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star, Megaphone, Clock, Search, Coffee, Wifi, Target } from 'lucide-react';
 
 export const InterrogationChat = () => {
   const {
@@ -50,12 +50,12 @@ export const InterrogationChat = () => {
   };
 
   const QUICK_PROMPTS = [
-    { label: '⏱️ Latency Grill', text: 'Why did you take so long to reply to the question? That hesitation looks very suspicious!' },
-    { label: '🔍 Fake Alibi', text: 'Check the security logs carefully, that alibi does not match the access records at all!' },
-    { label: '🤖 Too Robotic', text: 'You sound way too formal and robotic! Explain what you were doing in simple words like a human.' },
-    { label: '☕ Chai Tapri Alibi', text: 'Bhai mai toh canteen tapri pe chai aur samosa kha raha tha pure time sabke saath!' },
-    { label: '📱 Campus Wi-Fi', text: 'Mera phone log dekh lo bhai, campus Wi-Fi band tha toh mai library me assignment kar raha tha.' },
-    { label: '🎯 Suspect Accusation', text: 'Dosto mujhe pura shaq hai yehi hidden bot hai, ispe formal warrant issue karo abhi!' }
+    { label: 'LATENCY GRILL', icon: Clock, text: 'Why did you take so long to reply to the question? That hesitation looks very suspicious!' },
+    { label: 'CONTRADICTION', icon: Search, text: 'Check the security logs carefully, that alibi does not match the access records at all!' },
+    { label: 'BOT SYNTAX', icon: Bot, text: 'You sound way too formal and robotic! Explain what you were doing in simple words like a human.' },
+    { label: 'CANTEEN ALIBI', icon: Coffee, text: 'Bhai mai toh canteen tapri pe chai aur samosa kha raha tha pure time sabke saath!' },
+    { label: 'WI-FI LOGS', icon: Wifi, text: 'Mera phone log dekh lo bhai, campus Wi-Fi band tha toh mai library me assignment kar raha tha.' },
+    { label: 'ACCUSATION', icon: Target, text: 'Dosto mujhe pura shaq hai yehi hidden bot hai, ispe formal warrant issue karo abhi!' }
   ];
 
   return (
@@ -111,7 +111,7 @@ export const InterrogationChat = () => {
               >
                 <div className="flex items-center justify-between mb-2 text-xs font-mono font-bold tracking-wide text-amber-600 dark:text-amber-400">
                   <span className="flex items-center gap-1.5">
-                    <span>📢</span>
+                    <Megaphone size={14} className="text-amber-500 animate-pulse" />
                     <span>CURRENT TOPIC TO DISCUSS</span>
                   </span>
                   {msg.tier && (
@@ -253,16 +253,20 @@ export const InterrogationChat = () => {
           <Sparkles size={11} className="text-amber-500" />
           <span>Quick Alibis:</span>
         </span>
-        {QUICK_PROMPTS.map((qp, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleQuickPrompt(qp.text)}
-            className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 hover:border-amber-500 hover:text-amber-500 dark:hover:text-amber-400 transition-colors flex-shrink-0 cursor-pointer shadow-sm"
-          >
-            {qp.label}
-          </button>
-        ))}
+        {QUICK_PROMPTS.map((qp, idx) => {
+          const Icon = qp.icon;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => handleQuickPrompt(qp.text)}
+              className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 hover:border-amber-500 hover:text-amber-500 dark:hover:text-amber-400 transition-colors flex-shrink-0 cursor-pointer shadow-sm flex items-center gap-1.5"
+            >
+              {Icon && <Icon size={11} className="text-amber-500" />}
+              <span>{qp.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Word Count Error Banner (server-side rejection) */}

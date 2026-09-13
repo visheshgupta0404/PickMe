@@ -136,3 +136,74 @@ html.light .tactical-panel-crimson {
   pointer-events: none;
 }
 
+/* Interrogation Stage Spotlight */
+.interrogation-spotlight {
+  position: relative;
+  box-shadow: 0 0 45px -5px rgba(245, 158, 11, 0.45), inset 0 0 20px rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.9) !important;
+  transform: scale(1.02);
+  z-index: 20;
+}
+
+.interrogation-spotlight::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140%;
+  height: 60px;
+  background: radial-gradient(ellipse at bottom, rgba(245, 158, 11, 0.25) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Accusation Emergency Lockdown Siren */
+.lockdown-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(225, 29, 72, 0.35) 90%);
+  animation: lockdown-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes lockdown-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Biometric Scan Laser Line */
+@keyframes laser-sweep {
+  0% { top: 0%; opacity: 0.8; }
+  50% { top: 96%; opacity: 1; }
+  100% { top: 0%; opacity: 0.8; }
+}
+
+.scan-laser-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ef4444 20%, #ffffff 50%, #ef4444 80%, transparent);
+  box-shadow: 0 0 12px #ef4444, 0 0 4px #ffffff;
+  animation: laser-sweep 1.2s ease-in-out infinite;
+}
+
+/* Suspect Hologram Halo */
+.hologram-halo {
+  box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+}
+
+.hologram-halo-anomaly {
+  box-shadow: 0 0 35px rgba(244, 63, 94, 0.5);
+  animation: anomaly-glitch 2s ease-in-out infinite alternate;
+}
+
+@keyframes anomaly-glitch {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+

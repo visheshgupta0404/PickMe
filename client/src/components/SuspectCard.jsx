@@ -2,18 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { getAvatarById } from '../data/avatars';
 import { useGame } from '../context/GameContext';
-import { Crosshair, AlertTriangle, CheckCircle2, Activity, Eye, Shield, Mic, TrendingUp, TrendingDown } from 'lucide-react';
+import { Crosshair, AlertTriangle, CheckCircle2, Activity, Eye, Shield, Mic, TrendingUp, TrendingDown, Bot, ShieldCheck, Sparkles } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 const TAG_BADGES = {
-  PRIME_SUSPECT: { label: 'PRIME SUSPECT', icon: '⚠️', color: 'bg-rose-500/20 text-rose-400 border-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.3)]' },
-  ALIBI_VERIFIED: { label: 'ALIBI VERIFIED', icon: '🛡️', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]' },
-  GLITCHING_BOT: { label: 'GLITCHING BOT', icon: '🤖', color: 'bg-violet-500/20 text-violet-400 border-violet-500/60 shadow-[0_0_8px_rgba(139,92,246,0.3)]' },
-  LIKELY_HUMAN: { label: 'LIKELY HUMAN', icon: '👤', color: 'bg-sky-500/20 text-sky-400 border-sky-500/60 shadow-[0_0_8px_rgba(14,165,233,0.3)]' }
+  PRIME_SUSPECT: { label: 'PRIME SUSPECT', Icon: AlertTriangle, color: 'bg-rose-500/20 text-rose-400 border-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.3)]' },
+  ALIBI_VERIFIED: { label: 'ALIBI VERIFIED', Icon: Shield, color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]' },
+  GLITCHING_BOT: { label: 'GLITCHING BOT', Icon: Bot, color: 'bg-violet-500/20 text-violet-400 border-violet-500/60 shadow-[0_0_8px_rgba(139,92,246,0.3)]' },
+  LIKELY_HUMAN: { label: 'LIKELY HUMAN', Icon: CheckCircle2, color: 'bg-sky-500/20 text-sky-400 border-sky-500/60 shadow-[0_0_8px_rgba(14,165,233,0.3)]' }
 };
 
 export const SuspectCard = ({ suspect, onPick }) => {
-  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, isBotTyping, typingBotName } = useGame();
+  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, isBotTyping, typingBotName, messages } = useGame();
   const avatar = getAvatarById(suspect.avatarId);
   const isCleared = suspect.isCleared;
   const isUser = suspect.isUser;
@@ -21,6 +21,11 @@ export const SuspectCard = ({ suspect, onPick }) => {
   const activeTag = suspectTags?.[suspect.id];
   const tagBadge = TAG_BADGES[activeTag];
   const isCurrentlyComposing = isBotTyping && typingBotName === suspect.name;
+
+  // Active spotlight: highlight when speaking or composing
+  const lastMessage = messages?.[messages.length - 1];
+  const isRecentSpeaker = lastMessage && (lastMessage.senderId === suspect.id || lastMessage.senderName === suspect.name) && !lastMessage.isSystem;
+  const isInSpotlight = (isCurrentlyComposing || isRecentSpeaker) && !isCleared;
 
   // Track dynamic suspicion delta (listening pulse)
   const prevScoreRef = useRef(score);
@@ -83,6 +88,8 @@ export const SuspectCard = ({ suspect, onPick }) => {
       className={`relative rounded-2xl p-4 transition-all duration-300 border flex flex-col justify-between ${
         isCleared
           ? 'dark:bg-slate-950/70 bg-slate-100 border-slate-300 dark:border-slate-800 opacity-60'
+          : isInSpotlight
+          ? 'tactical-panel interrogation-spotlight'
           : isHighSuspicionAnomaly
           ? 'tactical-panel border-rose-500/80 shadow-[0_0_18px_rgba(244,63,94,0.35)] animate-pulse'
           : 'tactical-panel border-slate-300 dark:border-slate-700/90 hover:border-amber-500 shadow-sm'
@@ -92,8 +99,8 @@ export const SuspectCard = ({ suspect, onPick }) => {
       {isCleared && (
         <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-[2px] rounded-2xl z-10 flex flex-col items-center justify-center p-4 text-center">
           <div className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 text-xs font-mono font-black flex items-center gap-1.5 shadow-tactical-emerald rotate-[-3deg]">
-            <CheckCircle2 size={16} strokeWidth={3} />
-            <span>CLEARED INNOCENT ✅</span>
+            <ShieldCheck size={16} strokeWidth={2.5} />
+            <span>CLEARED INNOCENT</span>
           </div>
           <span className="text-[11px] text-slate-300 mt-1.5 font-mono uppercase tracking-wide font-bold">
             1 Suspect Eliminated
@@ -105,7 +112,13 @@ export const SuspectCard = ({ suspect, onPick }) => {
       <div>
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner relative dark:bg-slate-900 dark:border ${isHighSuspicionAnomaly ? 'border-rose-500' : 'dark:border-slate-700'} bg-white border border-slate-300`}>
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner relative dark:bg-slate-900 dark:border ${
+              isInSpotlight
+                ? 'border-amber-400 ring-2 ring-amber-400/40'
+                : isHighSuspicionAnomaly
+                ? 'border-rose-500 hologram-halo-anomaly'
+                : 'dark:border-slate-700'
+            } bg-white border border-slate-300`}>
               {avatar.emoji}
               <span className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 dark:border-slate-950 border-white ${isCurrentlyComposing ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`} title={isCurrentlyComposing ? 'Synthesizing...' : 'Active in room'}></span>
             </div>
@@ -115,6 +128,11 @@ export const SuspectCard = ({ suspect, onPick }) => {
                 {isUser && (
                   <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black">
                     YOU
+                  </span>
+                )}
+                {isInSpotlight && (
+                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-bold border border-amber-500/40 animate-pulse">
+                    SPOTLIGHT
                   </span>
                 )}
               </div>
@@ -144,11 +162,11 @@ export const SuspectCard = ({ suspect, onPick }) => {
           </div>
         </div>
 
-        {/* Detective Stamped Tag Badge (if marked by investigator) */}
+        {/* Detective Stamped Tag Badge with SVG Vector Icon */}
         {tagBadge && (
           <div className="mb-2">
-            <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-black px-2 py-0.5 rounded-md border ${tagBadge.color}`}>
-              <span>{tagBadge.icon}</span>
+            <span className={`inline-flex items-center gap-1.5 text-[9px] font-mono font-black px-2 py-0.5 rounded-md border ${tagBadge.color}`}>
+              <tagBadge.Icon size={11} className="shrink-0" />
               <span>{tagBadge.label}</span>
             </span>
           </div>

@@ -16,7 +16,7 @@ import { Users, AlertOctagon } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export const InterrogationRoom = () => {
-  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, maxStrikes, gameStatus } = useGame();
+  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, maxStrikes, gameStatus, activeAccuseModal } = useGame();
 
   const [isShaking, setIsShaking] = useState(false);
   const [showRedFlash, setShowRedFlash] = useState(false);
@@ -51,6 +51,11 @@ export const InterrogationRoom = () => {
       {/* Red Warning Vignette Flash on Strike Loss */}
       {showRedFlash && (
         <div className="fixed inset-0 pointer-events-none z-40 bg-rose-600/15 backdrop-blur-[1px] animate-pulse" />
+      )}
+
+      {/* Emergency Accusation Room Lockdown Vignette */}
+      {activeAccuseModal && (
+        <div className="lockdown-vignette" />
       )}
 
       {/* Floating Tactical Emergency Alert HUD */}
