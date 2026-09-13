@@ -30,7 +30,11 @@ export const GameProvider = ({ children }) => {
   // ── Identity ─────────────────────────────────────────────────────────────
   const [userName, setUserName] = useState('Julian Sterling');
   const [userTitle, setUserTitle] = useState('Lead Inquisitor');
-  const [userAvatarId, setUserAvatarId] = useState('avatar_noir_fedora');
+  const [userAvatarId, setUserAvatarId] = useState(() => {
+    // Auto-assign a random avatar — no manual picker needed
+    const randomIndex = Math.floor(Math.random() * AVATAR_PRESETS.length);
+    return AVATAR_PRESETS[randomIndex].id;
+  });
 
   // ── Room Config ───────────────────────────────────────────────────────────
   const [roomId, setRoomId] = useState(() => generateRandomRoomCode('TACTICAL'));

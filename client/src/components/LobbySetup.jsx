@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { AvatarSelector } from './AvatarSelector';
 import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { RoomCodeSelector } from './RoomCodeSelector';
@@ -293,13 +292,6 @@ export const LobbySetup = () => {
             onNameChange={setUserName}
             onTitleChange={setUserTitle}
             onRandomize={randomizeIdentity}
-          />
-
-          <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-          <AvatarSelector
-            selectedAvatarId={userAvatarId}
-            onSelectAvatar={setUserAvatarId}
           />
         </motion.div>
 

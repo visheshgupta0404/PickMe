@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { AvatarSelector } from '../components/AvatarSelector';
 import { NameGenerator } from '../components/NameGenerator';
 import { KeyRound, ArrowLeft, Play, AlertTriangle, Shield, Users, Radio } from 'lucide-react';
 
@@ -13,8 +12,6 @@ export const JoinRoomPage = () => {
     setUserName,
     userTitle,
     setUserTitle,
-    userAvatarId,
-    setUserAvatarId,
     randomizeIdentity,
     joinRoom
   } = useGame();
@@ -119,7 +116,7 @@ export const JoinRoomPage = () => {
                 1. Your Player Profile
               </h2>
               <p className="text-xs dark:text-slate-400 text-slate-600">
-                Pick your detective alias and avatar for this match.
+                Set your detective alias for this match.
               </p>
             </div>
             <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold">
@@ -133,13 +130,6 @@ export const JoinRoomPage = () => {
             onNameChange={setUserName}
             onTitleChange={setUserTitle}
             onRandomize={randomizeIdentity}
-          />
-
-          <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-          <AvatarSelector
-            selectedAvatarId={userAvatarId}
-            onSelectAvatar={setUserAvatarId}
           />
         </motion.div>
 

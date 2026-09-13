@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { AvatarSelector } from '../components/AvatarSelector';
 import { NameGenerator } from '../components/NameGenerator';
 import { RoomCodeSelector } from '../components/RoomCodeSelector';
 import {
@@ -24,8 +23,6 @@ export const CreateRoomPage = () => {
     setUserName,
     userTitle,
     setUserTitle,
-    userAvatarId,
-    setUserAvatarId,
     randomizeIdentity,
     roomType,
     setRoomType,
@@ -149,13 +146,6 @@ export const CreateRoomPage = () => {
             onNameChange={setUserName}
             onTitleChange={setUserTitle}
             onRandomize={randomizeIdentity}
-          />
-
-          <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-          <AvatarSelector
-            selectedAvatarId={userAvatarId}
-            onSelectAvatar={setUserAvatarId}
           />
         </motion.div>
 
