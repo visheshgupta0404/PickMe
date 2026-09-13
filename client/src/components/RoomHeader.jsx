@@ -1,10 +1,25 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { Shield, Bot, User, Users, RefreshCw, Activity, UserPlus, KeyRound, Copy, Check } from 'lucide-react';
+import { Shield, Bot, User, Users, RefreshCw, Activity, UserPlus, KeyRound, Copy, Check, Volume2, VolumeX, Radio, FileText } from 'lucide-react';
 
 export const RoomHeader = () => {
-  const { roomId, roomPassword, roomType, difficulty, currentRound, teamSize, suspects, resetGame, isSocketConnected } = useGame();
+  const {
+    roomId,
+    roomPassword,
+    roomType,
+    difficulty,
+    currentRound,
+    teamSize,
+    suspects,
+    resetGame,
+    isSocketConnected,
+    isAudioMuted,
+    isVoiceMuted,
+    toggleAudio,
+    toggleVoice,
+    setInspectingDossierSuspect
+  } = useGame();
   const [copied, setCopied] = useState(false);
 
   const getModeDetails = () => {
@@ -22,6 +37,11 @@ export const RoomHeader = () => {
     navigator.clipboard.writeText(`Join PickMe Chamber: ${roomId} | Passcode: ${roomPassword}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleOpenTopDossier = () => {
+    const target = suspects.find(s => !s.isCleared && !s.isUser) || suspects[0];
+    if (target) setInspectingDossierSuspect(target);
   };
 
   const mode = getModeDetails();
@@ -86,16 +106,59 @@ export const RoomHeader = () => {
         </div>
       </div>
 
-      {/* Right: Abort / Re-initialize */}
-      <motion.button
-        whileHover={{ scale: 1.04 }}
-        whileTap={{ scale: 0.96 }}
-        onClick={resetGame}
-        className="px-3.5 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:border-rose-500/40 bg-white border-slate-300 text-slate-700 hover:text-rose-600 hover:border-rose-300"
-      >
-        <RefreshCw size={13} />
-        <span>Abort Session</span>
-      </motion.button>
+      {/* Right: Tactical Tools, Audio Toggles & Abort */}
+      <div className="flex items-center gap-2">
+        {/* Quick Case File Access */}
+        <motion.button
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={handleOpenTopDossier}
+          className="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 shadow-sm cursor-pointer dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300 bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-500/20"
+          title="Open Classified Case Dossier"
+        >
+          <FileText size={13} />
+          <span>DOSSIER</span>
+        </motion.button>
+
+        {/* SFX Audio Master Toggle */}
+        <button
+          type="button"
+          onClick={toggleAudio}
+          className={`p-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition-colors cursor-pointer ${
+            isAudioMuted
+              ? 'dark:bg-slate-900 bg-slate-100 text-slate-500 border-slate-300 dark:border-slate-800'
+              : 'dark:bg-emerald-500/15 bg-emerald-50 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/40'
+          }`}
+          title={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+        >
+          {isAudioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+        </button>
+
+        {/* Radio Voice Dispatcher Toggle */}
+        <button
+          type="button"
+          onClick={toggleVoice}
+          className={`p-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition-colors cursor-pointer ${
+            isVoiceMuted
+              ? 'dark:bg-slate-900 bg-slate-100 text-slate-500 border-slate-300 dark:border-slate-800'
+              : 'dark:bg-sky-500/15 bg-sky-50 text-sky-600 dark:text-sky-400 border-sky-300 dark:border-sky-500/40'
+          }`}
+          title={isVoiceMuted ? 'Enable Voice Dispatcher' : 'Mute Voice Dispatcher'}
+        >
+          <Radio size={14} />
+        </button>
+
+        {/* Abort Session */}
+        <motion.button
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={resetGame}
+          className="px-3.5 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:border-rose-500/40 bg-white border-slate-300 text-slate-700 hover:text-rose-600 hover:border-rose-300"
+        >
+          <RefreshCw size={13} />
+          <span>Abort</span>
+        </motion.button>
+      </div>
     </header>
   );
 };

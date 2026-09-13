@@ -8,6 +8,7 @@ class SoundManager {
   constructor() {
     this.audioCtx = null;
     this.isMuted = localStorage.getItem('pickme_sound_muted') === 'true';
+    this.isVoiceMuted = localStorage.getItem('pickme_voice_muted') === 'true';
   }
 
   getAudioContext() {
@@ -31,6 +32,19 @@ class SoundManager {
 
   getMuted() {
     return this.isMuted;
+  }
+
+  toggleVoice() {
+    this.isVoiceMuted = !this.isVoiceMuted;
+    localStorage.setItem('pickme_voice_muted', this.isVoiceMuted ? 'true' : 'false');
+    if (this.isVoiceMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    return this.isVoiceMuted;
+  }
+
+  getVoiceMuted() {
+    return this.isVoiceMuted;
   }
 
   /**
@@ -372,6 +386,65 @@ class SoundManager {
       });
     } catch (e) {
       // Ignore
+    }
+  }
+
+  /**
+   * Sound: Radio dispatcher click / chirp
+   */
+  playRadioChirp() {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1400, now);
+      osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  /**
+   * Voice Dispatcher: Native Web Speech API synthetic radio announcer
+   */
+  dispatchVoice(text) {
+    if (this.isVoiceMuted || this.isMuted) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    try {
+      this.playRadioChirp();
+      window.speechSynthesis.cancel(); // cancel previous speech queue
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.pitch = 0.88; // subtle robotic depth
+      utterance.rate = 1.06;  // crisp tactical dispatch tempo
+      utterance.volume = 0.75;
+
+      const voices = window.speechSynthesis.getVoices();
+      // Try to find a standard English voice
+      const preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('David') || v.name.includes('Zira')));
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      // Speech synthesis fallback
     }
   }
 }

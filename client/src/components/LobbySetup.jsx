@@ -7,7 +7,8 @@ import { NameGenerator } from './NameGenerator';
 import { TeammateEditorModal } from './TeammateEditorModal';
 import { RoomCodeSelector } from './RoomCodeSelector';
 import { getAvatarById } from '../data/avatars';
-import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio } from 'lucide-react';
+import { ShieldAlert, Bot, Users, User, Play, Crosshair, Gauge, Terminal, Lock, KeyRound, UserPlus, Dices, Copy, Check, Sparkles, Edit3, Settings2, Wifi, AlertTriangle, Radio, Zap } from 'lucide-react';
+import { sounds } from '../utils/soundEffects';
 
 export const LobbySetup = () => {
   const navigate = useNavigate();
@@ -122,6 +123,43 @@ export const LobbySetup = () => {
   ];
 
   const TEAM_SIZES = [3, 4, 5, 6, 7, 8];
+
+  const TACTICAL_PRESETS = [
+    {
+      id: 'BLITZ',
+      name: '⚡ Blitz Crucible',
+      mode: 'SOLO',
+      difficulty: 'HARD',
+      teamSize: 3,
+      tag: 'SPEEDRUN',
+      desc: '45s • 1 Strike • 3 Operatives'
+    },
+    {
+      id: 'TURING',
+      name: '🧠 Turing Gauntlet',
+      mode: 'AI_INFILTRATOR',
+      difficulty: 'MEDIUM',
+      teamSize: 6,
+      tag: 'CHALLENGE',
+      desc: '60s • 2 Strikes • 6 Operatives'
+    },
+    {
+      id: 'CAMPUS',
+      name: '🎓 Campus Sabotage',
+      mode: 'AI_INFILTRATOR',
+      difficulty: 'EASY',
+      teamSize: 4,
+      tag: 'STORY ALIBIS',
+      desc: '90s • 3 Strikes • 4 Operatives'
+    }
+  ];
+
+  const handleApplyPreset = (preset) => {
+    sounds.playClick();
+    setRoomType(preset.mode);
+    setDifficulty(preset.difficulty);
+    setTeamSize(preset.teamSize);
+  };
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(`Room: ${roomId} | Passcode: ${roomPassword}`);
@@ -280,6 +318,49 @@ export const LobbySetup = () => {
                 roomPassword={roomPassword}
                 setRoomPassword={setRoomPassword}
               />
+
+              {/* Section 1.5: Quick Mission Presets */}
+              <div className="tactical-panel rounded-2xl p-5 space-y-3 border-amber-500/40 bg-amber-500/5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-black flex items-center gap-2">
+                    <Zap size={15} className="text-amber-500 fill-current animate-pulse" />
+                    <span>Tactical Operation Presets (1-Click Setup)</span>
+                  </label>
+                  <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold">Fast Configuration</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {TACTICAL_PRESETS.map((preset) => {
+                    const isPresetActive =
+                      roomType === preset.mode &&
+                      difficulty === preset.difficulty &&
+                      teamSize === preset.teamSize;
+
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleApplyPreset(preset)}
+                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
+                          isPresetActive
+                            ? 'dark:bg-amber-500/20 bg-amber-100 border-amber-500 text-slate-950 dark:text-white shadow-tactical-gold ring-1 ring-amber-400'
+                            : 'dark:bg-slate-900/60 bg-white border-slate-300 dark:border-slate-800 hover:border-amber-400'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="font-extrabold text-xs font-mono dark:text-slate-100 text-slate-900">{preset.name}</span>
+                          <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-500 font-black border border-amber-500/40">
+                            {preset.tag}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-mono dark:text-slate-300 text-slate-600 leading-tight">
+                          {preset.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Section 2: Team Size Selector */}
               <div className="tactical-panel rounded-2xl p-6 space-y-3">

@@ -5,12 +5,22 @@ import { useGame } from '../context/GameContext';
 import { Crosshair, AlertTriangle, CheckCircle2, Activity, Eye, Shield, Mic, TrendingUp, TrendingDown } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
+const TAG_BADGES = {
+  PRIME_SUSPECT: { label: 'PRIME SUSPECT', icon: '⚠️', color: 'bg-rose-500/20 text-rose-400 border-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.3)]' },
+  ALIBI_VERIFIED: { label: 'ALIBI VERIFIED', icon: '🛡️', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]' },
+  GLITCHING_BOT: { label: 'GLITCHING BOT', icon: '🤖', color: 'bg-violet-500/20 text-violet-400 border-violet-500/60 shadow-[0_0_8px_rgba(139,92,246,0.3)]' },
+  LIKELY_HUMAN: { label: 'LIKELY HUMAN', icon: '👤', color: 'bg-sky-500/20 text-sky-400 border-sky-500/60 shadow-[0_0_8px_rgba(14,165,233,0.3)]' }
+};
+
 export const SuspectCard = ({ suspect, onPick }) => {
-  const { roomType, setInspectingDossierSuspect, sendMessage } = useGame();
+  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, isBotTyping, typingBotName } = useGame();
   const avatar = getAvatarById(suspect.avatarId);
   const isCleared = suspect.isCleared;
   const isUser = suspect.isUser;
   const score = suspect.pickScore || 0;
+  const activeTag = suspectTags?.[suspect.id];
+  const tagBadge = TAG_BADGES[activeTag];
+  const isCurrentlyComposing = isBotTyping && typingBotName === suspect.name;
 
   // Track dynamic suspicion delta (listening pulse)
   const prevScoreRef = useRef(score);
@@ -57,6 +67,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
 
   const theme = getScoreTheme(score);
   const showClassifier = roomType !== 'ALL_HUMAN';
+  const isHighSuspicionAnomaly = score >= 65 && !isCleared && showClassifier;
 
   const handleGrillSuspect = () => {
     if (isCleared) return;
@@ -72,6 +83,8 @@ export const SuspectCard = ({ suspect, onPick }) => {
       className={`relative rounded-2xl p-4 transition-all duration-300 border flex flex-col justify-between ${
         isCleared
           ? 'dark:bg-slate-950/70 bg-slate-100 border-slate-300 dark:border-slate-800 opacity-60'
+          : isHighSuspicionAnomaly
+          ? 'tactical-panel border-rose-500/80 shadow-[0_0_18px_rgba(244,63,94,0.35)] animate-pulse'
           : 'tactical-panel border-slate-300 dark:border-slate-700/90 hover:border-amber-500 shadow-sm'
       }`}
     >
@@ -90,11 +103,11 @@ export const SuspectCard = ({ suspect, onPick }) => {
 
       {/* Card Header */}
       <div>
-        <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner relative dark:bg-slate-900 dark:border dark:border-slate-700 bg-white border border-slate-300">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-inner relative dark:bg-slate-900 dark:border ${isHighSuspicionAnomaly ? 'border-rose-500' : 'dark:border-slate-700'} bg-white border border-slate-300`}>
               {avatar.emoji}
-              <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white" title="Active in room"></span>
+              <span className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 dark:border-slate-950 border-white ${isCurrentlyComposing ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`} title={isCurrentlyComposing ? 'Synthesizing...' : 'Active in room'}></span>
             </div>
             <div>
               <div className="font-extrabold text-sm dark:text-white text-slate-900 flex items-center gap-1.5 font-display">
@@ -130,6 +143,28 @@ export const SuspectCard = ({ suspect, onPick }) => {
             )}
           </div>
         </div>
+
+        {/* Detective Stamped Tag Badge (if marked by investigator) */}
+        {tagBadge && (
+          <div className="mb-2">
+            <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-black px-2 py-0.5 rounded-md border ${tagBadge.color}`}>
+              <span>{tagBadge.icon}</span>
+              <span>{tagBadge.label}</span>
+            </span>
+          </div>
+        )}
+
+        {/* Simulated AI Thinking Tell (when bot is typing) */}
+        {isCurrentlyComposing && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-2 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono flex items-center gap-1.5 animate-pulse"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+            <span>Synthesizing response & latency jitter...</span>
+          </motion.div>
+        )}
 
         {/* Live Suspicion Pick Score (Hidden in All-Human Mode) */}
         {showClassifier && (

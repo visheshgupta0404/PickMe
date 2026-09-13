@@ -164,6 +164,33 @@ export const GameProvider = ({ children }) => {
   });
   const [pinnedEvidenceIds, setPinnedEvidenceIds] = useState([]);
 
+  // Investigator Case Dossier Tags & Field Notes
+  const [suspectTags, setSuspectTags] = useState({});
+  const [suspectNotes, setSuspectNotes] = useState({});
+  const [isAudioMuted, setIsAudioMuted] = useState(() => sounds.getMuted());
+  const [isVoiceMuted, setIsVoiceMuted] = useState(() => sounds.getVoiceMuted());
+
+  const setSuspectTag = useCallback((suspectId, tag) => {
+    setSuspectTags(prev => ({ ...prev, [suspectId]: tag }));
+    sounds.playClick();
+  }, []);
+
+  const setSuspectNote = useCallback((suspectId, note) => {
+    setSuspectNotes(prev => ({ ...prev, [suspectId]: note }));
+  }, []);
+
+  const toggleAudio = useCallback(() => {
+    const muted = sounds.toggleMute();
+    setIsAudioMuted(muted);
+    return muted;
+  }, []);
+
+  const toggleVoice = useCallback(() => {
+    const muted = sounds.toggleVoice();
+    setIsVoiceMuted(muted);
+    return muted;
+  }, []);
+
   // Unique per-tab Player Identity for Multiplayer
   const [myPlayerId] = useState(() => {
     return 'player_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36).slice(-4);
@@ -561,6 +588,7 @@ export const GameProvider = ({ children }) => {
         content: `📋 TIER 1 BASELINE: "${TIER_QUESTIONS[0].text}"`,
         timestamp: new Date().toLocaleTimeString(), tier: 1 }
     ]);
+    sounds.dispatchVoice('Interrogation protocol initiated. Identify the hidden operative.');
     setGameStatus('IN_PROGRESS');
   };
 
@@ -709,6 +737,7 @@ export const GameProvider = ({ children }) => {
       setEfficiencyScore(calculatedScore);
       setGameStatus('VICTORY');
       sounds.playVictory();
+      sounds.dispatchVoice('Biometric lock confirmed. Disguised human identified. Victory achieved.');
       confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
 
       setPickHistory(prev => [...prev, {
@@ -752,6 +781,7 @@ export const GameProvider = ({ children }) => {
         const hiddenSuspect = suspects.find(s => s.id === hiddenOneId);
         setGameStatus('DEFEAT');
         sounds.playDefeat();
+        sounds.dispatchVoice('All strikes depleted. Chamber compromised. Mission failed.');
         setMessages(prev => [...prev, {
           id: `msg_def_${Date.now()}`, isSystem: true,
           content: `💀 STRIKES EXHAUSTED! Hidden One: ${hiddenSuspect?.name || 'Unknown'}`,
@@ -759,6 +789,7 @@ export const GameProvider = ({ children }) => {
         }]);
       } else {
         sounds.playStrikeLost();
+        sounds.dispatchVoice(`Incorrect accusation. Suspect cleared. ${newStrikes} strike remaining.`);
         setMessages(prev => [...prev, {
           id: `msg_err_${Date.now()}`, isSystem: true,
           content: `❌ WRONG! ${targetSuspect.name} is INNOCENT. [${newStrikes} Strikes Left]`,
@@ -800,6 +831,7 @@ export const GameProvider = ({ children }) => {
 
     if (perkName === 'timeDilation') {
       setTimeLeft(prev => prev + 20);
+      sounds.dispatchVoice('Time dilation protocol active. 20 seconds added.');
       setMessages(prev => [
         ...prev,
         {
@@ -820,6 +852,7 @@ export const GameProvider = ({ children }) => {
         const reasons = isHidden
           ? ['High evasion word density (>28%)', 'Response latency jitter anomaly', 'Defensive phrasing cluster']
           : ['Grounded cadence rhythm', 'Low syntactic deflection', 'Consistent response latency'];
+        sounds.dispatchVoice('Deep forensic scan completed. Diagnostics updated.');
         setMessages(prev => [
           ...prev,
           {
@@ -838,6 +871,7 @@ export const GameProvider = ({ children }) => {
       if (activeBots.length >= 2) {
         const botA = activeBots[0];
         const botB = activeBots[1];
+        sounds.dispatchVoice('Cross examination protocol initiated.');
         setMessages(prev => [
           ...prev,
           {
@@ -880,6 +914,10 @@ export const GameProvider = ({ children }) => {
       pickHistory, lastCompletedCase, setLastCompletedCase,
       // Tactical Perks & Evidence Pinboard
       perksUsed, usePerk, pinnedEvidenceIds, togglePinEvidence,
+      // Case Dossier Tags & Detective Field Notes
+      suspectTags, setSuspectTag, suspectNotes, setSuspectNote,
+      // Master Audio & Voice Toggles
+      isAudioMuted, isVoiceMuted, toggleAudio, toggleVoice,
       // Chat
       messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
       // Presence
