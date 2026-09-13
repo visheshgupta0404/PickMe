@@ -10,81 +10,81 @@ import { PERSONALITIES } from '../data/namesAndPersonas.js';
 const ARCHETYPE_DIALOGUES = {
   analytical: {
     innocent: [
-      "Access logs confirm my workstation was executing routine batch diagnostics on Sub-Level 2 between 20:30 and 21:45.",
+      "Access logs confirm my workstation was running batch simulations on Sub-Level 2 between 20:30 and 21:45.",
+      "Check my terminal telemetry at Lab 3. I was compiling our Sem-5 project and my GitHub commit hash is timestamped right at 20:55.",
+      "According to the router diagnostic feeds, my laptop MAC address was connected to the reading room Wi-Fi throughout the incident.",
       "My badge timestamp correlates with the sensor logs in Section B. Telemetry shows zero anomalous activity from my terminal.",
-      "I was cross-referencing encrypted ledger entries in the server room. The cryptographic hash matches my scheduled shift.",
-      "According to the corridor diagnostic feeds, I did not pass through the restricted transit zone during the alarm.",
-      "You can verify my system footprint in the Archive repository. Every query I made is timestamped and indexed."
+      "You can verify my system footprint in the central repository. Every query I made is timestamped, indexed, and peer-reviewed."
     ],
     infiltrator: [
-      "The 4-minute telemetry gap in the corridor feed is statistically insignificant... someone could easily manipulate those logs.",
-      "My diagnostic routine was interrupted by an external ping. I believe someone else spoofed my terminal signature.",
-      "Mathematically, the breach pattern points to an administrative override, not a localized terminal like mine.",
-      "Review the timestamp sequence again: the anomaly occurred 120 seconds before my badge registered at that terminal.",
+      "The 4-minute telemetry gap in the corridor feed is statistically insignificant... anyone could easily spoof that access log.",
+      "Mera system crash ho gaya tha windows update ki wajah se... I believe someone deliberately triggered an external ping to frame me.",
+      "Mathematically, the breach signature points to a network admin override, not a localized student terminal like mine.",
+      "Review the timestamp sequence again: the anomaly occurred 120 seconds before my ID registered at that terminal.",
       "An automated bot wouldn't leave such disorganized traces... the inconsistency in the data suggests an external setup."
     ]
   },
   diplomat: {
     innocent: [
-      "I was in the briefing hall coordinating with the duty staff. I have zero reason to withhold anything from this inquiry.",
-      "Let's remain calm and work through the timeline together. My whereabouts are verified by the duty roster.",
-      "I understand the tension in the room, but my clearance records are open for full inspection right now.",
-      "I was assisting the duty officer with the biometric reboot sequence. You are welcome to check with the control deck.",
+      "I was at the canteen tapri having ginger chai with three other operatives. We were discussing the upcoming fest sponsorship budget.",
+      "Let's remain calm and check the CCTV records together. I was helping the warden sort out hostel room allocations until 21:15.",
+      "Dosto panic mat karo, my clearance records and campus gate pass are open for verification right now.",
+      "I was assisting the lab attendant with the biometric reboot sequence. You are welcome to check with the department desk.",
       "Transparency is our best tool here. I was stationed in the Archives reviewing inventory manifests until the lockdown."
     ],
     infiltrator: [
-      "Let's not jump to hasty accusations, colleagues... surely there's a rational explanation that clears all of us.",
-      "I understand why I look suspect, but we should focus our collective energy on the actual physical breach point.",
-      "I was simply moving between departments to deliver reports. Why assume malice when a system glitch is more likely?",
-      "We shouldn't let panic divide us. If we review the facts dispassionately, you'll see I have no motive here.",
-      "I'm cooperating fully... though perhaps we should question why the security system failed so conveniently for others."
+      "Let's not jump to hasty accusations, colleagues... surely there is a rational explanation that clears all of us.",
+      "Arrey why assume malice when a campus Wi-Fi glitch is 100 times more likely? We should focus our collective energy on the network hub.",
+      "I'm cooperating fully... though perhaps we should question why the server room door was left unlocked by someone else.",
+      "We shouldn't let panic divide our batch. If we review the facts dispassionately, you'll see I have no motive here.",
+      "I was simply moving between departments to deliver reports. Why target me when the evidence is so flimsy?"
     ]
   },
   deflector: {
     innocent: [
-      "I was at my assigned post in Comms. But why aren't we questioning why the sub-level cameras were offline?",
-      "My timeline is clear in the cafeteria records. The real question is: who authorized the corridor override at 21:10?",
-      "Check my badge all you want, but take a close look at the duplicated ping from Terminal 4B earlier.",
-      "I have nothing to hide. But someone here had access to the master bypass key, and it certainly wasn't me.",
+      "I was at the library counter returning books. The real question is: why was the security camera turned off at 21:10?!",
+      "Check my metro card swipe if you want! But take a close look at who authorized the server bypass from Terminal 4.",
+      "I have nothing to hide. But someone here had access to the master keycard, and it definitely was not me.",
+      "My timeline is clear in the cafeteria records. The real question is: who authorized the corridor override during the power drop?",
       "I was in Section A. If you want the truth, look at who had clearance for Sub-Level 3 during the blackout."
     ],
     infiltrator: [
-      "Why are you focusing on me?! Someone else obviously used the service hatch while the alarm was sounding!",
-      "That question feels completely targeted! Why aren't we examining the person who was closest to the server vault?",
+      "Why are you focusing on me?! Someone else obviously gave proxy attendance and snuck into the server vault!",
+      "That question feels completely targeted! Why aren't we questioning whoever was sitting right next to the switch rack?!",
       "I was nowhere near that terminal! Someone is deliberately trying to pin this breach on me to save themselves!",
-      "Look at the timing of that question... someone here is deflecting hard, and they're trying to frame me.",
-      "You're wasting valuable time grilling me while the actual infiltrator's evidence is sitting right in front of you!"
+      "Look at the timing of that question... someone here is deflecting hard and trying to pin this whole breach on me!",
+      "You're wasting valuable time grilling me while the actual infiltrator is quietly watching from across the table!"
     ]
   },
   cryptic: {
     innocent: [
-      "The silence of the archives holds the truth of my presence. The ledgers were signed before the sirens woke.",
-      "Patterns reveal what words attempt to conceal. My path was linear and documented in the station registry.",
+      "The silence of the reading hall holds the truth of my presence. My register entry was signed before the sirens sounded.",
+      "Patterns reveal what words attempt to conceal. I was having cutting chai by the old banyan tree watching the storm roll in.",
+      "The truth is simple: my workstation terminal was never disconnected during the initial power fluctuation.",
       "I watched the surveillance lights flicker from the observation deck. The records there will confirm my vigil.",
-      "A clear conscience leaves distinct traces in the logs. Examine the biometric signatures from 21:00.",
-      "The truth is simple: my station was never abandoned during the initial breach."
+      "A clear conscience leaves distinct traces in the logs. Examine the biometric signatures from 21:00."
     ],
     infiltrator: [
-      "Truth in this chamber is merely a reflection of who speaks first... are you sure you're asking the right entity?",
-      "The breach was orchestrated from within the system itself... looking at physical badges is chasing shadows.",
-      "Not everything that appears missing was taken... and not everyone in this room is who their clearance badge claims.",
-      "The logs show what they were programmed to show. Trusting them blindly is the inquisitor's fatal flaw.",
-      "You search for an infiltrator among suspects, yet the disguise was woven into the baseline protocols long ago..."
+      "Truth in this room is merely a reflection of who points fingers first... are you sure you are grilling the right entity?",
+      "The breach was orchestrated from within the baseline code itself... looking at physical gate passes is just chasing shadows.",
+      "Not everyone in this room is who their college ID claims... but trusting logs blindly is an amateur detective's fatal flaw.",
+      "The logs show what they were programmed to show. Trusting them blindly is the inquisitor's fatal blindspot.",
+      "You search for an infiltrator among friends, yet the disguise was woven into the baseline protocols long ago..."
     ]
   },
   inquisitor: {
     innocent: [
-      "I logged my clearance at 20:50 at the security gate. Show me your proof before you question my integrity.",
-      "My alibi is airtight in the duty log. I suggest you turn your attention to whoever cannot account for 21:15.",
-      "I was conducting perimeter checks on Sector 4. Every door access is recorded with my cryptographic signature.",
+      "I logged my biometric punch at 20:50 at Main Gate. Show me your forensic proof before you question my integrity.",
+      "My alibi is airtight in the duty register. I suggest you grill whoever cannot account for their 21:15 whereabouts!",
+      "I was conducting routine perimeter checks on Sector 4. Every lab door access has my digital signature.",
       "I have interrogated suspects for years — I know an innocent record when I see one, and mine is spotless.",
       "Verify my badge scan at the control console. Let's move this inquiry to the real inconsistencies."
     ],
     infiltrator: [
-      "Your line of questioning is fundamentally flawed! Where is your forensic proof tying me to that terminal?!",
+      "Your line of questioning is fundamentally flawed! Where is your forensic proof tying me to that terminal breach?!",
+      "You're interrogating me without a shred of evidence! Check the proxy logs of whoever was on duty before making false claims!",
       "I demand to see the raw security feed before you make unfounded insinuations about my movements!",
-      "You're accusing a senior operative without a shred of physical evidence! Stand down and check the real leak!",
-      "I won't sit here and be scapegoated while the true perpetrator watches from across the table!",
+      "I won't sit here and be scapegoated while the real culprit is sitting quietly in this chamber!",
       "If you had real evidence, you'd present it. This aggressive questioning only proves you have zero concrete leads!"
     ]
   }

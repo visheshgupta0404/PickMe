@@ -1,13 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { Clock, AlignLeft, FastForward, AlertTriangle } from 'lucide-react';
+import { sounds } from '../utils/soundEffects';
 
 export const TimerConstraintBar = () => {
-  const { timeLeft, startingTimer, minWords, advanceToNextRound } = useGame();
+  const { timeLeft, startingTimer, minWords, advanceToNextRound, gameStatus } = useGame();
 
   const progressPercent = Math.min(100, Math.max(0, (timeLeft / startingTimer) * 100));
   const isUrgent = timeLeft <= 15;
+
+  // Heartbeat pulse audio on critical countdown (<10s)
+  useEffect(() => {
+    if (gameStatus === 'IN_PROGRESS' && timeLeft <= 10 && timeLeft > 0) {
+      const intensity = 1 + (10 - timeLeft) * 0.15;
+      sounds.playHeartbeat(intensity);
+    }
+  }, [timeLeft, gameStatus]);
 
   return (
     <div className="tactical-panel rounded-2xl p-4 border dark:border-slate-800 border-slate-200 space-y-3">

@@ -32,10 +32,12 @@ export const InterrogationChat = () => {
   };
 
   const QUICK_PROMPTS = [
-    { label: '☕ Chai Break Alibi', text: 'Bhai mai toh tapri pe chai aur samosa kha raha tha sabke saath!' },
-    { label: '📱 Wi-Fi & Reel Check', text: 'Mera phone log dekh lo bhai, mai library me assignment bana raha tha.' },
-    { label: '🧐 Daya Kuch Toh Gadbad Hai', text: 'Tumhari baat me kuch gadbad lag rahi hai dost, itna formal kyu bol rahe ho?' },
-    { label: '🛡️ Vouch for Friend', text: 'Mai vouch karta hu, ye mere saath canteen me tha pure time.' }
+    { label: '⏱️ Latency Grill', text: 'Why did you take so long to reply to the question? That hesitation looks very suspicious!' },
+    { label: '🔍 Fake Alibi', text: 'Check the security logs carefully, that alibi does not match the access records at all!' },
+    { label: '🤖 Too Robotic', text: 'You sound way too formal and robotic! Explain what you were doing in simple words like a human.' },
+    { label: '☕ Chai Tapri Alibi', text: 'Bhai mai toh canteen tapri pe chai aur samosa kha raha tha pure time sabke saath!' },
+    { label: '📱 Campus Wi-Fi', text: 'Mera phone log dekh lo bhai, campus Wi-Fi band tha toh mai library me assignment kar raha tha.' },
+    { label: '🎯 Suspect Accusation', text: 'Dosto mujhe pura shaq hai yehi hidden bot hai, ispe formal warrant issue karo abhi!' }
   ];
 
   return (

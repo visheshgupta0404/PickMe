@@ -210,6 +210,139 @@ class SoundManager {
       // Ignore
     }
   }
+
+  /**
+   * Sound: Sub-bass double heartbeat thump (lub-dub) for critical countdown (<10s)
+   */
+  playHeartbeat(intensity = 1) {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const gainVal = Math.min(0.4, 0.22 * intensity);
+
+      // 1st Thump (Lub)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(65, now);
+      osc1.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+      gain1.gain.setValueAtTime(gainVal, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.09);
+
+      // 2nd Thump (Dub - 110ms later)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(58, now + 0.11);
+      osc2.frequency.exponentialRampToValueAtTime(34, now + 0.21);
+      gain2.gain.setValueAtTime(gainVal * 0.85, now + 0.11);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.11);
+      osc2.stop(now + 0.21);
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  /**
+   * Sound: Biometric Scan Tension Riser (sweeps from 260Hz to 1150Hz over 0.8s)
+   */
+  playScanRiser() {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.exponentialRampToValueAtTime(1150, now + 0.8);
+
+      gain.gain.setValueAtTime(0.02, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.7);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.85);
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  /**
+   * Sound: Heavy Strike Shatter crunch (sawtooth distortion drop)
+   */
+  playStrikeShatter() {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.4);
+
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  /**
+   * Sound: Grill Alibi prompt whoosh / gavel tap
+   */
+  playGrillWhoosh() {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(750, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.12);
+
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch (e) {
+      // Ignore
+    }
+  }
 }
 
 export const sounds = new SoundManager();

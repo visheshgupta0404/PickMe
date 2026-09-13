@@ -63,8 +63,18 @@ const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
   const activeBots = room.suspects.filter(s => s.isBot && !s.isCleared);
   if (activeBots.length === 0) return;
 
-  // Primary bot reply using Actor AI Contextual Generator
-  const bot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
+  // Primary bot reply using Actor AI Contextual Generator (priority to @mentioned suspects)
+  let bot1 = null;
+  const triggerLower = (triggerMsg?.content || '').toLowerCase();
+  for (const b of activeBots) {
+    if (triggerLower.includes(`@${b.name.toLowerCase()}`) || triggerLower.includes(b.name.toLowerCase())) {
+      bot1 = b;
+      break;
+    }
+  }
+  if (!bot1) {
+    bot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
+  }
   const isHidden1 = bot1.id === room.hiddenOneId;
 
   const botResp1 = generateBotResponse({

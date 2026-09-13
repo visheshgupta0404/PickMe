@@ -1,15 +1,30 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { getAvatarById } from '../data/avatars';
 import { useGame } from '../context/GameContext';
-import { Crosshair, AlertTriangle, CheckCircle2, Activity, Eye, Shield } from 'lucide-react';
+import { Crosshair, AlertTriangle, CheckCircle2, Activity, Eye, Shield, Mic, TrendingUp, TrendingDown } from 'lucide-react';
+import { sounds } from '../utils/soundEffects';
 
 export const SuspectCard = ({ suspect, onPick }) => {
-  const { roomType, setInspectingDossierSuspect } = useGame();
+  const { roomType, setInspectingDossierSuspect, sendMessage } = useGame();
   const avatar = getAvatarById(suspect.avatarId);
   const isCleared = suspect.isCleared;
   const isUser = suspect.isUser;
   const score = suspect.pickScore || 0;
+
+  // Track dynamic suspicion delta (listening pulse)
+  const prevScoreRef = useRef(score);
+  const [delta, setDelta] = useState(0);
+
+  useEffect(() => {
+    if (score !== prevScoreRef.current) {
+      const diff = score - prevScoreRef.current;
+      setDelta(diff);
+      prevScoreRef.current = score;
+      const timer = setTimeout(() => setDelta(0), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [score]);
 
   // Suspicion color thresholds with friendly, simple Indian English
   const getScoreTheme = (val) => {
@@ -42,6 +57,12 @@ export const SuspectCard = ({ suspect, onPick }) => {
 
   const theme = getScoreTheme(score);
   const showClassifier = roomType !== 'ALL_HUMAN';
+
+  const handleGrillSuspect = () => {
+    if (isCleared) return;
+    sounds.playGrillWhoosh();
+    sendMessage(`@${suspect.name}, state your exact alibi and account for your whereabouts during the breach!`);
+  };
 
   return (
     <motion.div
@@ -118,7 +139,24 @@ export const SuspectCard = ({ suspect, onPick }) => {
                 <Activity size={13} className={theme.text} />
                 <span>{theme.label}</span>
               </span>
-              <span className={`font-mono font-black text-sm ${theme.text}`}>{score}%</span>
+
+              <div className="flex items-center gap-1.5">
+                {delta !== 0 && (
+                  <motion.span
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className={`text-[10px] font-mono px-1 py-0.2 rounded font-black flex items-center gap-0.5 ${
+                      delta > 0
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse'
+                        : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                    }`}
+                  >
+                    {delta > 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                    <span>{delta > 0 ? `+${delta}%` : `${delta}%`}</span>
+                  </motion.span>
+                )}
+                <span className={`font-mono font-black text-sm ${theme.text}`}>{score}%</span>
+              </div>
             </div>
 
             {/* Suspicion Bar */}
@@ -135,7 +173,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
         )}
       </div>
 
-      {/* Card Action Controls: Inspect Dossier & Accuse */}
+      {/* Card Action Controls: Inspect Dossier, Grill Alibi & Accuse */}
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
@@ -147,21 +185,40 @@ export const SuspectCard = ({ suspect, onPick }) => {
         </button>
 
         {!isUser && (
-          <motion.button
-            type="button"
-            whileHover={{ scale: isCleared ? 1 : 1.02 }}
-            whileTap={{ scale: isCleared ? 1 : 0.98 }}
-            disabled={isCleared}
-            onClick={() => onPick(suspect)}
-            className={`flex-1 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 border cursor-pointer ${
-              isCleared
-                ? 'dark:bg-slate-950 dark:text-slate-700 bg-slate-100 text-slate-400 border-slate-300 dark:border-slate-900 cursor-not-allowed'
-                : 'dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40 bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 shadow-sm'
-            }`}
-          >
-            <Crosshair size={14} />
-            <span>ACCUSE BOT 🎯</span>
-          </motion.button>
+          <>
+            <motion.button
+              type="button"
+              whileHover={{ scale: isCleared ? 1 : 1.03 }}
+              whileTap={{ scale: isCleared ? 1 : 0.97 }}
+              disabled={isCleared}
+              onClick={handleGrillSuspect}
+              className={`px-3 py-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1 transition-all border cursor-pointer ${
+                isCleared
+                  ? 'opacity-30 cursor-not-allowed border-transparent'
+                  : 'dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/40 bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 shadow-sm'
+              }`}
+              title="Demand Alibi in Chat"
+            >
+              <Mic size={13} />
+              <span>GRILL</span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: isCleared ? 1 : 1.02 }}
+              whileTap={{ scale: isCleared ? 1 : 0.98 }}
+              disabled={isCleared}
+              onClick={() => onPick(suspect)}
+              className={`flex-1 py-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 border cursor-pointer ${
+                isCleared
+                  ? 'dark:bg-slate-950 dark:text-slate-700 bg-slate-100 text-slate-400 border-slate-300 dark:border-slate-900 cursor-not-allowed'
+                  : 'dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40 bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 shadow-sm'
+              }`}
+            >
+              <Crosshair size={13} />
+              <span>ACCUSE 🎯</span>
+            </motion.button>
+          </>
         )}
       </div>
     </motion.div>

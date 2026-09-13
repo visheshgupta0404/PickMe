@@ -641,7 +641,19 @@ export const GameProvider = ({ children }) => {
     const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
     if (activeBots.length === 0) return;
 
-    const chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
+    // Prioritize targeted @mention in local fallback
+    let chosenBot = null;
+    const lowerText = text.toLowerCase();
+    for (const b of activeBots) {
+      if (lowerText.includes(`@${b.name.toLowerCase()}`) || lowerText.includes(b.name.toLowerCase())) {
+        chosenBot = b;
+        break;
+      }
+    }
+    if (!chosenBot) {
+      chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
+    }
+
     setIsBotTyping(true);
     setTypingBotName(chosenBot.name);
 
