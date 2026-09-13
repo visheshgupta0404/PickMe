@@ -128,9 +128,7 @@ export const JoinRoomPage = () => {
 
             <NameGenerator
               name={userName}
-              title={userTitle}
               onNameChange={setUserName}
-              onTitleChange={setUserTitle}
               onRandomize={randomizeIdentity}
             />
           </div>

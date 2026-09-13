@@ -288,9 +288,7 @@ export const LobbySetup = () => {
         >
           <NameGenerator
             name={userName}
-            title={userTitle}
             onNameChange={setUserName}
-            onTitleChange={setUserTitle}
             onRandomize={randomizeIdentity}
           />
         </motion.div>

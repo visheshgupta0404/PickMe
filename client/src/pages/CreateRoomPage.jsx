@@ -135,9 +135,7 @@ export const CreateRoomPage = () => {
           </div>
           <NameGenerator
             name={userName}
-            title={userTitle}
             onNameChange={setUserName}
-            onTitleChange={setUserTitle}
             onRandomize={randomizeIdentity}
           />
         </div>
