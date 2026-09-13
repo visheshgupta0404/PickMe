@@ -12,48 +12,50 @@
     line-height: 1.65;
   }
 
+  /* Dark Mode: The Rain-Slicked Alley (Asphalt & Neon Noir) */
   html.dark body {
-    background-color: #0b0e14;
+    background-color: #090A0C; /* Wet asphalt at midnight */
     color: #f8fafc;
     background-image: 
-      radial-gradient(ellipse at 15% 0%, rgba(245, 158, 11, 0.12) 0px, transparent 65%),
-      radial-gradient(ellipse at 85% 100%, rgba(239, 68, 68, 0.08) 0px, transparent 65%),
-      linear-gradient(to bottom, #111520, #090c12);
+      radial-gradient(ellipse at 15% 0%, rgba(255, 42, 95, 0.16) 0px, transparent 65%),
+      radial-gradient(ellipse at 85% 100%, rgba(0, 240, 255, 0.06) 0px, transparent 65%),
+      linear-gradient(to bottom, #090A0C, #0e1017);
     background-attachment: fixed;
   }
 
+  /* Light Mode: The City Slums (Bleached concrete & grungy sidewalks) */
   html.light body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #E2E5E6; /* Bleached concrete */
+    color: #0D1117;
     background-image: 
-      radial-gradient(ellipse at 15% 0%, rgba(217, 119, 6, 0.07) 0px, transparent 60%),
-      radial-gradient(ellipse at 85% 100%, rgba(220, 38, 38, 0.05) 0px, transparent 60%),
-      linear-gradient(to bottom, #ffffff, #f8fafc);
+      radial-gradient(ellipse at 15% 0%, rgba(255, 51, 102, 0.12) 0px, transparent 60%),
+      radial-gradient(ellipse at 85% 100%, rgba(255, 51, 102, 0.05) 0px, transparent 60%),
+      linear-gradient(to bottom, #E2E5E6, #d5d9dc);
     background-attachment: fixed;
   }
 }
 
 /* Custom Tactical Scrollbar */
 html.dark ::-webkit-scrollbar-track {
-  background: #0f131d;
+  background: #090A0C;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #232831;
   border-radius: 4px;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: #FF2A5F;
 }
 
 html.light ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #E2E5E6;
 }
 html.light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #C8CDD0;
   border-radius: 4px;
 }
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: #d97706;
+  background: #FF3366;
 }
 
 /* High-Contrast Tactical Panel Utilities */
@@ -62,48 +64,48 @@ html.light ::-webkit-scrollbar-thumb:hover {
 }
 
 html.dark .tactical-panel {
-  background: rgba(22, 27, 40, 0.96);
+  background: rgba(23, 26, 33, 0.96); /* #171A21 Dark brick shadows / rusted fire escapes */
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.9);
   color: #f8fafc;
 }
 
 html.light .tactical-panel {
-  background: #ffffff;
+  background: #C8CDD0; /* #C8CDD0 Grungy sidewalk gray */
   backdrop-filter: blur(20px);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-  color: #0f172a;
+  border: 1px solid #b2b8bd;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.08);
+  color: #0D1117;
 }
 
 html.dark .tactical-panel-gold {
-  background: rgba(26, 32, 48, 0.98);
-  border: 1px solid rgba(245, 158, 11, 0.6);
-  box-shadow: 0 0 30px rgba(245, 158, 11, 0.2);
+  background: rgba(23, 26, 33, 0.98);
+  border: 1px solid rgba(255, 42, 95, 0.7);
+  box-shadow: 0 0 30px rgba(255, 42, 95, 0.3);
   color: #ffffff;
 }
 
 html.light .tactical-panel-gold {
-  background: #ffffff;
-  border: 1px solid rgba(217, 119, 6, 0.5);
-  box-shadow: 0 4px 25px rgba(217, 119, 6, 0.12);
-  color: #0f172a;
+  background: #C8CDD0;
+  border: 1px solid rgba(255, 51, 102, 0.7);
+  box-shadow: 0 4px 25px rgba(255, 51, 102, 0.2);
+  color: #0D1117;
 }
 
 html.dark .tactical-panel-crimson {
-  background: rgba(36, 22, 28, 0.98);
-  border: 1px solid rgba(239, 68, 68, 0.6);
-  box-shadow: 0 0 30px rgba(239, 68, 68, 0.25);
+  background: rgba(30, 16, 22, 0.98);
+  border: 1px solid rgba(255, 42, 95, 0.7);
+  box-shadow: 0 0 30px rgba(255, 42, 95, 0.35);
   color: #ffffff;
 }
 
 html.light .tactical-panel-crimson {
-  background: #ffffff;
-  border: 1px solid rgba(220, 38, 38, 0.5);
-  box-shadow: 0 4px 25px rgba(220, 38, 38, 0.12);
-  color: #0f172a;
+  background: #C8CDD0;
+  border: 1px solid rgba(255, 51, 102, 0.7);
+  box-shadow: 0 4px 25px rgba(255, 51, 102, 0.2);
+  color: #0D1117;
 }
 
 /* Arcade Screen Tremor on Strike Loss */
@@ -128,19 +130,19 @@ html.light .tactical-panel-crimson {
     rgba(0, 0, 0, 0.2) 50%
   ), linear-gradient(
     90deg,
-    rgba(255, 0, 0, 0.02),
-    rgba(0, 255, 0, 0.01),
-    rgba(0, 0, 255, 0.02)
+    rgba(255, 42, 95, 0.03),
+    rgba(0, 240, 255, 0.02),
+    rgba(255, 42, 95, 0.03)
   );
   background-size: 100% 3px, 6px 100%;
   pointer-events: none;
 }
 
-/* Interrogation Stage Spotlight */
+/* Interrogation Stage Spotlight - Neon Noir Pink */
 .interrogation-spotlight {
   position: relative;
-  box-shadow: 0 0 45px -5px rgba(245, 158, 11, 0.45), inset 0 0 20px rgba(245, 158, 11, 0.2);
-  border-color: rgba(245, 158, 11, 0.9) !important;
+  box-shadow: 0 0 45px -5px rgba(255, 42, 95, 0.55), inset 0 0 20px rgba(255, 42, 95, 0.25);
+  border-color: rgba(255, 42, 95, 0.95) !important;
   transform: scale(1.02);
   z-index: 20;
 }
@@ -153,7 +155,7 @@ html.light .tactical-panel-crimson {
   transform: translateX(-50%);
   width: 140%;
   height: 60px;
-  background: radial-gradient(ellipse at bottom, rgba(245, 158, 11, 0.25) 0%, transparent 70%);
+  background: radial-gradient(ellipse at bottom, rgba(255, 42, 95, 0.35) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -163,7 +165,7 @@ html.light .tactical-panel-crimson {
   inset: 0;
   pointer-events: none;
   z-index: 45;
-  background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(225, 29, 72, 0.35) 90%);
+  background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(255, 42, 95, 0.4) 90%);
   animation: lockdown-pulse 1.4s ease-in-out infinite;
 }
 
@@ -184,18 +186,18 @@ html.light .tactical-panel-crimson {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #ef4444 20%, #ffffff 50%, #ef4444 80%, transparent);
-  box-shadow: 0 0 12px #ef4444, 0 0 4px #ffffff;
+  background: linear-gradient(90deg, transparent, #FF2A5F 20%, #ffffff 50%, #FF2A5F 80%, transparent);
+  box-shadow: 0 0 14px #FF2A5F, 0 0 4px #ffffff;
   animation: laser-sweep 1.2s ease-in-out infinite;
 }
 
 /* Suspect Hologram Halo */
 .hologram-halo {
-  box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
 }
 
 .hologram-halo-anomaly {
-  box-shadow: 0 0 35px rgba(244, 63, 94, 0.5);
+  box-shadow: 0 0 35px rgba(255, 42, 95, 0.6);
   animation: anomaly-glitch 2s ease-in-out infinite alternate;
 }
 
@@ -206,4 +208,3 @@ html.light .tactical-panel-crimson {
   75% { transform: translate(-1px, -1px); }
   100% { transform: translate(0, 0); }
 }
-
