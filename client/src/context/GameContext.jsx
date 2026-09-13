@@ -149,6 +149,8 @@ export const GameProvider = ({ children }) => {
   const [maxStrikes, setMaxStrikes] = useState(2);
   const [lastAccusedSuspect, setLastAccusedSuspect] = useState(null);
   const [efficiencyScore, setEfficiencyScore] = useState(0);
+  const [pickHistory, setPickHistory] = useState([]);
+  const [lastCompletedCase, setLastCompletedCase] = useState(null);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [isBotTyping, setIsBotTyping] = useState(false);
   const [typingBotName, setTypingBotName] = useState('');
@@ -207,6 +209,10 @@ export const GameProvider = ({ children }) => {
       setCurrentRound(room.currentRound);
       setSuspects(room.suspects);
       if (room.messages?.length) setMessages(room.messages);
+      if (room.pickHistory?.length) setPickHistory(room.pickHistory);
+      if (room.hiddenOneId) setHiddenOneId(room.hiddenOneId);
+      if (room.lastAccusedSuspect) setLastAccusedSuspect(room.lastAccusedSuspect);
+      if (room.efficiencyScore !== undefined) setEfficiencyScore(room.efficiencyScore);
       // BUG-004 FIX: always sync gameStatus from room:state
       if (room.status) {
         setGameStatus(prev => {
@@ -278,15 +284,19 @@ export const GameProvider = ({ children }) => {
     });
 
     // Pick result
-    sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs, efficiencyScore: eff }) => {
+    sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs, efficiencyScore: eff, pickHistory: ph, lastAccusedSuspect: las, hiddenOneId: hId }) => {
       setStrikesRemaining(sr);
       if (newMsgs?.length) setMessages(newMsgs);
+      if (ph) setPickHistory(ph);
+      if (las) setLastAccusedSuspect(las);
+      if (hId) setHiddenOneId(hId);
       if (status === 'VICTORY') {
         if (eff !== undefined) setEfficiencyScore(eff); // BUG-007 FIX: set efficiency from server
         setGameStatus('VICTORY');
         sounds.playVictory();
         confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
       } else if (status === 'DEFEAT') {
+        if (eff !== undefined) setEfficiencyScore(eff);
         setGameStatus('DEFEAT');
         sounds.playDefeat();
       } else {
@@ -672,6 +682,8 @@ export const GameProvider = ({ children }) => {
     }
 
     // Local fallback pick
+    const activeSuspectsBefore = suspects.filter(s => !s.isCleared && !s.isUser).length;
+
     if (suspectId === hiddenOneId) {
       const basePoints = difficulty === 'HARD' ? 5000 : difficulty === 'MEDIUM' ? 3500 : 2000;
       const calculatedScore = Math.max(0, basePoints - (messages.length * 15) + (strikesRemaining * 300));
@@ -679,6 +691,20 @@ export const GameProvider = ({ children }) => {
       setGameStatus('VICTORY');
       sounds.playVictory();
       confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
+
+      setPickHistory(prev => [...prev, {
+        round: currentRound,
+        suspectId,
+        suspectName: targetSuspect.name,
+        avatarId: targetSuspect.avatarId,
+        isCorrect: true,
+        strikesRemaining,
+        remainingSuspects: 0,
+        searchSpacePruned: `${activeSuspectsBefore} -> 1 (TARGET UNMASKED)`,
+        entropyReduction: '100%',
+        timestamp: new Date().toLocaleTimeString()
+      }]);
+
       setMessages(prev => [...prev, {
         id: `msg_vic_${Date.now()}`, isSystem: true,
         content: `🎉 UNMASKED! ${targetSuspect.name} identified as THE HIDDEN ONE! Score: ${calculatedScore}`,
@@ -688,6 +714,21 @@ export const GameProvider = ({ children }) => {
       const newStrikes = strikesRemaining - 1;
       setStrikesRemaining(newStrikes);
       setSuspects(prev => prev.map(s => s.id === suspectId ? { ...s, isCleared: true, status: 'CLEARED' } : s));
+      const remainingSuspects = Math.max(1, activeSuspectsBefore - 1);
+
+      setPickHistory(prev => [...prev, {
+        round: currentRound,
+        suspectId,
+        suspectName: targetSuspect.name,
+        avatarId: targetSuspect.avatarId,
+        isCorrect: false,
+        strikesRemaining: newStrikes,
+        remainingSuspects,
+        searchSpacePruned: `${activeSuspectsBefore} -> ${remainingSuspects}`,
+        entropyReduction: `${Math.round((1 / activeSuspectsBefore) * 100)}%`,
+        timestamp: new Date().toLocaleTimeString()
+      }]);
+
       if (newStrikes <= 0) {
         const hiddenSuspect = suspects.find(s => s.id === hiddenOneId);
         setGameStatus('DEFEAT');
@@ -706,7 +747,7 @@ export const GameProvider = ({ children }) => {
         }]);
       }
     }
-  }, [suspects, hiddenOneId, strikesRemaining, difficulty, messages.length]);
+  }, [suspects, hiddenOneId, strikesRemaining, difficulty, messages.length, currentRound]);
 
   // ── resetGame ─────────────────────────────────────────────────────────────
   const resetGame = useCallback(() => {
@@ -745,6 +786,7 @@ export const GameProvider = ({ children }) => {
       suspects, hiddenOneId, strikesRemaining, maxStrikes, executePick,
       lastAccusedSuspect, efficiencyScore, activeAccuseModal, setActiveAccuseModal,
       inspectingDossierSuspect, setInspectingDossierSuspect,
+      pickHistory, lastCompletedCase, setLastCompletedCase,
       // Chat
       messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
       // Presence

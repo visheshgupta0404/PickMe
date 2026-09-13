@@ -108,6 +108,7 @@ const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
       responseTimeSec: botResp1.responseTimeSec,
       pickScore: mlEval1.suspicionScore,
       flagReasons: mlEval1.flagReasons,
+      features: mlEval1.features,
       broadcastTo: `${room.suspects.length} Operatives`
     };
 
@@ -175,6 +176,7 @@ const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
           responseTimeSec: botResp2.responseTimeSec,
           pickScore: mlEval2.suspicionScore,
           flagReasons: mlEval2.flagReasons,
+          features: mlEval2.features,
           broadcastTo: `${room.suspects.length} Operatives`
         };
 
@@ -389,6 +391,7 @@ export const registerSocketHandlers = (io) => {
           responseTimeSec: String(respTime),
           pickScore: mlEval.suspicionScore,
           flagReasons: mlEval.flagReasons,
+          features: mlEval.features,
           broadcastTo: `${room.suspects.length} Operatives`
         };
 
@@ -454,6 +457,8 @@ export const registerSocketHandlers = (io) => {
           strikesRemaining: updatedRoom.strikesRemaining,
           messages: updatedRoom.messages,
           efficiencyScore, // BUG-007 FIX
+          pickHistory: updatedRoom.pickHistory,
+          lastAccusedSuspect: updatedRoom.lastAccusedSuspect,
           hiddenOneId: updatedRoom.status !== 'IN_PROGRESS' ? updatedRoom.hiddenOneId : undefined
         });
 

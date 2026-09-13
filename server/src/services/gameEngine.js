@@ -92,6 +92,7 @@ export const sanitizeRoomState = (room) => {
       // Hide secret status on suspects unless game is over
       isTheHiddenOne: isGameOver ? s.id === room.hiddenOneId : undefined
     })),
+    pickHistory: room.pickHistory || [],
     messages: room.messages
   };
 };
@@ -263,6 +264,7 @@ export const createRoom = ({
     lastAccusedSuspect: null,
     hiddenOneId,
     suspects: allSuspects,
+    pickHistory: [],
     messages: isImmediateStart ? [
       {
         id: `msg_sys_init_${Date.now()}`,
@@ -555,6 +557,8 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
   }
 
   room.lastAccusedSuspect = targetSuspect;
+  room.pickHistory = room.pickHistory || [];
+  const activeSuspectsBefore = room.suspects.filter(s => !s.isCleared && !s.isUser).length;
 
   if (suspectId === room.hiddenOneId) {
     // VICTORY
@@ -563,6 +567,19 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
     
     room.efficiencyScore = score;
     room.status = 'VICTORY';
+
+    room.pickHistory.push({
+      round: room.currentRound,
+      suspectId,
+      suspectName: targetSuspect.name,
+      avatarId: targetSuspect.avatarId,
+      isCorrect: true,
+      strikesRemaining: room.strikesRemaining,
+      remainingSuspects: 0,
+      searchSpacePruned: `${activeSuspectsBefore} -> 1 (TARGET UNMASKED)`,
+      entropyReduction: '100%',
+      timestamp: new Date().toLocaleTimeString()
+    });
 
     room.messages.push({
       id: `msg_vic_${Date.now()}`,
@@ -575,6 +592,20 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
     room.strikesRemaining -= 1;
     targetSuspect.isCleared = true;
     targetSuspect.status = 'CLEARED';
+
+    const remainingSuspects = Math.max(1, activeSuspectsBefore - 1);
+    room.pickHistory.push({
+      round: room.currentRound,
+      suspectId,
+      suspectName: targetSuspect.name,
+      avatarId: targetSuspect.avatarId,
+      isCorrect: false,
+      strikesRemaining: room.strikesRemaining,
+      remainingSuspects,
+      searchSpacePruned: `${activeSuspectsBefore} -> ${remainingSuspects}`,
+      entropyReduction: `${Math.round((1 / activeSuspectsBefore) * 100)}%`,
+      timestamp: new Date().toLocaleTimeString()
+    });
 
     if (room.strikesRemaining <= 0) {
       room.status = 'DEFEAT';
