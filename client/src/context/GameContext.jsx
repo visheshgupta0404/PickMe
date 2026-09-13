@@ -153,6 +153,7 @@ export const GameProvider = ({ children }) => {
   const [lastCompletedCase, setLastCompletedCase] = useState(null);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const [typingBotName, setTypingBotName] = useState('');
   const [activeAccuseModal, setActiveAccuseModal] = useState(null);
   const [inspectingDossierSuspect, setInspectingDossierSuspect] = useState(null);
 
