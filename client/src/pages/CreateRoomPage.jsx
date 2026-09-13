@@ -2,17 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { NameGenerator } from '../components/NameGenerator';
-import { RoomCodeSelector } from '../components/RoomCodeSelector';
+import { generateRandomRoomCode } from '../data/roomCodes';
 import {
   Bot,
   Users,
   User,
   Play,
-  UserPlus,
-  Gauge,
+  ArrowLeft,
+  Fingerprint,
   Crosshair,
-  ArrowLeft
+  Dices,
+  RefreshCw,
+  KeyRound
 } from 'lucide-react';
 
 export const CreateRoomPage = () => {
@@ -20,8 +21,6 @@ export const CreateRoomPage = () => {
   const {
     userName,
     setUserName,
-    userTitle,
-    setUserTitle,
     randomizeIdentity,
     roomType,
     setRoomType,
@@ -43,29 +42,29 @@ export const CreateRoomPage = () => {
       id: 'AI_INFILTRATOR',
       name: 'AI Impostor Protocol',
       icon: Bot,
-      tag: '⭐ RECOMMENDED',
-      desc: 'Blended room of humans and AI bots. 1 secret bot is pretending to be human.'
+      tag: 'RECOMMENDED',
+      desc: 'Blended squad. 1 secret AI bot pretends to be a real human.'
     },
     {
       id: 'SOLO',
       name: 'Solo Practice Cell',
       icon: User,
       tag: 'INSTANT PLAY',
-      desc: 'Single-player interrogation against 3 AI suspects. Zero waiting queue.'
+      desc: 'Single-player interrogation against 3 AI suspects. No waiting.'
     },
     {
       id: 'ALL_HUMAN',
       name: 'All-Human Party Room',
       icon: Users,
       tag: 'FRIENDS ONLY',
-      desc: 'Classic Mafia / Among Us deduction with real friends only. Pure human bluff.'
+      desc: 'Pure human social deduction with your friends. Zero bots.'
     }
   ];
 
   const DIFFICULTIES = [
-    { id: 'EASY', label: 'Easy (90s, 3 strikes)', minWords: '3 words min' },
-    { id: 'MEDIUM', label: 'Medium (60s, 2 strikes)', minWords: '4 words min' },
-    { id: 'HARD', label: 'Hard (45s, 1 strike)', minWords: '6 words min' }
+    { id: 'EASY', label: 'Easy', time: '90s', strikes: '3 strikes' },
+    { id: 'MEDIUM', label: 'Medium', time: '60s', strikes: '2 strikes' },
+    { id: 'HARD', label: 'Hard', time: '45s', strikes: '1 strike' }
   ];
 
   const TEAM_SIZES = [3, 4, 5, 6, 7, 8];
@@ -83,19 +82,24 @@ export const CreateRoomPage = () => {
     }
   };
 
+  const handleRollNewCode = () => {
+    const newCode = generateRandomRoomCode();
+    setRoomId(newCode);
+  };
+
   return (
-    <div className="w-full max-w-[680px] mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b dark:border-slate-800 border-slate-200"
+        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b dark:border-slate-800 border-slate-300"
       >
         <div>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold dark:text-slate-400 text-slate-600 hover:text-amber-500 mb-1.5 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold dark:text-slate-400 text-slate-600 hover:text-amber-500 mb-1 cursor-pointer transition-colors"
           >
             <ArrowLeft size={14} />
             <span>Back to Home</span>
@@ -103,186 +107,222 @@ export const CreateRoomPage = () => {
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight dark:text-white text-slate-900 font-display">
             Host a New Room
           </h1>
-          <p className="text-xs font-mono dark:text-slate-400 text-slate-600 mt-0.5">
-            Set up your profile and room settings to invite your squad.
+          <p className="text-xs font-mono dark:text-slate-400 text-slate-600">
+            Set up your room in seconds and dispatch to the lobby.
           </p>
         </div>
+
         <button
           type="button"
           onClick={() => navigate('/join')}
-          className="px-4 py-2.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all flex-shrink-0"
+          className="px-4 py-2 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-slate-900 bg-white text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all"
         >
-          Have a code? Join →
+          Have a code? Join Room →
         </button>
       </motion.div>
 
-      {/* Single Centered Panel */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6"
-      >
-        {/* Section 1: Your Name */}
-        <div>
-          <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200 mb-4">
-            <h2 className="font-display font-black text-base dark:text-white text-slate-900">
-              Your Detective Profile
-            </h2>
-            <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-amber-500/20 text-amber-500 dark:text-amber-400 font-bold">
-              HOST
-            </span>
-          </div>
-          <NameGenerator
-            name={userName}
-            onNameChange={setUserName}
-            onRandomize={randomizeIdentity}
-          />
-        </div>
-
-        <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-        {/* Section 2: Room Code */}
-        <div>
-          <h2 className="font-display font-black text-base dark:text-white text-slate-900 mb-4">
-            Room Codename & Passcode
-          </h2>
-          <RoomCodeSelector
-            roomId={roomId}
-            setRoomId={setRoomId}
-            roomPassword={roomPassword}
-            setRoomPassword={setRoomPassword}
-          />
-        </div>
-
-        <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-        {/* Section 3: Squad Capacity */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-mono uppercase tracking-wider text-amber-500 dark:text-amber-400 font-bold flex items-center gap-1.5">
-              <UserPlus size={14} />
-              Squad Capacity ({teamSize} Players)
-            </label>
-            <span className="text-xs font-mono text-emerald-500 font-bold">
-              Empty slots → AI Bots
-            </span>
-          </div>
-          <div className="grid grid-cols-6 gap-2">
-            {TEAM_SIZES.map((size) => {
-              const isSelected = teamSize === size;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setTeamSize(size)}
-                  className={`py-2.5 rounded-xl font-mono text-center font-bold text-xs transition-all border cursor-pointer ${
-                    isSelected
-                      ? 'dark:bg-game-dark dark:border-amber-400 dark:text-amber-400 bg-amber-50 border-amber-500 text-amber-800 shadow-sm ring-1 ring-amber-400/50'
-                      : 'dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-300 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="text-sm font-extrabold">{size}</div>
-                  <div className="text-[9px] opacity-70">SEATS</div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-        {/* Section 4: Game Mode */}
-        <div>
-          <label className="text-xs font-mono uppercase tracking-wider text-amber-500 dark:text-amber-400 font-bold flex items-center gap-1.5 mb-3">
-            <Crosshair size={14} />
-            Game Mode
-          </label>
-          <div className="space-y-2">
-            {GAME_MODES.map((mode) => {
-              const isSelected = roomType === mode.id;
-              const Icon = mode.icon;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setRoomType(mode.id)}
-                  className={`w-full p-3 rounded-xl text-left transition-all border flex items-start gap-3 cursor-pointer ${
-                    isSelected
-                      ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 shadow-sm ring-1 ring-amber-400/50'
-                      : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className={`p-2 rounded-lg mt-0.5 ${isSelected ? 'dark:bg-amber-400 dark:text-slate-950 bg-amber-500 text-white' : 'dark:bg-slate-900 dark:text-amber-400 bg-slate-200 text-slate-700'}`}>
-                    <Icon size={16} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="font-bold text-xs font-mono dark:text-slate-100 text-slate-900">{mode.name}</span>
-                      <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 font-bold">{mode.tag}</span>
-                    </div>
-                    <p className="text-[11px] dark:text-slate-300 text-slate-600 leading-snug">{mode.desc}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="h-px dark:bg-slate-800 bg-slate-200" />
-
-        {/* Section 5: Difficulty */}
-        <div>
-          <label className="text-xs font-mono uppercase tracking-wider text-amber-500 dark:text-amber-400 font-bold flex items-center gap-1.5 mb-3">
-            <Gauge size={14} />
-            Timer & Strikes Pacing
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {DIFFICULTIES.map((diff) => {
-              const isSelected = difficulty === diff.id;
-              return (
-                <button
-                  key={diff.id}
-                  type="button"
-                  onClick={() => setDifficulty(diff.id)}
-                  className={`p-3 rounded-xl text-center transition-all border flex flex-col justify-between cursor-pointer ${
-                    isSelected
-                      ? 'dark:bg-game-dark dark:border-amber-400 dark:text-white bg-amber-50 border-amber-500 text-slate-900 shadow-sm ring-1 ring-amber-400/50'
-                      : 'dark:bg-slate-950/60 dark:border-slate-800 bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="font-mono text-xs font-bold truncate mb-1">{diff.id}</div>
-                  <div className="text-[10px] font-mono dark:text-slate-300 text-slate-600">
-                    {diff.label.split('(')[1]?.replace(')', '') || diff.label}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Create Button */}
-        <motion.button
-          type="button"
-          whileHover={{ scale: isCreating ? 1 : 1.02 }}
-          whileTap={{ scale: isCreating ? 1 : 0.98 }}
-          onClick={handleCreateRoom}
-          disabled={isCreating}
-          className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-70 disabled:cursor-not-allowed"
+      {/* 2-Column Balanced Dashboard (No Endless Scrolling) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Player Profile & Room Credentials (5 cols) */}
+        <motion.div
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="md:col-span-5 space-y-5 tactical-panel rounded-2xl p-5 sm:p-6"
         >
-          {isCreating ? (
-            <>
-              <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-              <span>STARTING LOBBY...</span>
-            </>
-          ) : (
-            <>
-              <Play size={18} className="fill-current" />
-              <span>CREATE LOBBY & INVITE SQUAD →</span>
-            </>
-          )}
-        </motion.button>
-      </motion.div>
+          <div className="flex items-center gap-2 pb-3 border-b dark:border-slate-800 border-slate-300">
+            <Fingerprint size={16} className="text-amber-500" />
+            <h2 className="font-display font-black text-sm uppercase tracking-wider dark:text-white text-slate-900">
+              Host Dossier & Room Code
+            </h2>
+          </div>
+
+          {/* Detective Name */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono font-bold">
+              <span className="dark:text-slate-200 text-slate-700">Your Detective Name</span>
+              <button
+                type="button"
+                onClick={randomizeIdentity}
+                className="text-amber-500 hover:underline flex items-center gap-1 cursor-pointer text-[11px]"
+              >
+                <Dices size={12} />
+                <span>Randomize</span>
+              </button>
+            </div>
+            <input
+              type="text"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder="e.g. Julian Sterling"
+              className="w-full px-3.5 py-2.5 rounded-xl dark:bg-slate-950 bg-slate-100 border dark:border-slate-800 border-slate-300 font-mono text-sm font-semibold dark:text-white text-slate-900 focus:outline-none focus:border-amber-500"
+            />
+          </div>
+
+          {/* Room Code */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono font-bold">
+              <span className="dark:text-slate-200 text-slate-700">Room Code (Share with Squad)</span>
+              <button
+                type="button"
+                onClick={handleRollNewCode}
+                className="text-amber-500 hover:underline flex items-center gap-1 cursor-pointer text-[11px]"
+              >
+                <RefreshCw size={12} />
+                <span>New Code</span>
+              </button>
+            </div>
+            <input
+              type="text"
+              value={roomId}
+              onChange={(e) => setRoomId(e.target.value.toUpperCase().replace(/\s+/g, '-'))}
+              placeholder="e.g. VIPER-42"
+              className="w-full px-3.5 py-2.5 rounded-xl dark:bg-slate-950 bg-slate-100 border-2 dark:border-amber-500/50 border-amber-500/60 font-mono text-sm font-black text-amber-500 focus:outline-none focus:border-amber-400 uppercase tracking-wider"
+            />
+          </div>
+
+          {/* Passcode (Optional) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono font-bold">
+              <span className="dark:text-slate-300 text-slate-600 flex items-center gap-1">
+                <KeyRound size={12} className="text-slate-400" />
+                <span>Passcode (Optional)</span>
+              </span>
+              <span className="text-[10px] opacity-70">Leave blank for open match</span>
+            </div>
+            <input
+              type="text"
+              value={roomPassword}
+              onChange={(e) => setRoomPassword(e.target.value)}
+              placeholder="Leave empty for public join"
+              className="w-full px-3.5 py-2 rounded-xl dark:bg-slate-950 bg-slate-100 border dark:border-slate-800 border-slate-300 font-mono text-xs dark:text-slate-200 text-slate-800 focus:outline-none focus:border-amber-500"
+            />
+          </div>
+        </motion.div>
+
+        {/* Right Column: Game Protocol & Chamber Rules (7 cols) */}
+        <motion.div
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="md:col-span-7 space-y-5 tactical-panel rounded-2xl p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-2 pb-3 border-b dark:border-slate-800 border-slate-300">
+            <Crosshair size={16} className="text-amber-500" />
+            <h2 className="font-display font-black text-sm uppercase tracking-wider dark:text-white text-slate-900">
+              Match Protocol & Pacing
+            </h2>
+          </div>
+
+          {/* Game Mode Radios */}
+          <div className="space-y-2">
+            <label className="text-xs font-mono font-bold dark:text-slate-200 text-slate-700 block">
+              Interrogation Mode
+            </label>
+            <div className="space-y-2">
+              {GAME_MODES.map((mode) => {
+                const isSelected = roomType === mode.id;
+                const Icon = mode.icon;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setRoomType(mode.id)}
+                    className={`w-full p-2.5 rounded-xl text-left transition-all border flex items-center gap-3 cursor-pointer ${
+                      isSelected
+                        ? 'dark:bg-slate-950 dark:border-amber-400 border-amber-500 ring-1 ring-amber-400/50 shadow-sm'
+                        : 'dark:bg-slate-950/50 dark:border-slate-800/80 bg-slate-100 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-amber-500 text-slate-950' : 'dark:bg-slate-900 dark:text-slate-400 bg-slate-200 text-slate-700'}`}>
+                      <Icon size={16} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-xs font-mono dark:text-white text-slate-900">{mode.name}</span>
+                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-500 font-bold">{mode.tag}</span>
+                      </div>
+                      <p className="text-[10px] dark:text-slate-400 text-slate-600 truncate">{mode.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Capacity and Difficulty Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            {/* Squad Seats */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5 text-xs font-mono font-bold">
+                <span className="dark:text-slate-200 text-slate-700">Capacity</span>
+                <span className="text-emerald-500 text-[10px]">{teamSize} Seats</span>
+              </div>
+              <div className="grid grid-cols-6 gap-1">
+                {TEAM_SIZES.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setTeamSize(size)}
+                    className={`py-2 rounded-lg font-mono text-center font-black text-xs transition-all border cursor-pointer ${
+                      teamSize === size
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : 'dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-300 bg-slate-100 border-slate-200 text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Timer Pacing */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5 text-xs font-mono font-bold">
+                <span className="dark:text-slate-200 text-slate-700">Timer Pacing</span>
+                <span className="text-amber-500 text-[10px]">{difficulty}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {DIFFICULTIES.map((diff) => (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    onClick={() => setDifficulty(diff.id)}
+                    className={`py-1.5 px-1 rounded-lg text-center transition-all border font-mono text-xs font-bold cursor-pointer ${
+                      difficulty === diff.id
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : 'dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-300 bg-slate-100 border-slate-200 text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    <div>{diff.id}</div>
+                    <div className="text-[9px] opacity-75 font-normal">{diff.time}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Full-width Big Launch Button */}
+      <motion.button
+        type="button"
+        whileHover={{ scale: isCreating ? 1 : 1.01 }}
+        whileTap={{ scale: isCreating ? 1 : 0.99 }}
+        onClick={handleCreateRoom}
+        disabled={isCreating}
+        className="w-full py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 disabled:opacity-70 disabled:cursor-not-allowed"
+      >
+        {isCreating ? (
+          <>
+            <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+            <span>DISPATCHING TO LOBBY...</span>
+          </>
+        ) : (
+          <>
+            <Play size={18} className="fill-current" />
+            <span>CREATE ROOM & ENTER LOBBY →</span>
+          </>
+        )}
+      </motion.button>
     </div>
   );
 };
