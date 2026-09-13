@@ -605,20 +605,19 @@ export const GameProvider = ({ children }) => {
       return;
     }
 
-    // Local fallback
+    // Local fallback — CSP scaling per spec
     setCurrentRound((prevRound) => {
       const nextRound = prevRound + 1;
       const newTime = Math.max(15, startingTimer - 5 * (nextRound - 1));
-      const newMinWords = Math.min(12, startingMinWords + (nextRound - 1));
       setTimeLeft(newTime);
-      setMinWords(newMinWords);
+      setMinWords(prev => prev + 5); // +5 words per round per spec
       const nextQIndex = Math.min(nextRound - 1, TIER_QUESTIONS.length - 1);
       setCurrentQuestionIndex(nextQIndex);
       const nextQ = TIER_QUESTIONS[nextQIndex];
       setMessages(prev => [
         ...prev,
         { id: `msg_escalate_${Date.now()}`, isSystem: true,
-          content: `⚡ CYCLE ${nextRound} ESCALATION! Timer: ${newTime}s. Min words: ${newMinWords}.`,
+          content: `⚡ CYCLE ${nextRound} ESCALATION! Timer: ${newTime}s.`,
           timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier },
         { id: `msg_q_${Date.now()}`, isSystem: true, isQuestion: true,
           content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
@@ -626,7 +625,7 @@ export const GameProvider = ({ children }) => {
       ]);
       return nextRound;
     });
-  }, [startingTimer, startingMinWords]);
+  }, [startingTimer]);
 
   // ── Timer Tick (Only Host triggers round advancement) ─────────────────────
   useEffect(() => {
@@ -737,8 +736,11 @@ export const GameProvider = ({ children }) => {
     const activeSuspectsBefore = suspects.filter(s => !s.isCleared && !s.isUser).length;
 
     if (suspectId === hiddenOneId) {
-      const basePoints = difficulty === 'HARD' ? 5000 : difficulty === 'MEDIUM' ? 3500 : 2000;
-      const calculatedScore = Math.max(0, basePoints - (messages.length * 15) + (strikesRemaining * 300));
+      const basePoints  = difficulty === 'HARD' ? 5000 : difficulty === 'MEDIUM' ? 3500 : 2000;
+      const strikeBonus  = strikesRemaining * 400;
+      const msgPenalty   = Math.min(messages.length * 12, 1500);
+      const roundPenalty = (currentRound - 1) * 150;
+      const calculatedScore = Math.max(0, basePoints + strikeBonus - msgPenalty - roundPenalty);
       setEfficiencyScore(calculatedScore);
       setGameStatus('VICTORY');
       sounds.playVictory();

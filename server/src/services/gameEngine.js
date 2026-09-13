@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { generateClassyPersona, PERSONALITIES, AVATAR_PRESETS } from '../data/namesAndPersonas.js';
+import { generateClassyPersona, PERSONALITIES } from '../data/namesAndPersonas.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,144 +12,164 @@ const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
 // In-Memory Active Room Store
 const activeRooms = new Map();
 
+// ── Room Status Enum ────────────────────────────────────────────────────────
+export const RoomStatus = Object.freeze({
+  LOBBY:       'LOBBY',
+  IN_PROGRESS: 'IN_PROGRESS',
+  VICTORY:     'VICTORY',
+  DEFEAT:      'DEFEAT',
+});
+
+// ── Difficulty Constants ─────────────────────────────────────────────────────
+const DIFFICULTY_CONFIG = {
+  EASY:   { timer: 90, words: 3, strikeFn: (size) => Math.min(4, Math.max(2, Math.floor(size / 2))) },
+  MEDIUM: { timer: 60, words: 4, strikeFn: (size) => Math.max(2, Math.floor(size / 3)) },
+  HARD:   { timer: 45, words: 6, strikeFn: ()     => 1 },
+};
+const MAX_MSG_HISTORY = 80; // Prune to this size on advance-round
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
 /**
  * Normalizes any user-entered or pasted room ID into canonical "ROOM-XXXX" format.
- * Tolerates: "7842", "room-7842", "room 7842", "ROOM-7842", "Room: ROOM-7842 | Passcode: 4821"
+ * Tolerates: "7842", "room-7842", "room 7842", "ROOM-7842"
  */
 export const normalizeRoomId = (rawId) => {
   if (!rawId) return '';
   let id = String(rawId).trim();
-  // Strip common label prefixes
-  id = id.replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]+/i, '').trim();
-
-  // If pasted with copy string: "ROOM-7842 | Passcode: 4821"
-  if (id.includes('|')) {
-    id = id.split('|')[0].trim();
-  }
-
-  // Pure 4-6 digits, e.g. "7842" -> "ROOM-7842"
-  if (/^\d{4,6}$/.test(id)) {
-    return `ROOM-${id}`;
-  }
-
-  // Standard ROOM-XXXX (case-insensitive, with hyphen, underscore or space)
+  if (id.includes('|')) id = id.split('|')[0].trim();
+  if (/^\d{4,6}$/.test(id)) return `ROOM-${id}`;
   const match = id.match(/^ROOM[-_\s]?([A-Za-z0-9]+)$/i);
-  if (match) {
-    return `ROOM-${match[1].toUpperCase()}`;
-  }
-
+  if (match) return `ROOM-${match[1].toUpperCase()}`;
   return id.toUpperCase().replace(/\s+/g, '-');
 };
 
 /**
- * Robust room lookup supporting raw custom codes, normalized IDs, and case-insensitivity
+ * Robust room lookup supporting raw custom codes, normalized IDs, and case-insensitivity.
  */
 export const findActiveRoom = (rawRoomId) => {
   if (!rawRoomId) return null;
   const raw = String(rawRoomId).trim();
   if (activeRooms.has(raw)) return activeRooms.get(raw);
-  
   const normalized = normalizeRoomId(raw);
   if (activeRooms.has(normalized)) return activeRooms.get(normalized);
-  
-  // Case-insensitive / whitespace-tolerant lookup
-  const lower = raw.toLowerCase();
   const normLower = normalized.toLowerCase();
   for (const [key, room] of activeRooms.entries()) {
-    if (key.toLowerCase() === lower || key.toLowerCase() === normLower) {
-      return room;
-    }
+    if (key.toLowerCase() === normLower) return room;
   }
   return null;
 };
 
-// Helper to sanitize room state (Never leak hiddenOneId during active play!)
+/**
+ * DRY passcode validation — used by all join paths.
+ * Throws if the supplied passcode is invalid.
+ */
+const validatePasscode = (room, supplied) => {
+  if (!room.passcode) return; // no passcode set → open room
+  const expected = String(room.passcode).trim();
+  const provided = supplied != null ? String(supplied).trim() : '';
+  if (provided && provided !== expected) {
+    throw new Error(`Invalid passcode. Access denied.`);
+  }
+};
+
+/**
+ * Pick the Hidden One from available bot suspects (never the host).
+ * Mutates the chosen suspect's pickScore to a "guilty" range (70-90).
+ */
+const assignHiddenOne = (room) => {
+  let candidates = room.suspects.filter(s => s.isBot);
+  if (candidates.length === 0) candidates = room.suspects.filter(s => s.id !== room.hostPlayerId);
+  if (candidates.length === 0) candidates = [...room.suspects];
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  room.hiddenOneId = chosen.id;
+  chosen.pickScore = Math.floor(Math.random() * 20) + 70;
+};
+
+/**
+ * Calculate efficiency score on victory.
+ * Factors: difficulty base, strikes left, message count, rounds taken.
+ */
+const calcEfficiencyScore = (room) => {
+  const base = room.difficulty === 'HARD' ? 5000 : room.difficulty === 'MEDIUM' ? 3500 : 2000;
+  const strikBonus   = room.strikesRemaining * 400;
+  const msgPenalty   = Math.min(room.messages.length * 12, 1500);
+  const roundPenalty = (room.currentRound - 1) * 150;
+  return Math.max(0, base + strikBonus - msgPenalty - roundPenalty);
+};
+
+/**
+ * Prune message history to prevent unbounded growth.
+ * Archives excess messages in room.archivedMessages.
+ */
+const pruneMessages = (room) => {
+  if (room.messages.length > MAX_MSG_HISTORY) {
+    const pruned = room.messages.splice(0, room.messages.length - MAX_MSG_HISTORY);
+    room.archivedMessages = (room.archivedMessages || []).concat(pruned);
+  }
+};
+
+// ── Sanitizer ────────────────────────────────────────────────────────────────
 export const sanitizeRoomState = (room) => {
   if (!room) return null;
-  const isGameOver = room.status === 'VICTORY' || room.status === 'DEFEAT';
+  const isGameOver = room.status === RoomStatus.VICTORY || room.status === RoomStatus.DEFEAT;
   return {
-    id: room.id,
-    hostPlayerId: room.hostPlayerId,
-    mode: room.mode,
-    difficulty: room.difficulty,
-    teamSize: room.teamSize,
-    passcode: room.passcode,
-    status: room.status,
-    currentRound: room.currentRound,
-    timeLeft: room.timeLeft,
-    startingTimer: room.startingTimer,
-    minWords: room.minWords,
-    startingMinWords: room.startingMinWords,
-    activeQuestion: room.activeQuestion,
-    strikesRemaining: room.strikesRemaining,
-    maxStrikes: room.maxStrikes,
-    efficiencyScore: room.efficiencyScore,
-    lastAccusedSuspect: room.lastAccusedSuspect,
-    // Only reveal hiddenOneId once game is over!
-    hiddenOneId: isGameOver ? room.hiddenOneId : null,
+    id:                room.id,
+    hostPlayerId:      room.hostPlayerId,
+    mode:              room.mode,
+    difficulty:        room.difficulty,
+    teamSize:          room.teamSize,
+    passcode:          room.passcode,
+    status:            room.status,
+    currentRound:      room.currentRound,
+    timeLeft:          room.timeLeft,
+    startingTimer:     room.startingTimer,
+    minWords:          room.minWords,
+    activeQuestion:    room.activeQuestion,
+    strikesRemaining:  room.strikesRemaining,
+    maxStrikes:        room.maxStrikes,
+    efficiencyScore:   room.efficiencyScore,
+    lastAccusedSuspect:room.lastAccusedSuspect,
+    hiddenOneId:       isGameOver ? room.hiddenOneId : null,
     suspects: room.suspects.map(s => ({
       ...s,
-      // Hide secret status on suspects unless game is over
       isTheHiddenOne: isGameOver ? s.id === room.hiddenOneId : undefined
     })),
     pickHistory: room.pickHistory || [],
-    messages: room.messages
+    messages:    room.messages,
   };
 };
 
-// 1. Create a New Interrogation Chamber / Lobby
+// ── 1. Create Room ────────────────────────────────────────────────────────────
 export const createRoom = ({
   roomId: requestedRoomId,
-  hostId = 'player_host',
-  hostName = 'Julian Sterling',
-  hostTitle = 'Lead Inquisitor',
+  hostId       = 'player_host',
+  hostName     = 'Julian Sterling',
+  hostTitle    = 'Lead Inquisitor',
   hostAvatarId = 'avatar_noir_fedora',
-  mode = 'AI_INFILTRATOR',
-  difficulty = 'MEDIUM',
-  teamSize = 4,
-  passcode = '4821',
+  mode         = 'AI_INFILTRATOR',
+  difficulty   = 'MEDIUM',
+  teamSize     = 4,
+  passcode     = '4821',
   customTeammates = [],
-  initialStatus = 'LOBBY'
+  initialStatus   = 'LOBBY'
 }) => {
-  const roomId = requestedRoomId
-    ? normalizeRoomId(requestedRoomId)
-    : `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
+  const roomId      = requestedRoomId ? normalizeRoomId(requestedRoomId) : `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
+  const cleanPass   = passcode != null ? String(passcode).trim() : '4821';
+  const cfg         = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.MEDIUM;
+  const baseTimer   = cfg.timer;
+  const baseWords   = cfg.words;
+  const strikes     = cfg.strikeFn(teamSize);
 
-  const cleanPasscode = passcode !== undefined && passcode !== null ? String(passcode).trim() : '4821';
-
-  let baseTimer = 60;
-  let baseWords = 4;
-  let strikes = 2;
-
-  if (difficulty === 'EASY') {
-    baseTimer = 90;
-    baseWords = 3;
-    strikes = Math.min(4, Math.max(2, Math.floor(teamSize / 2)));
-  } else if (difficulty === 'MEDIUM') {
-    baseTimer = 60;
-    baseWords = 4;
-    strikes = Math.max(2, Math.floor(teamSize / 3));
-  } else if (difficulty === 'HARD') {
-    baseTimer = 45;
-    baseWords = 6;
-    strikes = 1;
-  }
-
-  // If room already exists in LOBBY mode with the same host, update room properties without erasing connected players
+  // Update existing LOBBY room owned by this host without erasing connected players
   if (activeRooms.has(roomId)) {
     const existing = activeRooms.get(roomId);
-    if (existing.status === 'LOBBY' && (!existing.hostPlayerId || existing.hostPlayerId === hostId)) {
-      existing.mode = mode;
-      existing.difficulty = difficulty;
-      existing.teamSize = teamSize;
-      existing.passcode = cleanPasscode;
-      existing.startingTimer = baseTimer;
-      existing.timeLeft = baseTimer;
-      existing.startingMinWords = baseWords;
-      existing.minWords = baseWords;
-      existing.strikesRemaining = strikes;
-      existing.maxStrikes = strikes;
-
+    if (existing.status === RoomStatus.LOBBY && (!existing.hostPlayerId || existing.hostPlayerId === hostId)) {
+      Object.assign(existing, {
+        mode, difficulty, teamSize, passcode: cleanPass,
+        startingTimer: baseTimer, timeLeft: baseTimer,
+        minWords: baseWords, strikesRemaining: strikes, maxStrikes: strikes,
+      });
       const hostSuspect = existing.suspects.find(s => s.isHost);
       if (hostSuspect) {
         if (hostName) hostSuspect.name = hostName;
@@ -160,384 +180,244 @@ export const createRoom = ({
     }
   }
 
-  // Host Suspect Object
+  // Host suspect
   const hostSuspect = {
-    id: hostId,
-    name: hostName,
-    title: hostTitle,
-    avatarId: hostAvatarId,
-    personalityLabel: 'Lead Inquisitor',
-    personalityIcon: '🛡️',
+    id: hostId, name: hostName, title: hostTitle, avatarId: hostAvatarId,
+    personalityLabel: 'Lead Inquisitor', personalityIcon: '🛡️',
     quirk: 'Room Host & Lead Investigator.',
-    isUser: true,
-    isHuman: true,
-    isBot: false,
-    isHost: true,
-    isCleared: false,
-    pickScore: Math.floor(Math.random() * 15) + 5,
-    status: 'ACTIVE'
+    isUser: true, isHuman: true, isBot: false, isHost: true,
+    isCleared: false, pickScore: 10, status: 'ACTIVE',
   };
 
-  // Bot Suspects to fill remaining slots
+  // Bot suspects
   const botSuspects = [];
-  const neededBotCount = teamSize - 1;
-
-  for (let i = 0; i < neededBotCount; i++) {
+  for (let i = 0; i < teamSize - 1; i++) {
     const custom = customTeammates[i];
-    if (custom) {
-      botSuspects.push({
-        id: `bot_${i + 1}`,
-        name: custom.name,
-        title: custom.title,
-        avatarId: custom.avatarId,
-        personalityId: custom.personalityId,
-        personalityLabel: custom.personalityLabel,
-        personalityIcon: custom.personalityIcon,
-        quirk: custom.quirk,
-        slotType: custom.slotType || 'BOT',
-        isUser: false,
-        isHuman: false,
-        isBot: true,
-        isHost: false,
-        isCleared: false,
-        pickScore: Math.floor(Math.random() * 30) + 20,
-        status: 'ACTIVE'
-      });
-    } else {
-      const persona = generateClassyPersona();
-      botSuspects.push({
-        id: `bot_${i + 1}`,
-        name: persona.name,
-        title: persona.title,
-        avatarId: persona.avatarId,
-        personalityId: persona.personalityId,
-        personalityLabel: persona.personalityLabel,
-        personalityIcon: persona.personalityIcon,
-        quirk: persona.quirk,
-        slotType: 'BOT',
-        isUser: false,
-        isHuman: false,
-        isBot: true,
-        isHost: false,
-        isCleared: false,
-        pickScore: Math.floor(Math.random() * 30) + 20,
-        status: 'ACTIVE'
-      });
-    }
+    const persona = custom || generateClassyPersona();
+    botSuspects.push({
+      id: `bot_${i + 1}`,
+      name:              persona.name,
+      title:             persona.title,
+      avatarId:          persona.avatarId,
+      personalityId:     persona.personalityId,
+      personalityLabel:  persona.personalityLabel,
+      personalityIcon:   persona.personalityIcon,
+      quirk:             persona.quirk,
+      slotType:          custom?.slotType || 'BOT',
+      isUser: false, isHuman: false, isBot: true, isHost: false,
+      isCleared: false, pickScore: 25, status: 'ACTIVE',
+    });
   }
 
-  const allSuspects = [hostSuspect, ...botSuspects];
-  const isImmediateStart = initialStatus === 'IN_PROGRESS';
-
-  // Secret Hidden One is chosen upon game start (or immediately if SOLO)
-  let hiddenOneId = null;
-  if (isImmediateStart) {
-    const candidateBots = botSuspects.length > 0 ? botSuspects : allSuspects;
-    const hiddenOneIndex = Math.floor(Math.random() * candidateBots.length);
-    hiddenOneId = candidateBots[hiddenOneIndex].id;
-    const targetHidden = allSuspects.find(s => s.id === hiddenOneId);
-    if (targetHidden) {
-      targetHidden.pickScore = Math.floor(Math.random() * 20) + 70;
-    }
-  }
-
-  const firstQuestion = questions[0];
+  const allSuspects    = [hostSuspect, ...botSuspects];
+  const isImmediateStart = initialStatus === RoomStatus.IN_PROGRESS;
+  const firstQuestion  = questions[0];
 
   const room = {
-    id: roomId,
-    hostPlayerId: hostId,
-    passcode: passcode || `${Math.floor(Math.random() * 8999) + 1000}`,
-    mode,
-    difficulty,
-    teamSize,
-    status: isImmediateStart ? 'IN_PROGRESS' : 'LOBBY',
-    currentRound: 1,
-    currentQuestionIndex: 0,
+    id: roomId, hostPlayerId: hostId,
+    passcode: cleanPass, mode, difficulty, teamSize,
+    status: isImmediateStart ? RoomStatus.IN_PROGRESS : RoomStatus.LOBBY,
+    currentRound: 1, currentQuestionIndex: 0,
     activeQuestion: firstQuestion,
-    timeLeft: baseTimer,
-    startingTimer: baseTimer,
+    timeLeft: baseTimer, startingTimer: baseTimer,
     minWords: baseWords,
-    startingMinWords: baseWords,
-    strikesRemaining: strikes,
-    maxStrikes: strikes,
-    efficiencyScore: 0,
-    lastAccusedSuspect: null,
-    hiddenOneId,
+    strikesRemaining: strikes, maxStrikes: strikes,
+    efficiencyScore: 0, lastAccusedSuspect: null,
+    hiddenOneId: null,
     suspects: allSuspects,
-    pickHistory: [],
+    pickHistory: [], archivedMessages: [],
     messages: isImmediateStart ? [
-      {
-        id: `msg_sys_init_${Date.now()}`,
-        isSystem: true,
+      { id: `msg_sys_init_${Date.now()}`, isSystem: true,
         content: `🚨 INTERROGATION CELL SECURED [${mode} // ${teamSize} OPERATIVES // ${difficulty}]. ALL AGENTS MUST OBSERVE CONSTRAINTS.`,
-        timestamp: new Date().toLocaleTimeString(),
-        tier: 1
-      },
-      {
-        id: `msg_sys_q_${Date.now()}`,
-        isSystem: true,
-        isQuestion: true,
+        timestamp: new Date().toLocaleTimeString(), tier: 1 },
+      { id: `msg_sys_q_${Date.now()}`, isSystem: true, isQuestion: true,
         content: `📋 TIER 1 BASELINE: "${firstQuestion.text}"`,
-        timestamp: new Date().toLocaleTimeString(),
-        tier: 1
-      }
+        timestamp: new Date().toLocaleTimeString(), tier: 1 }
     ] : [
-      {
-        id: `msg_sys_lobby_${Date.now()}`,
-        isSystem: true,
-        content: `📡 TACTICAL LOBBY SECURED [${mode} // ${teamSize} MAX OPERATIVES]. Awaiting operatives to dispatch chamber.`,
-        timestamp: new Date().toLocaleTimeString()
-      }
+      { id: `msg_sys_lobby_${Date.now()}`, isSystem: true,
+        content: `📡 TACTICAL LOBBY SECURED [${mode} // ${teamSize} MAX OPERATIVES]. Awaiting operatives.`,
+        timestamp: new Date().toLocaleTimeString() }
     ],
-    createdAt: Date.now()
+    createdAt: Date.now(),
   };
+
+  // Hidden One only assigned at startGameSession — NOT here
+  if (isImmediateStart) assignHiddenOne(room);
 
   activeRooms.set(roomId, room);
   return sanitizeRoomState(room);
 };
 
-// 2. Join Chamber / Lobby Slot
+// ── 2. Join Chamber Slot (Socket.IO path) ────────────────────────────────────
 export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode }) => {
   const room = findActiveRoom(rawRoomId);
   if (!room) {
-    const activeList = Array.from(activeRooms.keys()).filter(k => activeRooms.get(k)?.status === 'LOBBY');
-    if (activeList.length > 0) {
-      throw new Error(`Chamber "${rawRoomId}" not found. Active chambers on server: ${activeList.join(', ')}`);
-    }
-    throw new Error(`Chamber "${rawRoomId}" not found. No active chambers open. Please have host create chamber first.`);
+    const open = Array.from(activeRooms.keys()).filter(k => activeRooms.get(k)?.status === RoomStatus.LOBBY);
+    if (open.length > 0) throw new Error(`Chamber not found. Open chambers: ${open.join(', ')}`);
+    throw new Error(`Chamber not found. No active chambers open.`);
   }
 
-  const roomId = room.id;
+  validatePasscode(room, passcode);
 
-  if (room.passcode) {
-    const expectedPass = String(room.passcode).trim();
-    const providedPass = passcode !== undefined && passcode !== null ? String(passcode).trim() : '';
-    if (room.isPrivateRoom) {
-      if (!providedPass || providedPass !== expectedPass) {
-        throw new Error(`Invalid passcode for private chamber "${roomId}". Passcode is "${expectedPass}".`);
-      }
-    } else if (providedPass && providedPass !== expectedPass) {
-      throw new Error(`Invalid room passcode. Passcode is "${expectedPass}" (or leave blank).`);
-    }
+  // Reconnect scenario
+  const existing = room.suspects.find(s => s.id === id);
+  if (existing) {
+    existing.status = 'ACTIVE';
+    if (name)     existing.name     = name;
+    if (avatarId) existing.avatarId = avatarId;
+    if (title)    existing.title    = title;
+    return { room: sanitizeRoomState(room), suspect: existing };
   }
 
-  // Check if player is already registered in suspects (reconnect scenario)
-  const existingSuspect = room.suspects.find(s => s.id === id);
-  if (existingSuspect) {
-    existingSuspect.status = 'ACTIVE';
-    if (name) existingSuspect.name = name;
-    if (avatarId) existingSuspect.avatarId = avatarId;
-    if (title) existingSuspect.title = title;
-    return { room: sanitizeRoomState(room), suspect: existingSuspect };
-  }
-
-  // If game is already underway, prevent new players from taking slots
-  if (room.status !== 'LOBBY') {
+  if (room.status !== RoomStatus.LOBBY) {
     throw new Error('Interrogation is already in progress. New operatives cannot join.');
   }
 
-  // Find first available bot slot to replace with this human player
-  const openSlotIndex = room.suspects.findIndex(s => s.isBot && !s.isHuman);
-  if (openSlotIndex === -1) {
-    throw new Error('Room is full. All operative slots are occupied.');
-  }
+  const slotIndex = room.suspects.findIndex(s => s.isBot && !s.isHuman);
+  if (slotIndex === -1) throw new Error('Room is full. All operative slots are occupied.');
 
-  const assignedSuspect = {
-    id: id || `player_${uuidv4().slice(0, 6)}`,
-    name: name || `Operative ${openSlotIndex + 1}`,
-    title: title || 'Field Agent',
-    avatarId: avatarId || 'avatar_tactical_agent',
-    personalityLabel: 'Human Operative',
-    personalityIcon: '👤',
-    quirk: 'Joined interrogation chamber via tactical frequency.',
-    isUser: false,
-    isHuman: true,
-    isBot: false,
-    isHost: false,
-    isCleared: false,
-    pickScore: Math.floor(Math.random() * 20) + 10,
-    status: 'ACTIVE'
+  const assigned = {
+    id:               id || `player_${uuidv4().slice(0, 6)}`,
+    name:             name     || `Operative ${slotIndex + 1}`,
+    title:            title    || 'Field Agent',
+    avatarId:         avatarId || 'avatar_tactical_agent',
+    personalityLabel: 'Human Operative', personalityIcon: '👤',
+    quirk:            'Joined via tactical frequency.',
+    isUser: false, isHuman: true, isBot: false, isHost: false,
+    isCleared: false, pickScore: 15, status: 'ACTIVE',
   };
 
-  room.suspects[openSlotIndex] = assignedSuspect;
-
+  room.suspects[slotIndex] = assigned;
   room.messages.push({
-    id: `msg_sys_join_${Date.now()}`,
-    isSystem: true,
-    content: `👤 ${assignedSuspect.name} has joined operative slot #${openSlotIndex + 1}.`,
-    timestamp: new Date().toLocaleTimeString()
+    id: `msg_sys_join_${Date.now()}`, isSystem: true,
+    content: `👤 ${assigned.name} has joined operative slot #${slotIndex + 1}.`,
+    timestamp: new Date().toLocaleTimeString(),
   });
 
-  return { room: sanitizeRoomState(room), suspect: assignedSuspect };
+  return { room: sanitizeRoomState(room), suspect: assigned };
 };
 
-// 3. Start Game Session (Transitions LOBBY -> IN_PROGRESS)
+// ── 3. Start Game Session (LOBBY → IN_PROGRESS) ───────────────────────────────
 export const startGameSession = (rawRoomId, hostPlayerId) => {
   const room = findActiveRoom(rawRoomId);
   if (!room) throw new Error(`Room "${rawRoomId}" not found.`);
-  if (room.status === 'IN_PROGRESS') return sanitizeRoomState(room);
+  if (room.status === RoomStatus.IN_PROGRESS) return sanitizeRoomState(room);
 
-  // Pick secret Hidden One
-  // If AI_INFILTRATOR mode: prefer a bot suspect; if none, any non-host
-  let candidates = room.suspects.filter(s => s.isBot);
-  if (candidates.length === 0) {
-    candidates = room.suspects.filter(s => s.id !== room.hostPlayerId);
-  }
-  if (candidates.length === 0) {
-    candidates = room.suspects;
-  }
+  // Single authoritative hidden-one assignment
+  assignHiddenOne(room);
 
-  const chosenOne = candidates[Math.floor(Math.random() * candidates.length)];
-  room.hiddenOneId = chosenOne.id;
-  chosenOne.pickScore = Math.floor(Math.random() * 20) + 70;
-
-  const firstQuestion = questions[0] || { text: 'State your whereabouts during the network breach.', tier: 1 };
-  room.activeQuestion = firstQuestion;
-  room.status = 'IN_PROGRESS';
-  room.currentRound = 1;
+  const firstQ = questions[0] || { text: 'State your whereabouts during the network breach.', tier: 1 };
+  room.activeQuestion = firstQ;
+  room.status         = RoomStatus.IN_PROGRESS;
+  room.currentRound   = 1;
   room.currentQuestionIndex = 0;
-  room.timeLeft = room.startingTimer;
+  room.timeLeft       = room.startingTimer;
 
   room.messages.push(
-    {
-      id: `msg_sys_init_${Date.now()}`,
-      isSystem: true,
-      content: `🚨 INTERROGATION CELL DISPATCHED [${room.mode} // ${room.teamSize} OPERATIVES // ${room.difficulty}]. ALL AGENTS MUST OBSERVE CONSTRAINTS.`,
-      timestamp: new Date().toLocaleTimeString(),
-      tier: 1
-    },
-    {
-      id: `msg_sys_q_${Date.now()}`,
-      isSystem: true,
-      isQuestion: true,
-      content: `📋 TIER 1 BASELINE: "${firstQuestion.text}"`,
-      timestamp: new Date().toLocaleTimeString(),
-      tier: 1
-    }
+    { id: `msg_sys_init_${Date.now()}`, isSystem: true,
+      content: `🚨 INTERROGATION CELL DISPATCHED [${room.mode} // ${room.teamSize} OPERATIVES // ${room.difficulty}].`,
+      timestamp: new Date().toLocaleTimeString(), tier: 1 },
+    { id: `msg_sys_q_${Date.now()}`, isSystem: true, isQuestion: true,
+      content: `📋 TIER 1 BASELINE: "${firstQ.text}"`,
+      timestamp: new Date().toLocaleTimeString(), tier: 1 }
   );
 
   return sanitizeRoomState(room);
 };
 
-// 4. Join Chamber via Passcode (Legacy / REST endpoint)
-export const joinRoom = ({ roomId: rawRoomId, passcode, playerName = 'Guest Agent', playerAvatarId = 'avatar_tactical_agent' }) => {
-  const room = findActiveRoom(rawRoomId);
-  if (!room) {
-    throw new Error(`Room "${rawRoomId}" not found. Please verify the Room ID.`);
-  }
-
-  if (room.passcode) {
-    const expectedPass = String(room.passcode).trim();
-    const providedPass = passcode !== undefined && passcode !== null ? String(passcode).trim() : '';
-    if (expectedPass && providedPass !== expectedPass) {
-      throw new Error('Invalid room passcode. Access denied.');
-    }
-  }
-
-  return sanitizeRoomState(room);
-};
-
-// 3. Get Active Room State
+// ── 4. Get Room State ─────────────────────────────────────────────────────────
 export const getRoom = (rawRoomId) => {
   const room = findActiveRoom(rawRoomId);
-  if (!room) return null;
-  return sanitizeRoomState(room);
+  return room ? sanitizeRoomState(room) : null;
 };
 
-// 4. Advance CSP Round & Escalation
+// ── 5. Advance Round (CSP Escalation) ────────────────────────────────────────
 export const advanceNextRound = (rawRoomId) => {
   const room = findActiveRoom(rawRoomId);
-  if (!room || room.status !== 'IN_PROGRESS') return null;
+  if (!room || room.status !== RoomStatus.IN_PROGRESS) return null;
 
   room.currentRound += 1;
-  const nextRound = room.currentRound;
+  const r = room.currentRound;
 
-  const newTime = Math.max(15, room.startingTimer - 5 * (nextRound - 1));
-  const newMinWords = Math.min(12, room.startingMinWords + (nextRound - 1));
+  // CSP scaling per SYSTEM_BLUEPRINT spec
+  const newTime     = Math.max(15, room.startingTimer - 5 * (r - 1));
+  const newMinWords = room.minWords + 5; // +5 words per round as per spec
 
   room.timeLeft = newTime;
   room.minWords = newMinWords;
 
-  const nextQIndex = Math.min(nextRound - 1, questions.length - 1);
+  const nextQIndex = Math.min(r - 1, questions.length - 1);
   room.currentQuestionIndex = nextQIndex;
   const nextQ = questions[nextQIndex];
   room.activeQuestion = nextQ;
 
-  room.messages.push({
-    id: `msg_escalate_${Date.now()}`,
-    isSystem: true,
-    content: `⚡ CYCLE ${nextRound} ESCALATION! Timer: ${newTime}s. Min words: ${newMinWords}.`,
-    timestamp: new Date().toLocaleTimeString(),
-    tier: nextQ.tier
-  });
+  room.messages.push(
+    { id: `msg_escalate_${Date.now()}`, isSystem: true,
+      content: `⚡ CYCLE ${r} ESCALATION! Timer: ${newTime}s. Min words: ${newMinWords}.`,
+      timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier },
+    { id: `msg_q_${Date.now()}`, isSystem: true, isQuestion: true,
+      content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
+      timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier }
+  );
 
-  room.messages.push({
-    id: `msg_q_${Date.now()}`,
-    isSystem: true,
-    isQuestion: true,
-    content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
-    timestamp: new Date().toLocaleTimeString(),
-    tier: nextQ.tier
-  });
+  // Prune message history to keep payload size manageable
+  pruneMessages(room);
 
   return sanitizeRoomState(room);
 };
 
-// 5. Post Message (used by REST controller only — Socket.IO bypasses this directly)
+// ── 6. Post Message ───────────────────────────────────────────────────────────
 export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
   const room = findActiveRoom(rawRoomId);
-  if (!room || room.status !== 'IN_PROGRESS') return null;
+  if (!room || room.status !== RoomStatus.IN_PROGRESS) return null;
 
-  const trimmedContent = (content || '').trim();
-  if (!trimmedContent) {
-    throw new Error('Statement cannot be empty.');
-  }
+  const trimmed = (content || '').trim();
+  if (!trimmed) throw new Error('Statement cannot be empty.');
 
-  const msgScore = pickScore !== undefined ? pickScore : Math.floor(Math.random() * 18) + 8;
+  const resolvedScore = pickScore !== undefined ? pickScore : 25;
 
   const msg = {
-    id: `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
-    senderId: senderId || 'player_user',
-    senderName: senderName || 'Julian Sterling',
-    avatarId: avatarId || 'avatar_noir_fedora',
-    isUser: !isBot,
+    id:          `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
+    senderId:    senderId  || 'player_user',
+    senderName:  senderName || 'Operative',
+    avatarId:    avatarId  || 'avatar_tactical_agent',
+    isUser:      !isBot,
     isBot,
     content,
-    timestamp: new Date().toLocaleTimeString(),
-    responseTimeSec: (Math.random() * 1.5 + 1.2).toFixed(1),
-    pickScore: msgScore,
-    broadcastTo: `${room.suspects.length} Operatives`
+    timestamp:   new Date().toLocaleTimeString(),
+    pickScore:   resolvedScore,
+    broadcastTo: `${room.suspects.length} Operatives`,
   };
 
   room.messages.push(msg);
 
-  // Only fire inline bot replies for REST path (not Socket.IO path which has scheduleBotReplies)
-  if (!_skipBotReply && !isBot) {
+  // Bot reply — only when game is still active and not suppressed
+  if (!_skipBotReply && !isBot && room.status === RoomStatus.IN_PROGRESS) {
     const activeBots = room.suspects.filter(s => s.isBot && !s.isCleared);
     if (activeBots.length > 0) {
-      const chosenBot1 = activeBots[Math.floor(Math.random() * activeBots.length)];
-      const botScore1 = chosenBot1.id === room.hiddenOneId
+      const chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
+      const botScore  = chosenBot.id === room.hiddenOneId
         ? Math.floor(Math.random() * 25) + 70
         : Math.floor(Math.random() * 20) + 25;
 
-      const personality1 = PERSONALITIES.find(p => p.id === chosenBot1.personalityId) || PERSONALITIES[0];
-      const speech1 = personality1.speechSamples[Math.floor(Math.random() * personality1.speechSamples.length)];
+      const personality = PERSONALITIES.find(p => p.id === chosenBot.personalityId) || PERSONALITIES[0];
+      const speech      = personality.speechSamples[Math.floor(Math.random() * personality.speechSamples.length)];
 
-      const botMsg1 = {
+      room.messages.push({
         id: `msg_bot_${Date.now()}_${uuidv4().slice(0, 6)}`,
-        senderId: chosenBot1.id, senderName: chosenBot1.name, avatarId: chosenBot1.avatarId,
-        personalityIcon: chosenBot1.personalityIcon || personality1.icon,
-        isUser: false, isBot: true, content: speech1,
+        senderId:        chosenBot.id, senderName: chosenBot.name, avatarId: chosenBot.avatarId,
+        personalityIcon: chosenBot.personalityIcon || personality.icon,
+        isUser: false, isBot: true, content: speech,
         timestamp: new Date().toLocaleTimeString(),
-        responseTimeSec: (Math.random() * 1.5 + 2.0).toFixed(1),
-        pickScore: botScore1, broadcastTo: `${room.suspects.length} Operatives`
-      };
-      chosenBot1.pickScore = botScore1;
-      room.messages.push(botMsg1);
+        pickScore: botScore,
+        broadcastTo: `${room.suspects.length} Operatives`,
+      });
+
+      chosenBot.pickScore = botScore;
     }
   }
 
-  // Update suspect pickScore for bot messages
+  // Sync pickScore to suspect record for bot messages
   if (isBot && senderId && pickScore !== undefined) {
     const s = room.suspects.find(s => s.id === senderId);
     if (s) s.pickScore = pickScore;
@@ -546,82 +426,70 @@ export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, con
   return sanitizeRoomState(room);
 };
 
-// 6. Execute Pick Accusation Warrant
+// ── 7. Execute Pick Accusation ────────────────────────────────────────────────
 export const executeRoomPick = (rawRoomId, { suspectId }) => {
   const room = findActiveRoom(rawRoomId);
-  if (!room || room.status !== 'IN_PROGRESS') return null;
+  if (!room || room.status !== RoomStatus.IN_PROGRESS) return null;
 
-  const targetSuspect = room.suspects.find(s => s.id === suspectId);
-  if (!targetSuspect || targetSuspect.isCleared) {
+  const target = room.suspects.find(s => s.id === suspectId);
+  if (!target || target.isCleared) {
     throw new Error('Target suspect cannot be accused (already cleared or invalid).');
   }
 
-  room.lastAccusedSuspect = targetSuspect;
+  room.lastAccusedSuspect = target;
   room.pickHistory = room.pickHistory || [];
-  const activeSuspectsBefore = room.suspects.filter(s => !s.isCleared && !s.isUser).length;
+  const activeBefore = room.suspects.filter(s => !s.isCleared && !s.isUser).length;
 
   if (suspectId === room.hiddenOneId) {
-    // VICTORY
-    const basePoints = room.difficulty === 'HARD' ? 5000 : room.difficulty === 'MEDIUM' ? 3500 : 2000;
-    const score = Math.max(0, basePoints - (room.messages.length * 15) + (room.strikesRemaining * 300));
-    
-    room.efficiencyScore = score;
-    room.status = 'VICTORY';
+    // ── VICTORY ──
+    room.efficiencyScore = calcEfficiencyScore(room);
+    room.status          = RoomStatus.VICTORY;
 
     room.pickHistory.push({
-      round: room.currentRound,
-      suspectId,
-      suspectName: targetSuspect.name,
-      avatarId: targetSuspect.avatarId,
-      isCorrect: true,
-      strikesRemaining: room.strikesRemaining,
+      round: room.currentRound, suspectId,
+      suspectName: target.name, avatarId: target.avatarId,
+      isCorrect: true, strikesRemaining: room.strikesRemaining,
       remainingSuspects: 0,
-      searchSpacePruned: `${activeSuspectsBefore} -> 1 (TARGET UNMASKED)`,
-      entropyReduction: '100%',
-      timestamp: new Date().toLocaleTimeString()
+      searchSpacePruned: `${activeBefore} → 1 (TARGET UNMASKED)`,
+      entropyReduction:  '100%',
+      timestamp: new Date().toLocaleTimeString(),
     });
 
     room.messages.push({
-      id: `msg_vic_${Date.now()}`,
-      isSystem: true,
-      content: `🎉 UNMASKED! ${targetSuspect.name} was successfully identified as THE HIDDEN ONE! Efficiency Score: ${score}`,
-      timestamp: new Date().toLocaleTimeString()
+      id: `msg_vic_${Date.now()}`, isSystem: true,
+      content: `🎉 UNMASKED! ${target.name} identified as THE HIDDEN ONE! Efficiency Score: ${room.efficiencyScore}`,
+      timestamp: new Date().toLocaleTimeString(),
     });
   } else {
-    // INCORRECT -> Prune Search Space
+    // ── INCORRECT PICK ──
     room.strikesRemaining -= 1;
-    targetSuspect.isCleared = true;
-    targetSuspect.status = 'CLEARED';
+    target.isCleared = true;
+    target.status    = 'CLEARED';
 
-    const remainingSuspects = Math.max(1, activeSuspectsBefore - 1);
+    const remaining = Math.max(1, activeBefore - 1);
     room.pickHistory.push({
-      round: room.currentRound,
-      suspectId,
-      suspectName: targetSuspect.name,
-      avatarId: targetSuspect.avatarId,
-      isCorrect: false,
-      strikesRemaining: room.strikesRemaining,
-      remainingSuspects,
-      searchSpacePruned: `${activeSuspectsBefore} -> ${remainingSuspects}`,
-      entropyReduction: `${Math.round((1 / activeSuspectsBefore) * 100)}%`,
-      timestamp: new Date().toLocaleTimeString()
+      round: room.currentRound, suspectId,
+      suspectName: target.name, avatarId: target.avatarId,
+      isCorrect: false, strikesRemaining: room.strikesRemaining,
+      remainingSuspects: remaining,
+      searchSpacePruned: `${activeBefore} → ${remaining}`,
+      entropyReduction:  `${Math.round((1 / activeBefore) * 100)}%`,
+      timestamp: new Date().toLocaleTimeString(),
     });
 
     if (room.strikesRemaining <= 0) {
-      room.status = 'DEFEAT';
-      const hiddenSuspect = room.suspects.find(s => s.id === room.hiddenOneId);
+      room.status = RoomStatus.DEFEAT;
+      const hidden = room.suspects.find(s => s.id === room.hiddenOneId);
       room.messages.push({
-        id: `msg_def_${Date.now()}`,
-        isSystem: true,
-        content: `💀 STRIKES EXHAUSTED! The Hidden One has escaped. True identity unmasked: ${hiddenSuspect?.name || 'Unknown'}.`,
-        timestamp: new Date().toLocaleTimeString()
+        id: `msg_def_${Date.now()}`, isSystem: true,
+        content: `💀 STRIKES EXHAUSTED! The Hidden One has escaped. Identity revealed: ${hidden?.name || 'Unknown'}.`,
+        timestamp: new Date().toLocaleTimeString(),
       });
     } else {
       room.messages.push({
-        id: `msg_err_${Date.now()}`,
-        isSystem: true,
-        content: `❌ INCORRECT ACCUSATION! ${targetSuspect.name} is INNOCENT and stamped CLEARED. [${room.strikesRemaining} Strikes Left]`,
-        timestamp: new Date().toLocaleTimeString()
+        id: `msg_err_${Date.now()}`, isSystem: true,
+        content: `❌ INCORRECT ACCUSATION! ${target.name} is INNOCENT — CLEARED. [${room.strikesRemaining} Strikes Left]`,
+        timestamp: new Date().toLocaleTimeString(),
       });
     }
   }

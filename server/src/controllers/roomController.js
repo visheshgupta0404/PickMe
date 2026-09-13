@@ -23,7 +23,12 @@ export const handleCreateRoom = (req, res) => {
 export const handleJoinRoom = (req, res) => {
   try {
     const { roomId, passcode, playerName, playerAvatarId } = req.body;
-    const roomState = GameEngine.joinRoom({ roomId, passcode, playerName, playerAvatarId });
+    // Use joinRoomSlot for consistent player registration
+    const { room: roomState } = GameEngine.joinRoomSlot(roomId, {
+      name: playerName,
+      avatarId: playerAvatarId,
+      passcode,
+    });
     return res.status(200).json({ success: true, room: roomState });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });

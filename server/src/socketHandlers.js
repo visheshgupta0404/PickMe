@@ -7,15 +7,16 @@
 import { v4 as uuidv4 } from 'uuid';
 import {
   createRoom,
-  joinRoom,
   joinRoomSlot,
   startGameSession,
   getRoom,
   postRoomMessage,
   executeRoomPick,
   advanceNextRound,
-  sanitizeRoomState
+  sanitizeRoomState,
+  RoomStatus,
 } from './services/gameEngine.js';
+
 import { PERSONALITIES } from './data/namesAndPersonas.js';
 import { generateBotResponse } from './services/botActorService.js';
 import { evaluateMessageSuspicion } from './services/mlClient.js';
