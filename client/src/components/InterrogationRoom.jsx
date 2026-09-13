@@ -10,6 +10,8 @@ import { PresenceTracker } from './PresenceTracker';
 import { PickModal } from './PickModal';
 import { EndGameModal } from './EndGameModal';
 import { DossierInspectorModal } from './DossierInspectorModal';
+import { PolygraphOscilloscope } from './PolygraphOscilloscope';
+import { DetectiveToolbelt } from './DetectiveToolbelt';
 import { Users, AlertOctagon } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
@@ -104,10 +106,14 @@ export const InterrogationRoom = () => {
           </div>
         </div>
 
-        {/* 4. Live Multi-Party Discussion Feed & Participant Presence Dashboard */}
+        {/* 4. Tactical Perks Ribbon */}
+        <DetectiveToolbelt />
+
+        {/* 5. Live Multi-Party Discussion Feed, Polygraph & Presence Dashboard */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Discussion Chat Feed (8 Cols) */}
-          <div className="lg:col-span-8">
+          {/* Discussion Chat Feed & Live Polygraph (8 Cols) */}
+          <div className="lg:col-span-8 space-y-4">
+            <PolygraphOscilloscope />
             <InterrogationChat />
           </div>
 

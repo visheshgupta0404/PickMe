@@ -153,9 +153,16 @@ export const GameProvider = ({ children }) => {
   const [lastCompletedCase, setLastCompletedCase] = useState(null);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [isBotTyping, setIsBotTyping] = useState(false);
-  const [typingBotName, setTypingBotName] = useState('');
   const [activeAccuseModal, setActiveAccuseModal] = useState(null);
   const [inspectingDossierSuspect, setInspectingDossierSuspect] = useState(null);
+
+  // Tactical Investigation Perks & Evidence Pinboard
+  const [perksUsed, setPerksUsed] = useState({
+    timeDilation: false,
+    deepScan: false,
+    crossExamine: false
+  });
+  const [pinnedEvidenceIds, setPinnedEvidenceIds] = useState([]);
 
   // Unique per-tab Player Identity for Multiplayer
   const [myPlayerId] = useState(() => {
@@ -774,7 +781,79 @@ export const GameProvider = ({ children }) => {
     setTypingBotName('');
     setCurrentRound(1);
     setMessages([]);
+    setPerksUsed({ timeDilation: false, deepScan: false, crossExamine: false });
+    setPinnedEvidenceIds([]);
   }, []);
+
+  // ── Tactical Investigation Perks ───────────────────────────────────────────
+  const togglePinEvidence = useCallback((messageId) => {
+    setPinnedEvidenceIds(prev =>
+      prev.includes(messageId) ? prev.filter(id => id !== messageId) : [...prev, messageId]
+    );
+  }, []);
+
+  const usePerk = useCallback((perkName) => {
+    if (perksUsed[perkName]) return false;
+
+    sounds.playPerkActivated();
+    setPerksUsed(prev => ({ ...prev, [perkName]: true }));
+
+    if (perkName === 'timeDilation') {
+      setTimeLeft(prev => prev + 20);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `msg_perk_${Date.now()}`,
+          isSystem: true,
+          content: '⏳ INVESTIGATOR PERK TRIGGERED: Time Dilation granted +20s interrogation window extension!',
+          timestamp: new Date().toLocaleTimeString()
+        }
+      ]);
+      return true;
+    }
+
+    if (perkName === 'deepScan') {
+      const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
+      const target = activeBots.reduce((max, b) => ((b.pickScore || 0) > (max.pickScore || 0) ? b : max), activeBots[0]);
+      if (target) {
+        const isHidden = target.id === hiddenOneId;
+        const reasons = isHidden
+          ? ['High evasion word density (>28%)', 'Response latency jitter anomaly', 'Defensive phrasing cluster']
+          : ['Grounded cadence rhythm', 'Low syntactic deflection', 'Consistent response latency'];
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `msg_scan_${Date.now()}`,
+            isSystem: true,
+            content: `🔬 FORENSIC DEEP SCAN on [${target.name}]: Suspicion Level: ${target.pickScore || 45}% | Diagnostics: ${reasons.join(' • ')}`,
+            timestamp: new Date().toLocaleTimeString()
+          }
+        ]);
+      }
+      return true;
+    }
+
+    if (perkName === 'crossExamine') {
+      const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
+      if (activeBots.length >= 2) {
+        const botA = activeBots[0];
+        const botB = activeBots[1];
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `msg_cross_${Date.now()}`,
+            isSystem: true,
+            content: `⚔️ CROSS-EXAMINATION COMPELLED: [${botA.name}] vs [${botB.name}] timeline confrontation!`,
+            timestamp: new Date().toLocaleTimeString()
+          }
+        ]);
+        sendMessage(`@${botA.name} and @${botB.name}, your alibis conflict! Explain your whereabouts during the security breach.`);
+      }
+      return true;
+    }
+
+    return false;
+  }, [perksUsed, suspects, hiddenOneId, sendMessage]);
 
   const activeQuestion = TIER_QUESTIONS[currentQuestionIndex] || TIER_QUESTIONS[0];
 
@@ -799,6 +878,8 @@ export const GameProvider = ({ children }) => {
       lastAccusedSuspect, efficiencyScore, activeAccuseModal, setActiveAccuseModal,
       inspectingDossierSuspect, setInspectingDossierSuspect,
       pickHistory, lastCompletedCase, setLastCompletedCase,
+      // Tactical Perks & Evidence Pinboard
+      perksUsed, usePerk, pinnedEvidenceIds, togglePinEvidence,
       // Chat
       messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
       // Presence

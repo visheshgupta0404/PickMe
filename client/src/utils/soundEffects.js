@@ -343,6 +343,37 @@ class SoundManager {
       // Ignore
     }
   }
+
+  /**
+   * Sound: Detective Perk Activation (cyber power-up arpeggio)
+   */
+  playPerkActivated() {
+    if (this.isMuted) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const freqs = [350, 523.25, 698.46, 880, 1046.5];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+
+        gain.gain.setValueAtTime(0.12, now + idx * 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.25);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + idx * 0.05);
+        osc.stop(now + idx * 0.05 + 0.25);
+      });
+    } catch (e) {
+      // Ignore
+    }
+  }
 }
 
 export const sounds = new SoundManager();

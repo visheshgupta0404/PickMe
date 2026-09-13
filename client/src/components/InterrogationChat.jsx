@@ -2,17 +2,35 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
-import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign } from 'lucide-react';
+import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star } from 'lucide-react';
 
 export const InterrogationChat = () => {
-  const { messages, sendMessage, minWords, roomType, isBotTyping, typingBotName, suspects, chatWordCountError, myPlayerId } = useGame();
+  const {
+    messages,
+    sendMessage,
+    minWords,
+    roomType,
+    isBotTyping,
+    typingBotName,
+    suspects,
+    chatWordCountError,
+    myPlayerId,
+    pinnedEvidenceIds,
+    togglePinEvidence
+  } = useGame();
   const [inputText, setInputText] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
+  const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
   const messagesEndRef = useRef(null);
 
   const wordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0;
   const isWordCountValid = wordCount >= minWords;
   const showClassifier = roomType !== 'ALL_HUMAN';
+
+  // Filter messages if "Pinned Evidence Only" is active
+  const displayedMessages = filterPinnedOnly
+    ? messages.filter(m => m.isSystem || pinnedEvidenceIds?.includes(m.id))
+    : messages;
 
   // Autoscroll on new messages
   useEffect(() => {
@@ -49,7 +67,22 @@ export const InterrogationChat = () => {
           <span className="uppercase tracking-widest font-black">ROOM INTERROGATION CHAT</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {pinnedEvidenceIds?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilterPinnedOnly(prev => !prev)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                filterPinnedOnly
+                  ? 'bg-amber-500 text-slate-950 shadow-tactical-gold'
+                  : 'dark:bg-amber-500/15 bg-amber-100 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+              }`}
+            >
+              <Star size={11} className={filterPinnedOnly ? 'fill-current' : ''} />
+              <span>{pinnedEvidenceIds.length} PINNED {filterPinnedOnly ? '(FILTER ON)' : ''}</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-300 text-[10px] font-mono dark:text-slate-200 text-slate-700 font-bold">
             <Radio size={12} className="text-emerald-500 animate-pulse" />
             <span>LIVE WITH {suspects.length} SUSPECTS</span>
@@ -63,7 +96,7 @@ export const InterrogationChat = () => {
 
       {/* Messages Stream */}
       <div className="flex-1 p-4 overflow-y-auto space-y-4">
-        {messages.map((msg) => {
+        {displayedMessages.map((msg) => {
           if (msg.isSystem) {
             return (
               <motion.div
@@ -152,12 +185,28 @@ export const InterrogationChat = () => {
 
                 <div className="font-sans text-sm sm:text-base font-medium leading-relaxed">{msg.content}</div>
 
-                {/* Score & Broadcast Info */}
-                <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[10px] font-mono">
-                  <span className="dark:text-slate-400 text-slate-500 flex items-center gap-1">
-                    <Radio size={10} className="text-emerald-500" />
-                    <span>Sent to: {msg.broadcastTo || 'Everyone'}</span>
-                  </span>
+                {/* Score & Broadcast Info + Evidence Pin Action */}
+                <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[10px] font-mono flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => togglePinEvidence(msg.id)}
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1 transition-all cursor-pointer ${
+                        pinnedEvidenceIds?.includes(msg.id)
+                          ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                          : 'dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:text-slate-300 text-slate-700 border dark:border-slate-700 border-slate-300'
+                      }`}
+                      title="Pin statement to Evidence Tray"
+                    >
+                      <Star size={10} className={pinnedEvidenceIds?.includes(msg.id) ? 'fill-current' : ''} />
+                      <span>{pinnedEvidenceIds?.includes(msg.id) ? 'PINNED' : 'PIN EVIDENCE'}</span>
+                    </button>
+
+                    <span className="dark:text-slate-400 text-slate-500 hidden sm:flex items-center gap-1">
+                      <Radio size={10} className="text-emerald-500" />
+                      <span>{msg.broadcastTo || 'Everyone'}</span>
+                    </span>
+                  </div>
 
                   {showClassifier && msg.pickScore !== undefined && (
                     <span
