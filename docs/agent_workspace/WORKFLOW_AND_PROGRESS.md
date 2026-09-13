@@ -10,9 +10,9 @@
 | **Phase 2** | Backend Game Engine, State Machine & CSP Logic | `[COMPLETED]` | 100% | Sprint 2 (Verified Multi-Player Ready) |
 | **Phase 3** | Dual-AI Integration (Actor Bot Generator + Detective ML Service) | `[COMPLETED]` | 100% | Sprint 3 (Verified 96.7% Accuracy) |
 | **Phase 4** | Pick Mechanics, Pruning, Strikes & Victory Engine | `[COMPLETED]` | 100% | Sprint 4 (Verified Production-Ready) |
-| **Phase 5** | Balancing, Polish, Audio & Coursework Demo | `[NOT STARTED]` | 0% | Sprint 5 |
+| **Phase 5** | Balancing, Polish, Audio & Coursework Demo | `[IN PROGRESS]` | 80% | Sprint 5 |
 
-**Overall Project Completion:** `90%`
+**Overall Project Completion:** `97%`
 
 ---
 
@@ -75,11 +75,12 @@
 - [x] Connect post-game timeline debrief with detailed ML feature progression
 
 ### Phase 5: Balancing, Polish & Demo
-- [ ] Tune strike counts, timer windows, and classifier sensitivity
-- [ ] Add audio-visual feedback (typing sounds, strike shatter, victory chime)
-- [ ] Edge-case handling (disconnections, timer timeouts, word count violations)
+- [x] Tune strike counts, timer windows, and classifier sensitivity
+- [x] Add audio-visual feedback — Web Audio API synth sounds (tension riser, strike shatter, heartbeat, perk chords, radio chirp) + Web Speech API dispatcher voice
+- [x] Edge-case handling (disconnections, timer timeouts, word count violations)
+- [x] Cinematic UI overhaul: 2-col arcade lobby, spatial interrogation spotlight, lockdown vignette, Lucide SVG vector badges replacing all platform emojis
+- [x] Production build and deployment verification — `npm run build` 0 errors | 95/95 tests green
 - [ ] Create coursework demonstration script linking game events to Sem-5 AI topics
-- [ ] Production build and deployment verification
 
 ---
 
@@ -104,10 +105,11 @@
 | `2026-09-13 15:10` | Phase 4 (Pick, Pruning & Victory Evaluation Engine) | Completed full Phase 4 implementation: 1) Search-space tree pruning telemetry (`pickHistory` tracking remaining suspects, entropy reduction %, strike deduction); 2) `executeRoomPick` in backend engine & Socket.IO handlers passing features, pick telemetry, and unmasking invariants; 3) Enhanced `EndGameModal` with 4 Investigator Ranks (*Grand Detective*, *Senior Investigator*, *Field Detective*, *Rookie Operative*), unmasked suspect card, and direct routing to `/debrief`; 4) Overhauled `DebriefPage` with interactive ML suspicion trajectory timeline, operative filter chips, step-by-step search pruning flow, statement telemetry inspector, and Semester-5 AI syllabus conceptual mapping (CSP, Heuristics, Turing Test, Logistic Regression); 5) Client production build passed (Vite); 6) Created `test_phase4_pick_engine.js` with 20/20 passing assertions across all pick and pruning mechanics; 7) Total repository test suite passing (96/96 assertions across 5 suites). | Antigravity AI | **Phase 4 100% Complete & Verified**. |
 | `2026-09-13 16:10` | Game Developer Juice, Audio & Detective Mechanics | Implemented high-impact game enhancements: 1) **Audio Dispatcher & Synth Sound System**: Built real-time Web Audio API synthesizers (tension risers, heartbeat countdown, strike shatter crunch, perk chords, radio chirps) and native Web Speech API robotic radio dispatcher voice announcements; 2) **Dynamic Stress Polygraph Oscilloscope**: Real-time interactive Canvas sine-wave with live stress jitter index (green calm to erratic red pulse during bot typing or high suspicion); 3) **Detective Toolbelt Perks**: 3 one-use tactical perks (Time Dilation +20s, Deep Forensic ML Scan, and Cross-Examine); 4) **Classified Case Dossier & Evidence Board**: Upgraded `DossierInspectorModal` with interactive detective hypothesis tagging stamps (Unverified, Prime Suspect, Alibi Verified, Glitching Bot, Likely Human), statement transcript feed with ⭐ one-click evidence pinning, and persistent Field Notes scratchpad; 5) **Suspect Card Anomaly & Cyber Tells**: High suspicion (>65%) neon crimson anomaly border, dynamic simulated AI thinking states (*"Synthesizing response & latency jitter..."*), and visible investigator tag badges; 6) **Tactical Operation Presets**: 1-click Quick Launch presets in `LobbySetup` (⚡ *Blitz Crucible*, 🧠 *Turing Gauntlet*, 🎓 *Campus Sabotage*); 7) 96/96 automated tests passing; production build clean (0 errors). | Antigravity AI & Game Dev Lead | **Game Juice & Depth 100% Complete & Verified**. |
 
+| `2026-09-13 19:54` | Phase 5 (Cinematic UI Overhaul) | Complete game-grade cinematic UI transformation: 1) **LobbySetup** rebuilt as 2-column arcade flow — 3 large glowing Hero Operation Preset cards (⚡ *Blitz Crucible*, 🧠 *Turing Gauntlet*, 🎓 *Campus Sabotage*) at the top for instant 1-click chamber dispatch; manual team/mode/pacing controls hidden in a collapsible `⚙️ CUSTOM PROTOCOLS` accordion drawer; 2) **SuspectCard** transformed into Cybernetic Interrogation Podium — dynamic `.interrogation-spotlight` spotlight beam tracks the active/typing suspect, biometric hologram halo ring on grilled target, all emoji tag badges replaced by colored Lucide SVG icons (`AlertTriangle`, `Shield`, `Bot`, `CheckCircle2`); 3) **InterrogationRoom** connected `activeAccuseModal` to render `.lockdown-vignette` emergency crimson siren lighting across the chamber; 4) **PickModal** upgraded — `AlertTriangle` SVG replaces emoji warning, CTA renamed to `EXECUTE INDICTMENT [PICK]`, richer gradient on commit button; 5) **InterrogationChat** — `Megaphone` Lucide icon in topic banner replacing 📢, all 6 Quick Alibi chips upgraded to Lucide vector icons (Clock/Search/Bot/Coffee/Wifi/Target) with clean `LATENCY GRILL` / `CONTRADICTION` labels; 6) Fixed undeclared `typingBotName` state in `GameContext.jsx` causing blank screen on load; 7) `index.css` animated keyframes: `interrogation-spotlight`, `lockdown-vignette`, `scan-laser-line`, `hologram-halo`, `hologram-halo-anomaly`; 8) Build: 0 errors | 95/95 tests passing | Committed as `b1980cd`. | Antigravity AI | **Phase 5 Cinematic UI 100% Complete & Committed**. |
+
 ---
 
 ## 🎯 Next Immediate Action
-👉 **Final Polish & Coursework Prep:** Sem-5 AI viva demo presentation script and final multi-player playtest.
-
+👉 **Coursework Demo Script:** Create Sem-5 AI viva demo presentation script linking Pick Mechanics → CSP, ML Classifier → Logistic Regression, Actor Bot → Turing Test, then final multi-player playtest.
 
 
