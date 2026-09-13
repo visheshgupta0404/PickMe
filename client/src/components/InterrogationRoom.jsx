@@ -6,17 +6,14 @@ import { TimerConstraintBar } from './TimerConstraintBar';
 import { StrikeTracker } from './StrikeTracker';
 import { SuspectCard } from './SuspectCard';
 import { InterrogationChat } from './InterrogationChat';
-import { PresenceTracker } from './PresenceTracker';
 import { PickModal } from './PickModal';
 import { EndGameModal } from './EndGameModal';
 import { DossierInspectorModal } from './DossierInspectorModal';
-import { PolygraphOscilloscope } from './PolygraphOscilloscope';
-import { DetectiveToolbelt } from './DetectiveToolbelt';
 import { Users, AlertOctagon } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export const InterrogationRoom = () => {
-  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, maxStrikes, gameStatus, activeAccuseModal } = useGame();
+  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, gameStatus, activeAccuseModal } = useGame();
 
   const [isShaking, setIsShaking] = useState(false);
   const [showRedFlash, setShowRedFlash] = useState(false);
@@ -73,7 +70,7 @@ export const InterrogationRoom = () => {
         )}
       </AnimatePresence>
 
-      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-6">
+      <div className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-6">
         {/* 1. Header Tactical Bar */}
         <RoomHeader />
 
@@ -92,11 +89,11 @@ export const InterrogationRoom = () => {
           <div className="flex items-center justify-between mb-3 px-1">
             <div className="flex items-center gap-2 text-xs font-mono text-amber-500 uppercase tracking-widest font-bold">
               <Users size={15} />
-              <span>Chamber Suspect Roster ({activeSuspectsCount} of {teamSize} Targets Active)</span>
+              <span>Suspect Roster ({activeSuspectsCount} of {teamSize} Targets Active)</span>
             </div>
             <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-2 font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Click '🎙️ Grill' to question or 'Accuse' to issue warrant</span>
+              <span>Click 'GRILL' to question or 'ACCUSE' to eliminate</span>
             </div>
           </div>
 
@@ -111,21 +108,9 @@ export const InterrogationRoom = () => {
           </div>
         </div>
 
-        {/* 4. Tactical Perks Ribbon */}
-        <DetectiveToolbelt />
-
-        {/* 5. Live Multi-Party Discussion Feed, Polygraph & Presence Dashboard */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Discussion Chat Feed & Live Polygraph (8 Cols) */}
-          <div className="lg:col-span-8 space-y-4">
-            <PolygraphOscilloscope />
-            <InterrogationChat />
-          </div>
-
-          {/* Live Participant Presence & Readiness Status (4 Cols) */}
-          <div className="lg:col-span-4 space-y-4">
-            <PresenceTracker />
-          </div>
+        {/* 4. Practical Full-Width Interrogation Chat */}
+        <div className="w-full">
+          <InterrogationChat />
         </div>
 
         {/* 5. Modals */}

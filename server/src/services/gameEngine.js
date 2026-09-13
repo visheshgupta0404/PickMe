@@ -488,9 +488,9 @@ export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, con
   const room = findActiveRoom(rawRoomId);
   if (!room || room.status !== 'IN_PROGRESS') return null;
 
-  const wordCount = (content || '').trim().split(/\s+/).filter(Boolean).length;
-  if (!_skipBotReply && wordCount < room.minWords) {
-    throw new Error(`Statement too short. Requires at least ${room.minWords} words under current cycle constraints.`);
+  const trimmedContent = (content || '').trim();
+  if (!trimmedContent) {
+    throw new Error('Statement cannot be empty.');
   }
 
   const msgScore = pickScore !== undefined ? pickScore : Math.floor(Math.random() * 18) + 8;

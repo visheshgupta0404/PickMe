@@ -23,8 +23,7 @@ export const InterrogationChat = () => {
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const wordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0;
-  const isWordCountValid = wordCount >= minWords;
+  const hasText = inputText.trim().length > 0;
   const showClassifier = roomType !== 'ALL_HUMAN';
 
   // Filter messages if "Pinned Evidence Only" is active
@@ -39,8 +38,8 @@ export const InterrogationChat = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!isWordCountValid) return;
-    sendMessage(inputText);
+    if (!hasText) return;
+    sendMessage(inputText.trim());
     setInputText('');
     setSelectedTag('');
   };
@@ -269,45 +268,25 @@ export const InterrogationChat = () => {
         })}
       </div>
 
-      {/* Word Count Error Banner (server-side rejection) */}
-      {chatWordCountError && (
-        <div className="px-3.5 py-2.5 border-t dark:border-rose-900/50 border-rose-200 dark:bg-rose-950/60 bg-rose-50 flex items-center gap-2 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold">
-          <AlertCircle size={13} className="flex-shrink-0" />
-          <span>{chatWordCountError}</span>
-        </div>
-      )}
-
-      {/* Input Box with Practical Word Constraint Validation */}
-      <form onSubmit={handleSubmit} className="p-3.5 border-t dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 space-y-2">
-        <div className="flex items-center justify-between text-xs font-mono">
-          <span className="dark:text-slate-300 text-slate-700 font-semibold">
-            Statement Length: <span className={isWordCountValid ? 'text-emerald-500 dark:text-emerald-400 font-black' : 'text-amber-500 font-black'}>{wordCount}</span> / {minWords} words required
-          </span>
-          {!isWordCountValid && (
-            <span className="text-amber-500 dark:text-amber-400 flex items-center gap-1 text-[11px] font-bold">
-              <AlertCircle size={13} />
-              Need {minWords - wordCount} more word{minWords - wordCount === 1 ? '' : 's'}
-            </span>
-          )}
-        </div>
-
+      {/* Input Box */}
+      <form onSubmit={handleSubmit} className="p-3.5 border-t dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50">
         <div className="flex items-center gap-2.5">
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder={`Type your answer to the room (Min ${minWords} words to send)...`}
+            placeholder="Type your statement or question to the room (Press Enter to send)..."
             className="flex-1 px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm font-sans font-medium transition-all"
           />
           <motion.button
             type="submit"
-            whileHover={{ scale: isWordCountValid ? 1.04 : 1 }}
-            whileTap={{ scale: isWordCountValid ? 0.96 : 1 }}
-            disabled={!isWordCountValid}
+            whileHover={{ scale: hasText ? 1.04 : 1 }}
+            whileTap={{ scale: hasText ? 0.96 : 1 }}
+            disabled={!hasText}
             className={`px-6 py-3 rounded-xl font-mono text-sm font-black flex items-center gap-2 transition-all ${
-              isWordCountValid
+              hasText
                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-tactical-gold cursor-pointer'
-                : 'dark:bg-slate-800 bg-slate-200 dark:text-slate-400 text-slate-400 cursor-not-allowed'
+                : 'dark:bg-slate-800 bg-slate-200 dark:text-slate-500 text-slate-400 cursor-not-allowed'
             }`}
           >
             <span>SEND</span>

@@ -5,7 +5,7 @@ import { Clock, AlignLeft, FastForward, AlertTriangle } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export const TimerConstraintBar = () => {
-  const { timeLeft, startingTimer, minWords, advanceToNextRound, gameStatus } = useGame();
+  const { currentRound, timeLeft, startingTimer, advanceToNextRound, gameStatus } = useGame();
 
   const progressPercent = Math.min(100, Math.max(0, (timeLeft / startingTimer) * 100));
   const isUrgent = timeLeft <= 15;
@@ -48,11 +48,10 @@ export const TimerConstraintBar = () => {
           </div>
         </div>
 
-        {/* Center: Dynamic CSP Practical Word Limit */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl dark:bg-slate-950 bg-slate-100 border dark:border-slate-800 border-slate-200 text-xs font-mono">
-          <AlignLeft size={14} className="text-amber-500" />
-          <span className="dark:text-slate-300 text-slate-700 font-semibold">Verbal Constraint:</span>
-          <span className="text-amber-500 dark:text-amber-400 font-black text-sm">{minWords} words min</span>
+        {/* Center: Current Cycle */}
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl dark:bg-slate-950 bg-slate-100 border dark:border-slate-800 border-slate-200 text-xs font-mono">
+          <span className="dark:text-slate-400 text-slate-600 font-semibold">CYCLE / ROUND:</span>
+          <span className="text-amber-500 dark:text-amber-400 font-black text-sm">{currentRound}</span>
         </div>
 
         {/* Right: Manual Round Escalation */}

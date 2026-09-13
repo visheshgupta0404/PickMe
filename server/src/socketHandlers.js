@@ -360,14 +360,9 @@ export const registerSocketHandlers = (io) => {
           return;
         }
 
-        // Word count validation
-        const wordCount = message.content?.trim().split(/\s+/).filter(Boolean).length || 0;
-        if (wordCount < room.minWords) {
-          socket.emit('chat:word_count_error', {
-            required: room.minWords,
-            actual: wordCount,
-            message: `Statement too short. Needs at least ${room.minWords} words under current cycle constraints.`
-          });
+        // Validate non-empty message
+        const trimmedContent = message.content?.trim() || '';
+        if (!trimmedContent) {
           return;
         }
 
