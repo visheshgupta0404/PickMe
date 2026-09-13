@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { NameGenerator } from '../components/NameGenerator';
-import { KeyRound, ArrowLeft, Play, AlertTriangle, Shield, Users, Radio } from 'lucide-react';
+import { ArrowLeft, Play, AlertTriangle } from 'lucide-react';
 
 export const JoinRoomPage = () => {
   const navigate = useNavigate();
@@ -69,7 +69,7 @@ export const JoinRoomPage = () => {
   };
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-[680px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Top Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -85,10 +85,10 @@ export const JoinRoomPage = () => {
             <ArrowLeft size={14} />
             <span>Back to Home</span>
           </button>
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight dark:text-white text-slate-900 font-display">
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight dark:text-white text-slate-900 font-display">
             Join Friend's Room
           </h1>
-          <p className="text-xs sm:text-sm font-mono dark:text-slate-400 text-slate-600 mt-0.5">
+          <p className="text-xs font-mono dark:text-slate-400 text-slate-600 mt-0.5">
             Enter the room code shared by your host to jump straight into the lobby.
           </p>
         </div>
@@ -96,53 +96,52 @@ export const JoinRoomPage = () => {
         <button
           type="button"
           onClick={() => navigate('/create')}
-          className="px-4 py-2.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all"
+          className="px-4 py-2.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm transition-all flex-shrink-0"
         >
           Want to host instead? Create Room →
         </button>
       </motion.div>
 
-      {/* Main Grid: Left Identity / Right Room Input */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Player Identity (6 cols) */}
-        <motion.div
-          initial={{ opacity: 0, x: -15 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="lg:col-span-6 space-y-6 tactical-panel rounded-2xl p-6"
-        >
-          <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200">
-            <div>
-              <h2 className="font-display font-black text-lg dark:text-white text-slate-900">
-                1. Your Player Profile
-              </h2>
-              <p className="text-xs dark:text-slate-400 text-slate-600">
-                Set your detective alias for this match.
-              </p>
+      {/* Single Centered Panel */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6"
+      >
+        <form onSubmit={handleJoinChamber} className="space-y-6">
+          {/* Section 1: Player Profile */}
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200 mb-4">
+              <div>
+                <h2 className="font-display font-black text-base dark:text-white text-slate-900">
+                  Your Player Profile
+                </h2>
+                <p className="text-xs dark:text-slate-400 text-slate-600">
+                  Set your detective alias for this match.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold">
+                PLAYER DOSSIER
+              </span>
             </div>
-            <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold">
-              PLAYER DOSSIER
-            </span>
+
+            <NameGenerator
+              name={userName}
+              title={userTitle}
+              onNameChange={setUserName}
+              onTitleChange={setUserTitle}
+              onRandomize={randomizeIdentity}
+            />
           </div>
 
-          <NameGenerator
-            name={userName}
-            title={userTitle}
-            onNameChange={setUserName}
-            onTitleChange={setUserTitle}
-            onRandomize={randomizeIdentity}
-          />
-        </motion.div>
+          <div className="h-px dark:bg-slate-800 bg-slate-200" />
 
-        {/* Right Column: Room Code Input (6 cols) */}
-        <motion.div
-          initial={{ opacity: 0, x: 15 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="lg:col-span-6 space-y-6"
-        >
-          <form onSubmit={handleJoinChamber} className="tactical-panel rounded-2xl p-6 sm:p-8 space-y-6">
+          {/* Section 2: Room Code & Passcode */}
+          <div className="space-y-4">
             <div className="space-y-1 pb-3 border-b dark:border-slate-800 border-slate-200">
-              <h3 className="font-display font-black text-lg dark:text-white text-slate-900">
-                2. Enter Room Code
+              <h3 className="font-display font-black text-base dark:text-white text-slate-900">
+                Enter Room Code
               </h3>
               <p className="text-xs dark:text-slate-400 text-slate-600">
                 Ask the room host for the Room Code and optional Passcode.
@@ -180,37 +179,38 @@ export const JoinRoomPage = () => {
                 />
               </div>
             </div>
+          </div>
 
-            {/* Error Banner */}
-            {joinError && (
-              <div className="p-3.5 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
-                <AlertTriangle size={15} className="flex-shrink-0" />
-                <span>{joinError}</span>
-              </div>
+          {/* Error Banner */}
+          {joinError && (
+            <div className="p-3.5 rounded-xl dark:bg-rose-950/60 bg-rose-50 border dark:border-rose-900/60 border-rose-200 text-xs font-mono dark:text-rose-300 text-rose-700 font-bold flex items-center gap-2">
+              <AlertTriangle size={15} className="flex-shrink-0" />
+              <span>{joinError}</span>
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <motion.button
+            type="submit"
+            whileHover={{ scale: isJoining ? 1 : 1.02 }}
+            whileTap={{ scale: isJoining ? 1 : 0.98 }}
+            disabled={isJoining}
+            className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white disabled:opacity-70 disabled:cursor-not-allowed"
+          >
+            {isJoining ? (
+              <>
+                <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                <span>CONNECTING TO LOBBY...</span>
+              </>
+            ) : (
+              <>
+                <Play size={18} className="fill-current" />
+                <span>ENTER MULTIPLAYER LOBBY →</span>
+              </>
             )}
-
-            <motion.button
-              type="submit"
-              whileHover={{ scale: isJoining ? 1 : 1.02 }}
-              whileTap={{ scale: isJoining ? 1 : 0.98 }}
-              disabled={isJoining}
-              className="w-full py-4 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {isJoining ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                  <span>CONNECTING TO LOBBY...</span>
-                </>
-              ) : (
-                <>
-                  <Play size={18} className="fill-current" />
-                  <span>ENTER MULTIPLAYER LOBBY →</span>
-                </>
-              )}
-            </motion.button>
-          </form>
-        </motion.div>
-      </div>
+          </motion.button>
+        </form>
+      </motion.div>
     </div>
   );
 };
