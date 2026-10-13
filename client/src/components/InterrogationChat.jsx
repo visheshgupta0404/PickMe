@@ -181,7 +181,7 @@ export const InterrogationChat = () => {
                   <span className="text-[10px] font-semibold flex-shrink-0">{msg.timestamp}</span>
                 </div>
 
-                <div className="font-sans text-sm sm:text-base font-medium leading-relaxed">{msg.content}</div>
+                <div className="font-sans text-sm sm:text-base font-medium leading-relaxed [overflow-wrap:anywhere]">{msg.content}</div>
 
                 {/* Score & Broadcast Info + Evidence Pin Action */}
                 <div className="mt-3 pt-2 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between text-[10px] font-mono flex-wrap gap-2">
@@ -282,14 +282,14 @@ export const InterrogationChat = () => {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Type your statement or question to the room (Press Enter to send)..."
-            className="flex-1 px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm font-sans font-medium transition-all"
+            className="min-w-0 w-0 flex-1 px-3 sm:px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm font-sans font-medium transition-all"
           />
           <motion.button
             type="submit"
             whileHover={{ scale: hasText ? 1.04 : 1 }}
             whileTap={{ scale: hasText ? 0.96 : 1 }}
             disabled={!hasText}
-            className={`px-6 py-3 rounded-xl font-mono text-sm font-black flex items-center gap-2 transition-all ${
+            className={`shrink-0 px-3 sm:px-6 py-3 rounded-xl font-mono text-sm font-black flex items-center gap-2 transition-all ${
               hasText
                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-tactical-gold cursor-pointer'
                 : 'dark:bg-slate-800 bg-slate-200 dark:text-slate-500 text-slate-400 cursor-not-allowed'

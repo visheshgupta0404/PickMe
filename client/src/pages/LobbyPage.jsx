@@ -405,10 +405,10 @@ export const LobbyPage = () => {
         </div>
 
         {/* Right: Pre-Game Lobby Comms (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="tactical-panel rounded-2xl p-6 space-y-4 flex flex-col justify-between h-[400px]">
-            <div>
-              <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200 mb-3">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
+          <div className="tactical-panel rounded-2xl p-4 sm:p-6 gap-3 flex flex-col h-[400px] min-w-0 overflow-hidden">
+            <div className="flex flex-col flex-1 min-h-0 min-w-0">
+              <div className="shrink-0 flex flex-wrap gap-2 items-center justify-between pb-3 border-b dark:border-slate-800 border-slate-200 mb-3">
                 <div className="flex items-center gap-2">
                   <MessageSquare size={16} className="text-amber-500" />
                   <h3 className="font-display font-bold text-sm dark:text-white text-slate-900">
@@ -419,13 +419,13 @@ export const LobbyPage = () => {
               </div>
 
               {/* Quick Reactions Bar */}
-              <div className="flex flex-wrap gap-1.5 mb-3">
+              <div className="shrink-0 flex gap-1.5 mb-3 overflow-x-auto pb-1">
                 {QUICK_CHAT_OPTIONS.map((quick, qIdx) => (
                   <button
                     key={qIdx}
                     type="button"
                     onClick={() => handleSendQuickReaction(quick)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-sans font-medium dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer transition-colors"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-sans font-medium dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 dark:text-slate-200 text-slate-700 hover:border-amber-400 cursor-pointer transition-colors"
                   >
                     {quick}
                   </button>
@@ -433,7 +433,7 @@ export const LobbyPage = () => {
               </div>
 
               {/* Messages feed */}
-              <ChatScrollArea className="h-[200px]" feedClassName="pr-1 font-mono text-xs [&>div]:space-y-2.5">
+              <ChatScrollArea className="flex-1" feedClassName="pr-1 font-mono text-xs [&>div]:space-y-2.5">
                 {messages && messages.length > 0 ? (
                   messages.map((msg, mIdx) => (
                     <div
@@ -452,7 +452,7 @@ export const LobbyPage = () => {
                           <span className="opacity-60">{msg.timestamp || 'Just now'}</span>
                         </div>
                       )}
-                      <div className="font-sans text-xs font-medium">{msg.content}</div>
+                      <div className="font-sans text-xs font-medium [overflow-wrap:anywhere]">{msg.content}</div>
                     </div>
                   ))
                 ) : (
@@ -464,18 +464,21 @@ export const LobbyPage = () => {
             </div>
 
             {/* Input Form */}
-            {chatStatusError && <p role="alert" className="text-rose-500 text-sm">{chatStatusError}</p>}
-            <form onSubmit={handleSendLobbyMessage} className="flex gap-2 pt-2 border-t dark:border-slate-800 border-slate-200">
+            {chatStatusError && <p role="alert" className="shrink-0 max-h-16 overflow-y-auto text-rose-500 text-sm [overflow-wrap:anywhere]">{chatStatusError}</p>}
+            <form onSubmit={handleSendLobbyMessage} className="shrink-0 flex min-w-0 gap-2 pt-2 border-t dark:border-slate-800 border-slate-200">
               <input
                 type="text"
                 value={lobbyChatText}
                 onChange={(e) => setLobbyChatText(e.target.value)}
+                aria-label="Lobby message"
+                maxLength={2000}
                 placeholder="Type a message to squad..."
-                className="flex-1 px-3.5 py-2 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-sans text-xs focus:outline-none focus:border-amber-500 dark:text-white text-slate-900"
+                className="min-w-0 w-0 flex-1 px-3.5 py-2 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-sans text-xs focus:outline-none focus:border-amber-500 dark:text-white text-slate-900"
               />
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition-colors cursor-pointer flex items-center justify-center shadow-sm"
+                aria-label="Send lobby message"
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition-colors cursor-pointer flex items-center justify-center shadow-sm"
               >
                 <Send size={14} />
               </button>
