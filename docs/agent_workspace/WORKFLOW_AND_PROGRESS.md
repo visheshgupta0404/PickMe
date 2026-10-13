@@ -152,3 +152,12 @@ Work log: Replaced divergent client simulation with an acknowledged shared-state
 - [x] Verify WAV metadata, identical source/bundle hashes, mocked playback/mute behavior, lint and production asset generation.
 
 Work log: Added the 1.10-second button-hover and 0.83-second match-start sounds from `Sounds/`. All enabled buttons/links receive hover or keyboard-focus feedback after user activation. Confirmed `game:started` events trigger the start cue once per room on participating clients. Other game sounds remain synthesized. Source mapping is documented in `Sounds/README.md`; actual audible output depends on browser permission and device volume.
+
+## Expanded audio and global mute — 14 October 2026
+
+- [x] Add eight CC0 Kenney cues for clicks, messages, countdown, questioning, strikes, victory and defeat; retain source and license notices.
+- [x] Make the navbar switch explicitly control all audio, including active files, scheduled synthesis and dispatcher speech.
+- [x] Prevent canceled synthesized notes from returning after unmute; suppress duplicate strike cues.
+- [x] Add four audio regression scenarios to frontend CI; verify lint and bundled production assets.
+
+Work log: Downloaded official Interface Sounds and Digital Audio packs, selected eight small OGG assets (about 58 KB total), and connected them to existing game events. Enabled click feedback through the shared interaction handler. Replaced AudioContext suspension with a shared master gain and immediate cancellation of active/scheduled oscillators. All sound entry points remain guarded by master mute; navbar and room-header controls share the same state. Audio regression checks use mocked browser media APIs and do not certify speaker output.

@@ -117,7 +117,9 @@ export const Navbar = () => {
             whileTap={{ scale: 0.95 }}
             onClick={handleToggleSound}
             className="p-2 rounded-xl border transition-all flex items-center gap-1 text-xs font-mono dark:bg-game-panel dark:border-slate-700 dark:text-slate-300 bg-slate-100 border-slate-300 text-slate-700 hover:border-amber-400 cursor-pointer shadow-sm"
-            title={isMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+            title={isMuted ? 'Unmute all audio' : 'Mute all audio'}
+            aria-label={isMuted ? 'Unmute all audio' : 'Mute all audio'}
+            aria-pressed={isMuted}
           >
             {isMuted ? <VolumeX size={16} className="text-rose-500" /> : <Volume2 size={16} className="text-amber-500" />}
           </motion.button>

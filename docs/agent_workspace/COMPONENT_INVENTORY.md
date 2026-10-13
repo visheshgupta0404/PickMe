@@ -85,3 +85,7 @@ PickMe/
 - `client/src/assets/audio/button-hover.wav`: hover/keyboard-focus feedback.
 - `client/src/assets/audio/match-start.wav`: confirmed match launch cue.
 - `client/src/utils/soundEffects.js`: cached file playback, activation, throttling and shared mute subscriptions alongside synthesized effects.
+
+- `client/src/assets/audio/*.ogg`: eight selected CC0 game-event cues, mapped in `Sounds/README.md`.
+- `Sounds/licenses/`: original Kenney license notices.
+- `client/tests/audio.test.js`: activation, master mute, synthesis cancellation, voice, duplicate-cue and autoplay-rejection regressions.

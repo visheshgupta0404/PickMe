@@ -129,7 +129,9 @@ export const RoomHeader = () => {
               ? 'dark:bg-slate-900 bg-slate-100 text-slate-500 border-slate-300 dark:border-slate-800'
               : 'dark:bg-emerald-500/15 bg-emerald-50 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/40'
           }`}
-          title={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+          title={isAudioMuted ? 'Unmute all audio' : 'Mute all audio'}
+          aria-label={isAudioMuted ? 'Unmute all audio' : 'Mute all audio'}
+          aria-pressed={isAudioMuted}
         >
           {isAudioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
         </button>

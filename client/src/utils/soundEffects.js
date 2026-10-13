@@ -7,6 +7,14 @@
 const AUDIO_FILES = {
   hover: new URL('../assets/audio/button-hover.wav', import.meta.url).href,
   matchStart: new URL('../assets/audio/match-start.wav', import.meta.url).href,
+  click: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
+  messageSent: new URL('../assets/audio/message-sent.ogg', import.meta.url).href,
+  messageReceived: new URL('../assets/audio/message-received.ogg', import.meta.url).href,
+  strike: new URL('../assets/audio/strike-lost.ogg', import.meta.url).href,
+  countdown: new URL('../assets/audio/countdown.ogg', import.meta.url).href,
+  question: new URL('../assets/audio/question.ogg', import.meta.url).href,
+  victory: new URL('../assets/audio/victory.ogg', import.meta.url).href,
+  defeat: new URL('../assets/audio/defeat.ogg', import.meta.url).href,
 };
 const readPreference = key => {
   try { return localStorage.getItem(key) === 'true'; } catch { return false; }
@@ -24,6 +32,9 @@ export class SoundManager {
     this.lastHoverAt = -Infinity;
     this.isUnlocked = false;
     this.listeners = new Set();
+    this.masterGain = null;
+    this.activeSources = new Set();
+    this.lastClipAt = new Map();
   }
 
   subscribe(listener) {
@@ -37,6 +48,10 @@ export class SoundManager {
 
   playFile(key, volume) {
     if (this.isMuted || !this.isUnlocked || typeof Audio === 'undefined') return;
+    const now = performance.now();
+    const cooldown = key === 'strike' ? 250 : 60;
+    if (now - (this.lastClipAt.get(key) ?? -Infinity) < cooldown) return;
+    this.lastClipAt.set(key, now);
     try {
       let clip = this.clips.get(key);
       if (!clip) {
@@ -77,15 +92,18 @@ export class SoundManager {
       if (enabled(element) && !element.contains(event.relatedTarget)) this.playHover();
     };
     const focus = event => { if (enabled(control(event.target))) this.playHover(); };
+    const click = event => { if (enabled(control(event.target))) this.playClick(); };
     root.addEventListener('pointerdown', unlock, true);
     root.addEventListener('keydown', unlock, true);
     root.addEventListener('pointerover', hover);
     root.addEventListener('focusin', focus);
+    root.addEventListener('click', click);
     return () => {
       root.removeEventListener('pointerdown', unlock, true);
       root.removeEventListener('keydown', unlock, true);
       root.removeEventListener('pointerover', hover);
       root.removeEventListener('focusin', focus);
+      root.removeEventListener('click', click);
     };
   }
 
@@ -94,6 +112,9 @@ export class SoundManager {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
         this.audioCtx = new AudioContextClass();
+        this.masterGain = this.audioCtx.createGain();
+        this.masterGain.gain.value = this.isMuted ? 0 : 1;
+        this.masterGain.connect(this.audioCtx.destination);
       }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
@@ -102,13 +123,29 @@ export class SoundManager {
     return this.audioCtx;
   }
 
+  createOscillator(ctx) {
+    const source = ctx.createOscillator();
+    this.activeSources.add(source);
+    source.onended = () => { this.activeSources.delete(source); source.disconnect(); };
+    return source;
+  }
+
   toggleMute() {
     this.isMuted = !this.isMuted;
     savePreference('pickme_sound_muted', this.isMuted);
     if (this.isMuted) {
       for (const clip of this.clips.values()) { clip.pause(); clip.currentTime = 0; }
-      this.audioCtx?.suspend().catch(() => {});
+      if (this.masterGain) {
+        this.masterGain.gain.cancelScheduledValues(this.audioCtx.currentTime);
+        this.masterGain.gain.setValueAtTime(0, this.audioCtx.currentTime);
+      }
+      for (const source of this.activeSources) {
+        try { source.stop(); } catch { /* A source may already have ended. */ }
+      }
+      this.activeSources.clear();
       if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+    } else if (this.masterGain) {
+      this.masterGain.gain.setValueAtTime(1, this.audioCtx.currentTime);
     }
     this.notify();
     return this.isMuted;
@@ -136,220 +173,49 @@ export class SoundManager {
    * Sound: Soft message sent pop
    */
   playMessageSent() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.08);
-    } catch (e) {
-      // Ignore audio failure
-    }
+    this.playFile('messageSent', 0.28);
   }
 
   /**
    * Sound: Incoming bot or player message chime
    */
   playMessageReceived() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(659.25, ctx.currentTime); // E5
-      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.06); // A5
-
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.15);
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('messageReceived', 0.32);
   }
 
   /**
    * Sound: Strike lost crunch / warning thud
    */
   playStrikeLost() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.35);
-
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.35);
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('strike', 0.5);
   }
 
   /**
    * Sound: Victory Fanfare (Celebratory C Major triad)
    */
   playVictory() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.1);
-
-        gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.1 + 0.4);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + idx * 0.1);
-        osc.stop(ctx.currentTime + idx * 0.1 + 0.4);
-      });
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('victory', 0.55);
   }
 
   /**
    * Sound: Defeat (Descending minor tones)
    */
   playDefeat() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const notes = [440, 415.3, 392, 349.23];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.12);
-
-        gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.3);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + idx * 0.12);
-        osc.stop(ctx.currentTime + idx * 0.12 + 0.3);
-      });
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('defeat', 0.5);
   }
 
   /**
    * Sound: Fast button click / reaction tap
    */
   playClick() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(800, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.04);
-
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.04);
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('click', 0.25);
   }
 
   /**
    * Sound: Sub-bass double heartbeat thump (lub-dub) for critical countdown (<10s)
    */
   playHeartbeat(intensity = 1) {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const gainVal = Math.min(0.4, 0.22 * intensity);
-
-      // 1st Thump (Lub)
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(65, now);
-      osc1.frequency.exponentialRampToValueAtTime(38, now + 0.09);
-      gain1.gain.setValueAtTime(gainVal, now);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc1.connect(gain1);
-      gain1.connect(ctx.destination);
-      osc1.start(now);
-      osc1.stop(now + 0.09);
-
-      // 2nd Thump (Dub - 110ms later)
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(58, now + 0.11);
-      osc2.frequency.exponentialRampToValueAtTime(34, now + 0.21);
-      gain2.gain.setValueAtTime(gainVal * 0.85, now + 0.11);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      osc2.start(now + 0.11);
-      osc2.stop(now + 0.21);
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('countdown', Math.min(0.35, 0.16 * intensity));
   }
 
   /**
@@ -362,7 +228,7 @@ export class SoundManager {
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
+      const osc = this.createOscillator(ctx);
       const gain = ctx.createGain();
 
       osc.type = 'triangle';
@@ -374,7 +240,7 @@ export class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.masterGain);
 
       osc.start(now);
       osc.stop(now + 0.85);
@@ -387,60 +253,14 @@ export class SoundManager {
    * Sound: Heavy Strike Shatter crunch (sawtooth distortion drop)
    */
   playStrikeShatter() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(45, now + 0.4);
-
-      gain.gain.setValueAtTime(0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.4);
-    } catch (e) {
-      // Ignore
-    }
+    this.playStrikeLost();
   }
 
   /**
    * Sound: Grill Alibi prompt whoosh / gavel tap
    */
   playGrillWhoosh() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(750, now);
-      osc.frequency.exponentialRampToValueAtTime(280, now + 0.12);
-
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } catch (e) {
-      // Ignore
-    }
+    this.playFile('question', 0.3);
   }
 
   /**
@@ -455,7 +275,7 @@ export class SoundManager {
       const now = ctx.currentTime;
       const freqs = [350, 523.25, 698.46, 880, 1046.5];
       freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
+        const osc = this.createOscillator(ctx);
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + idx * 0.05);
@@ -464,7 +284,7 @@ export class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.25);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.masterGain);
 
         osc.start(now + idx * 0.05);
         osc.stop(now + idx * 0.05 + 0.25);
@@ -484,7 +304,7 @@ export class SoundManager {
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
+      const osc = this.createOscillator(ctx);
       const gain = ctx.createGain();
 
       osc.type = 'sine';
@@ -495,7 +315,7 @@ export class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.masterGain);
 
       osc.start(now);
       osc.stop(now + 0.05);
