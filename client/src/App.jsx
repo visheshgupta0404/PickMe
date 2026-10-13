@@ -3,9 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { ModeSelectPage } from './pages/ModeSelectPage';
-import { SoloModePage } from './pages/SoloModePage';
 import { AIModeSelectPage } from './pages/AIModeSelectPage';
-import { FriendsModePage } from './pages/FriendsModePage';
 import { CreateRoomPage } from './pages/CreateRoomPage';
 import { JoinRoomPage } from './pages/JoinRoomPage';
 import { LobbyPage } from './pages/LobbyPage';
@@ -26,9 +24,9 @@ export function AppContent() {
 
             {/* ── Mode selection flow ── */}
             <Route path="/play" element={<ModeSelectPage />} />
-            <Route path="/play/solo" element={<SoloModePage />} />
+            <Route path="/play/solo" element={<Navigate to="/play" replace />} />
             <Route path="/play/ai" element={<AIModeSelectPage />} />
-            <Route path="/play/friends" element={<FriendsModePage />} />
+            <Route path="/play/friends" element={<Navigate to="/play" replace />} />
 
             {/* ── Room management ── */}
             <Route path="/create" element={<CreateRoomPage />} />

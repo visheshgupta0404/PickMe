@@ -13,6 +13,7 @@ import {
   postRoomMessage,
   executeRoomPick,
   advanceNextRound,
+  transferRoomHost,
   sanitizeRoomState,
   RoomStatus,
 } from './services/gameEngine.js';
@@ -132,7 +133,13 @@ const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
         content: botResp1.content,
         isBot: true,
         pickScore: mlEval1.suspicionScore,
-        _skipBotReply: true
+        _skipBotReply: true,
+        messageId: botMsg1.id,
+        timestamp: botMsg1.timestamp,
+        responseTimeSec: botMsg1.responseTimeSec,
+        personalityIcon: botMsg1.personalityIcon,
+        flagReasons: botMsg1.flagReasons,
+        features: botMsg1.features,
       });
     } catch (_) { /* ignore */ }
 
@@ -199,7 +206,13 @@ const scheduleBotReplies = (io, roomId, room, triggerMsg) => {
             content: botResp2.content,
             isBot: true,
             pickScore: mlEval2.suspicionScore,
-            _skipBotReply: true
+            _skipBotReply: true,
+            messageId: botMsg2.id,
+            timestamp: botMsg2.timestamp,
+            responseTimeSec: botMsg2.responseTimeSec,
+            personalityIcon: botMsg2.personalityIcon,
+            flagReasons: botMsg2.flagReasons,
+            features: botMsg2.features,
           });
         } catch (_) { /* ignore */ }
 
@@ -314,13 +327,8 @@ export const registerSocketHandlers = (io) => {
         io.to(updatedRoom.id).emit('room:state', updatedRoom);
         io.to(updatedRoom.id).emit('presence:update', buildPresenceList(updatedRoom.id));
 
-        // Announce arrival to others in chat
-        io.to(updatedRoom.id).emit('chat:message', {
-          id: `msg_sys_join_${Date.now()}`,
-          isSystem: true,
-          content: `📡 Operative ${presenceEntry.name} has linked to tactical frequency.`,
-          timestamp: new Date().toLocaleTimeString()
-        });
+        // joinRoomSlot already persisted its system notice in room.messages;
+        // room:state above delivers that one canonical event to every client.
 
       } catch (err) {
         console.error('[Socket] room:join error:', err.message);
@@ -334,10 +342,20 @@ export const registerSocketHandlers = (io) => {
     // ─────────────────────────────────────────────
     socket.on('game:start', ({ roomId }) => {
       try {
-        const room = startGameSession(roomId);
+        const room = getRoom(roomId);
+        const entry = socketRoomMap.get(socket.id);
+        if (!room || !entry || entry.roomId !== room.id) {
+          socket.emit('error', { message: 'Join this room before starting the game.' });
+          return;
+        }
+        if (entry.player.playerId !== room.hostPlayerId) {
+          socket.emit('error', { message: 'Only the room host can start the game.' });
+          return;
+        }
+        const startedRoom = startGameSession(roomId);
         console.log(`[Socket] 🚀 Room ${roomId} dispatched by host! Broadcasting to all operatives.`);
-        io.to(roomId).emit('game:started', room);
-        io.to(roomId).emit('room:state', room);
+        io.to(roomId).emit('game:started', startedRoom);
+        io.to(roomId).emit('room:state', startedRoom);
       } catch (err) {
         console.error('[Socket] game:start error:', err.message);
         socket.emit('error', { message: err.message });
@@ -356,8 +374,8 @@ export const registerSocketHandlers = (io) => {
           return;
         }
 
-        if (room.status !== 'IN_PROGRESS') {
-          socket.emit('error', { message: 'Game is not in progress.' });
+        if (room.status !== RoomStatus.LOBBY && room.status !== RoomStatus.IN_PROGRESS) {
+          socket.emit('error', { message: 'This room is closed for chat.' });
           return;
         }
 
@@ -368,9 +386,15 @@ export const registerSocketHandlers = (io) => {
         }
 
         const entry = socketRoomMap.get(socket.id);
-        const pId = message.senderId || entry?.player?.playerId || `player_${socket.id.slice(0, 6)}`;
-        const sName = message.senderName || entry?.player?.name || 'Agent';
-        const aId = message.avatarId || entry?.player?.avatarId || 'avatar_tactical_agent';
+        if (!entry || entry.roomId !== room.id) {
+          socket.emit('error', { message: 'Join this room before sending messages.' });
+          return;
+        }
+        // Identity is bound to the socket at room join; never trust a client
+        // supplied sender ID, name, or avatar for room chat.
+        const pId = entry.player.playerId;
+        const sName = entry.player.name || 'Agent';
+        const aId = entry.player.avatarId || 'avatar_tactical_agent';
         const respTime = message.responseTimeSec || 2.4;
 
         // Run human statement through Detective ML Model
@@ -401,7 +425,7 @@ export const registerSocketHandlers = (io) => {
           broadcastTo: `${room.suspects.length} Operatives`
         };
 
-        // Update suspect state in engine
+        // Persist the same object and ID that is broadcast to every client.
         try {
           postRoomMessage(roomId, {
             senderId: pId,
@@ -410,7 +434,13 @@ export const registerSocketHandlers = (io) => {
             content: message.content,
             isBot: false,
             pickScore: mlEval.suspicionScore,
-            _skipBotReply: true
+            _skipBotReply: true,
+            messageId: fullMsg.id,
+            timestamp: fullMsg.timestamp,
+            responseTimeSec: fullMsg.responseTimeSec,
+            personalityIcon: fullMsg.personalityIcon,
+            flagReasons: fullMsg.flagReasons,
+            features: fullMsg.features,
           });
         } catch (_) { /* ignore */ }
 
@@ -420,7 +450,7 @@ export const registerSocketHandlers = (io) => {
         console.log(`[Socket] 💬 ${fullMsg.senderName}: "${fullMsg.content.slice(0, 40)}..." [ML Score: ${mlEval.suspicionScore}%]`);
 
         // Schedule contextual bot replies (only if AI mode)
-        if (room.mode !== 'ALL_HUMAN') {
+        if (room.status === RoomStatus.IN_PROGRESS && room.mode !== 'ALL_HUMAN') {
           const freshRoom = getRoom(roomId);
           if (freshRoom) scheduleBotReplies(io, roomId, freshRoom, fullMsg);
         }
@@ -437,22 +467,16 @@ export const registerSocketHandlers = (io) => {
     // ─────────────────────────────────────────────
     socket.on('game:pick', ({ roomId, suspectId }) => {
       try {
+        const room = getRoom(roomId);
+        const entry = socketRoomMap.get(socket.id);
+        if (!room || !entry || entry.roomId !== room.id) {
+          socket.emit('error', { message: 'Join this room before making an accusation.' });
+          return;
+        }
         const updatedRoom = executeRoomPick(roomId, { suspectId });
         if (!updatedRoom) {
           socket.emit('error', { message: 'Pick failed — room not found or game not in progress.' });
           return;
-        }
-
-        // Calculate efficiency score on victory
-        let efficiencyScore;
-        if (updatedRoom.status === 'VICTORY') {
-          const diff = updatedRoom.difficulty || 'MEDIUM';
-          const basePoints = diff === 'HARD' ? 5000 : diff === 'MEDIUM' ? 3500 : 2000;
-          efficiencyScore = Math.max(0,
-            basePoints
-            - (updatedRoom.messages.length * 15)
-            + (updatedRoom.strikesRemaining * 300)
-          );
         }
 
         // Broadcast updated game state to all in room
@@ -462,13 +486,13 @@ export const registerSocketHandlers = (io) => {
           status: updatedRoom.status,
           strikesRemaining: updatedRoom.strikesRemaining,
           messages: updatedRoom.messages,
-          efficiencyScore, // BUG-007 FIX
+          efficiencyScore: updatedRoom.efficiencyScore, // already calculated by engine
           pickHistory: updatedRoom.pickHistory,
           lastAccusedSuspect: updatedRoom.lastAccusedSuspect,
-          hiddenOneId: updatedRoom.status !== 'IN_PROGRESS' ? updatedRoom.hiddenOneId : undefined
+          hiddenOneId: updatedRoom.status !== RoomStatus.IN_PROGRESS ? updatedRoom.hiddenOneId : undefined
         });
 
-        console.log(`[Socket] ⚡ Pick in ${roomId}: suspect=${suspectId}, result=${updatedRoom.status}${efficiencyScore ? `, score=${efficiencyScore}` : ''}`);
+        console.log(`[Socket] ⚡ Pick in ${roomId}: suspect=${suspectId}, result=${updatedRoom.status}${updatedRoom.efficiencyScore ? `, score=${updatedRoom.efficiencyScore}` : ''}`);
 
       } catch (err) {
         console.error('[Socket] game:pick error:', err.message);
@@ -482,6 +506,12 @@ export const registerSocketHandlers = (io) => {
     // ─────────────────────────────────────────────
     socket.on('game:advance_round', ({ roomId }) => {
       try {
+        const room = getRoom(roomId);
+        const entry = socketRoomMap.get(socket.id);
+        if (!room || !entry || entry.roomId !== room.id || entry.player.playerId !== room.hostPlayerId) {
+          socket.emit('error', { message: 'Only the room host can advance the cycle.' });
+          return;
+        }
         const updatedRoom = advanceNextRound(roomId);
         if (!updatedRoom) return;
 
@@ -530,6 +560,16 @@ export const registerSocketHandlers = (io) => {
         socketRoomMap.delete(socket.id);
 
         console.log(`[Socket] ❌ ${player?.name || socket.id} disconnected from room ${roomId}`);
+
+        // Promote the next connected human if the host leaves. Bots are never
+        // elected because only human sockets appear in roomPresence.
+        if (player?.isHost) {
+          const nextHost = buildPresenceList(roomId)[0];
+          if (nextHost?.playerId) {
+            const updatedRoom = transferRoomHost(roomId, nextHost.playerId);
+            if (updatedRoom) io.to(roomId).emit('room:state', updatedRoom);
+          }
+        }
 
         // Notify remaining players
         io.to(roomId).emit('presence:update', buildPresenceList(roomId));

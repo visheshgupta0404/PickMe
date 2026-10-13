@@ -70,7 +70,9 @@ export const LobbySetup = () => {
       const configKey = `${socketEpoch}_${roomId}_${roomPassword}_${roomType}_${difficulty}_${teamSize}`;
       if (lastSyncedRef.current === configKey) return;
       lastSyncedRef.current = configKey;
-      createLobby(roomType, difficulty, teamSize, roomPassword, roomId);
+      createLobby(roomType, difficulty, teamSize, roomPassword, roomId).catch((error) => {
+        console.error('Unable to auto-create lobby:', error);
+      });
     }
   }, [socketEpoch, activeTab, isSocketConnected, roomType, difficulty, teamSize, roomPassword, roomId, hasJoinedRoom, createLobby]);
 

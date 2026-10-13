@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
@@ -31,15 +31,13 @@ export const LobbyPage = () => {
     userTitle,
     userAvatarId,
     teammates,
-    updateTeammate,
-    randomizeSingleTeammate,
-    randomizeTeammates,
     roomType,
     difficulty,
     teamSize,
     roomId,
     setRoomId,
     roomPassword,
+    hasActiveRoom,
     gameStatus,
     launchGameSession,
     isHost,
@@ -51,7 +49,6 @@ export const LobbyPage = () => {
   } = useGame();
 
   const [copied, setCopied] = useState(false);
-  const [editingTeammate, setEditingTeammate] = useState(null);
   const [isStarting, setIsStarting] = useState(false);
   const [lobbyChatText, setLobbyChatText] = useState('');
 
@@ -68,6 +65,13 @@ export const LobbyPage = () => {
       setRoomId(urlRoomId.toUpperCase());
     }
   }, [urlRoomId, roomId, setRoomId]);
+
+  // Context is intentionally in-memory. After a page refresh there is no
+  // verified room membership, so never render a lobby using newly generated
+  // draft credentials. The player must join again with a valid invite.
+  if (!hasActiveRoom) {
+    return <Navigate to="/join" replace />;
+  }
 
   const handleCopyInvite = () => {
     navigator.clipboard.writeText(`Room: ${roomId} | Passcode: ${roomPassword}`);
@@ -101,8 +105,6 @@ export const LobbyPage = () => {
   const hostSuspect = suspects && suspects[0] ? suspects[0] : null;
   const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Host');
 
-  // Count connected humans
-  const connectedHumans = (suspects || []).filter(s => s.isHuman || s.isHost).length || 1;
 
   const QUICK_CHAT_OPTIONS = [
     '👋 Ready to play!',
@@ -179,26 +181,15 @@ export const LobbyPage = () => {
           <div className="flex items-center gap-2.5">
             <Users size={22} className="text-amber-500" />
             <h2 className="font-display font-black text-2xl dark:text-white text-slate-900">
-              Players in Room ({teamSize} Slots)
+              Investigation Room ({teamSize} Participants)
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>{connectedHumans} HUMAN{connectedHumans > 1 ? 'S' : ''} CONNECTED</span>
+              <span>IDENTITIES SEALED UNTIL CASE CLOSES</span>
             </span>
-
-            {isHost && (
-              <button
-                type="button"
-                onClick={randomizeTeammates}
-                className="px-3.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-game-dark bg-slate-100 text-xs font-mono font-bold dark:text-amber-400 text-amber-700 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
-              >
-                <Dices size={14} />
-                <span>Re-roll All Bots</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -257,21 +248,22 @@ export const LobbyPage = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t dark:border-slate-800 border-amber-200/60 flex items-center justify-between text-[11px] font-mono font-bold">
-                  <span className="text-amber-500">🛡️ Primary Warrant</span>
+                <div className="pt-3 border-t dark:border-slate-800 border-amber-200/60 flex items-center justify-end text-[11px] font-mono font-bold">
                   <span className="dark:text-slate-300 text-slate-600">SEAT #1</span>
                 </div>
               </motion.div>
             );
           })()}
 
-          {/* Seats 2..N: Operatives & Bots */}
+          {/* Seats 2..N: joined operatives, AI personas, or open human seats */}
           {Array.from({ length: teamSize - 1 }).map((_, idx) => {
             const serverSuspect = suspects && suspects[idx + 1] ? suspects[idx + 1] : null;
             const fallbackTeammate = teammates[idx] || {};
             const operative = serverSuspect || fallbackTeammate;
+            // Empty All-Human seats exist server-side only so a later player
+            // can claim them. They are not player cards and should stay hidden.
+            if (roomType === 'ALL_HUMAN' && operative.isOpenSlot) return null;
             const avatar = getAvatarById(operative.avatarId);
-            const isHuman = operative.isHuman && !operative.isHost;
             const isMe = operative.id === myPlayerId;
 
             return (
@@ -280,11 +272,7 @@ export const LobbyPage = () => {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.04 * (idx + 1) }}
-                className={`tactical-panel rounded-2xl p-5 border shadow-md flex flex-col justify-between space-y-4 transition-all ${
-                  isHuman
-                    ? 'dark:border-emerald-500/70 border-emerald-500 dark:bg-emerald-950/30 bg-emerald-50/60 ring-1 ring-emerald-500/40'
-                    : 'dark:border-slate-700 border-slate-200 dark:bg-slate-950/80 bg-white'
-                }`}
+                className="tactical-panel rounded-2xl p-5 border shadow-md flex flex-col justify-between space-y-4 transition-all dark:border-slate-700 border-slate-200 dark:bg-slate-950/80 bg-white"
               >
                 <div>
                   <div className="flex items-center gap-3.5 mb-3">
@@ -305,29 +293,13 @@ export const LobbyPage = () => {
                       <div className="text-xs font-mono dark:text-slate-200 text-slate-600 font-semibold truncate">
                         {operative.title || 'Detective'}
                       </div>
-                      <div className="text-[11px] font-mono text-amber-500 dark:text-amber-400 font-bold mt-0.5">
-                        {operative.personalityIcon || '🧠'} {operative.personalityLabel || 'Logical'}
-                      </div>
                     </div>
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[11px] font-mono dark:text-slate-300 text-slate-700 font-semibold flex items-center justify-between mb-2">
-                    {isHuman ? (
-                      <span className="text-emerald-500 font-bold flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span>👤 LIVE HUMAN PLAYER</span>
-                      </span>
-                    ) : (
-                      <span className="text-amber-500/90 font-medium">🤖 AI Persona Slot</span>
-                    )}
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">OPERATIVE IDENTITY SEALED</span>
                     <span className="text-emerald-500 font-bold">READY</span>
                   </div>
-
-                  {operative.quirk && (
-                    <p className="text-[11px] font-sans dark:text-slate-300 text-slate-600 line-clamp-2 italic">
-                      "{operative.quirk}"
-                    </p>
-                  )}
                 </div>
 
                 <div className="pt-3 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between">
@@ -335,27 +307,6 @@ export const LobbyPage = () => {
                     SEAT #{idx + 2}
                   </span>
 
-                  {!isHuman && isHost && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => randomizeSingleTeammate(operative.id)}
-                        title="Re-roll this bot persona"
-                        className="p-1.5 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-amber-500 dark:text-amber-400 transition-colors cursor-pointer"
-                      >
-                        <Dices size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingTeammate(operative)}
-                        title="Edit Persona"
-                        className="px-2.5 py-1 rounded-lg dark:bg-slate-900 dark:hover:bg-slate-800 bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold dark:text-slate-200 text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        <Edit3 size={12} />
-                        <span>Edit</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               </motion.div>
             );
@@ -382,7 +333,7 @@ export const LobbyPage = () => {
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600">
-                  Everyone is in the lobby! When you click <strong className="text-amber-500 font-bold">START GAME</strong>, all {teamSize} players will be dispatched into the interrogation chamber together.
+                  Identities stay sealed. Use the interrogation evidence—not lobby labels—to identify the AI infiltrator.
                 </p>
               </div>
 

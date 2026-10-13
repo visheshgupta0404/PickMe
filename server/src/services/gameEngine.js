@@ -154,6 +154,9 @@ export const createRoom = ({
   customTeammates = [],
   initialStatus   = 'LOBBY'
 }) => {
+  if (mode !== 'AI_INFILTRATOR') {
+    throw new Error('PickMe currently supports AI Infiltrator rooms only.');
+  }
   const roomId      = requestedRoomId ? normalizeRoomId(requestedRoomId) : `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
   const cleanPass   = passcode != null ? String(passcode).trim() : '4821';
   const cfg         = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.MEDIUM;
@@ -189,9 +192,29 @@ export const createRoom = ({
     isCleared: false, pickScore: 10, status: 'ACTIVE',
   };
 
-  // Bot suspects
+  // AI rooms are filled with bot personas. All-Human rooms keep the same
+  // number of seats, but those seats are explicitly open for real players —
+  // they must never be represented as AI bots.
+  const isAllHumanRoom = mode === 'ALL_HUMAN';
   const botSuspects = [];
   for (let i = 0; i < teamSize - 1; i++) {
+    if (isAllHumanRoom) {
+      botSuspects.push({
+        id: `open_slot_${i + 1}`,
+        name: 'Awaiting Player',
+        title: 'Open Human Seat',
+        avatarId: 'avatar_tactical_agent',
+        personalityLabel: 'Human player needed',
+        personalityIcon: '👤',
+        quirk: 'Share the room code and passcode to fill this seat.',
+        slotType: 'OPEN_HUMAN',
+        isUser: false, isHuman: false, isBot: false, isHost: false,
+        isOpenSlot: true,
+        isCleared: false, pickScore: 0, status: 'OPEN',
+      });
+      continue;
+    }
+
     const custom = customTeammates[i];
     const persona = custom || generateClassyPersona();
     botSuspects.push({
@@ -273,7 +296,9 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
     throw new Error('Interrogation is already in progress. New operatives cannot join.');
   }
 
-  const slotIndex = room.suspects.findIndex(s => s.isBot && !s.isHuman);
+  const slotIndex = room.suspects.findIndex(s =>
+    room.mode === 'ALL_HUMAN' ? s.isOpenSlot : (s.isBot && !s.isHuman)
+  );
   if (slotIndex === -1) throw new Error('Room is full. All operative slots are occupied.');
 
   const assigned = {
@@ -303,6 +328,10 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   if (!room) throw new Error(`Room "${rawRoomId}" not found.`);
   if (room.status === RoomStatus.IN_PROGRESS) return sanitizeRoomState(room);
 
+  if (room.mode === 'ALL_HUMAN' && room.suspects.some(s => s.isOpenSlot)) {
+    throw new Error('All Human mode requires every player slot to join before the game can start.');
+  }
+
   // Single authoritative hidden-one assignment
   assignHiddenOne(room);
 
@@ -329,6 +358,25 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
 export const getRoom = (rawRoomId) => {
   const room = findActiveRoom(rawRoomId);
   return room ? sanitizeRoomState(room) : null;
+};
+
+// Transfer authority when the host disconnects so an active multiplayer room
+// never becomes permanently stuck without a timer/round controller.
+export const transferRoomHost = (rawRoomId, nextHostId) => {
+  const room = findActiveRoom(rawRoomId);
+  if (!room) return null;
+  const nextHost = room.suspects.find(s => s.id === nextHostId);
+  if (!nextHost) return null;
+
+  room.hostPlayerId = nextHostId;
+  room.suspects.forEach(s => { s.isHost = s.id === nextHostId; });
+  room.messages.push({
+    id: `msg_sys_host_${Date.now()}`,
+    isSystem: true,
+    content: `📡 ${nextHost.name} is now the room host.`,
+    timestamp: new Date().toLocaleTimeString(),
+  });
+  return sanitizeRoomState(room);
 };
 
 // ── 5. Advance Round (CSP Escalation) ────────────────────────────────────────
@@ -367,9 +415,13 @@ export const advanceNextRound = (rawRoomId) => {
 };
 
 // ── 6. Post Message ───────────────────────────────────────────────────────────
-export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false }) => {
+export const postRoomMessage = (rawRoomId, {
+  senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false,
+  messageId, timestamp, responseTimeSec, personalityIcon, flagReasons, features,
+}) => {
   const room = findActiveRoom(rawRoomId);
-  if (!room || room.status !== RoomStatus.IN_PROGRESS) return null;
+  // Connected players can chat in the lobby as well as during interrogation.
+  if (!room || (room.status !== RoomStatus.LOBBY && room.status !== RoomStatus.IN_PROGRESS)) return null;
 
   const trimmed = (content || '').trim();
   if (!trimmed) throw new Error('Statement cannot be empty.');
@@ -377,14 +429,18 @@ export const postRoomMessage = (rawRoomId, { senderId, senderName, avatarId, con
   const resolvedScore = pickScore !== undefined ? pickScore : 25;
 
   const msg = {
-    id:          `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
+    id:          messageId || `msg_${Date.now()}_${uuidv4().slice(0, 6)}`,
     senderId:    senderId  || 'player_user',
     senderName:  senderName || 'Operative',
     avatarId:    avatarId  || 'avatar_tactical_agent',
     isUser:      !isBot,
     isBot,
     content,
-    timestamp:   new Date().toLocaleTimeString(),
+    timestamp:   timestamp || new Date().toLocaleTimeString(),
+    ...(responseTimeSec !== undefined ? { responseTimeSec: String(responseTimeSec) } : {}),
+    ...(personalityIcon ? { personalityIcon } : {}),
+    ...(flagReasons ? { flagReasons } : {}),
+    ...(features ? { features } : {}),
     pickScore:   resolvedScore,
     broadcastTo: `${room.suspects.length} Operatives`,
   };

@@ -15,7 +15,10 @@ export const getSocket = () => {
     socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
+      // Keep retrying: the frontend can be opened before the local API server.
+      // A finite retry count left the app permanently disconnected after a
+      // server restart until the user manually refreshed the page.
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       timeout: 10000,
     });

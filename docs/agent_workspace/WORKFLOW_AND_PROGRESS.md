@@ -116,3 +116,15 @@
 👉 **Coursework Demo Script:** Create Sem-5 AI viva demo presentation script linking Pick Mechanics → CSP, ML Classifier → Logistic Regression, Actor Bot → Turing Test, then final multi-player playtest.
 
 
+
+
+## Syllabus documentation milestone — 13 October 2026
+
+- [x] Review all nine supplied AI syllabus units against current code.
+- [x] Update README and PickMe_Synopsis.docx with current implementation and proposed academic scope.
+- [x] Add the detailed syllabus mapping, implementation and viva guide.
+- [ ] Implement the proposed LLM Actor, independent evaluation, symbolic rules, CSP and search benchmark.
+
+Work log: Updated academic positioning and corrected unsupported GAN, A*, LLM and held-out accuracy claims. Documented scripted actor behavior, training-set evaluation, role-dependent fallback scores and inactive minimum-word enforcement. No runtime code changed; previous completion percentages and test totals were not reverified. The coursework demo script now has a documented outline; a recorded demonstration and multiplayer playtest remain pending.
+
+GitHub synchronization validation on 13 October 2026: Frontend production build passed (existing bundle-size warning); pick-engine tests passed 17/17; `server/test_chat_sync.js` passed lobby chat, in-game shared message IDs and host transfer on disconnect. These checks cover the local gameplay changes being published alongside the academic documentation, not the full historical test suite.

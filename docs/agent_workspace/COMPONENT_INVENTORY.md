@@ -58,3 +58,10 @@ PickMe/
 ├── server/                                # ⚙️ BACKEND (Node.js + Express) [PHASE 2]
 └── ml_service/                            # 🐍 ML CLASSIFIER (Python + scikit-learn) [PHASE 3]
 ```
+
+
+## Academic documentation update — 13 October 2026
+
+- `PickMe_Synopsis.docx`: actual repository pitch, revised for supplied syllabus and honest implementation status; the earlier `pickme_pitch.docx` listing is historical.
+- `docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md`: all nine units, current code audit, proposed algorithms, PEAS, responsible AI, evaluation and viva evidence.
+- `README.md`: revised project overview, current scope, limitations, proposed coverage and valid ML launch command.

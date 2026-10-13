@@ -5,8 +5,6 @@ import { useGame } from '../context/GameContext';
 import { generateRandomRoomCode } from '../data/roomCodes';
 import {
   Bot,
-  Users,
-  User,
   Play,
   ArrowLeft,
   Fingerprint,
@@ -36,30 +34,15 @@ export const CreateRoomPage = () => {
   } = useGame();
 
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
 
-  const GAME_MODES = [
-    {
-      id: 'AI_INFILTRATOR',
-      name: 'AI Impostor Protocol',
-      icon: Bot,
-      tag: 'RECOMMENDED',
-      desc: 'Blended squad. 1 secret AI bot pretends to be a real human.'
-    },
-    {
-      id: 'SOLO',
-      name: 'Solo Practice Cell',
-      icon: User,
-      tag: 'INSTANT PLAY',
-      desc: 'Single-player interrogation against 3 AI suspects. No waiting.'
-    },
-    {
-      id: 'ALL_HUMAN',
-      name: 'All-Human Party Room',
-      icon: Users,
-      tag: 'FRIENDS ONLY',
-      desc: 'Pure human social deduction with your friends. Zero bots.'
-    }
-  ];
+  const GAME_MODES = [{
+    id: 'AI_INFILTRATOR',
+    name: 'AI Infiltrator Protocol',
+    icon: Bot,
+    tag: 'CORE MODE',
+    desc: 'A secret AI bot blends into your room. Use chat evidence and the Pick Score to expose it.'
+  }];
 
   const DIFFICULTIES = [
     { id: 'EASY', label: 'Easy', time: '90s', strikes: '3 strikes' },
@@ -71,12 +54,14 @@ export const CreateRoomPage = () => {
 
   const handleCreateRoom = async () => {
     setIsCreating(true);
+    setCreateError('');
     try {
-      await createLobby(roomType, difficulty, teamSize, roomPassword, roomId);
+      const room = await createLobby(roomType, difficulty, teamSize, roomPassword, roomId);
+      if (!room?.id) throw new Error('Room creation did not return a room code.');
       navigate('/lobby');
     } catch (err) {
       console.error('Failed to create room:', err);
-      navigate('/lobby');
+      setCreateError(err.message || 'Unable to create the room. Please try again.');
     } finally {
       setIsCreating(false);
     }
@@ -301,6 +286,12 @@ export const CreateRoomPage = () => {
           </div>
         </motion.div>
       </div>
+
+      {createError && (
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
+          {createError}
+        </div>
+      )}
 
       {/* Full-width Big Launch Button */}
       <motion.button

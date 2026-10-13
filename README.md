@@ -1,154 +1,98 @@
-# PickMe — "Pick the human. Trust no one."
+# PickMe
 
-<div align="center">
+**An explainable AI assisted social deduction game for Semester 5 Artificial Intelligence.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61dafb?logo=react)](https://reactjs.org/)
-[![TailwindCSS](https://img.shields.io/badge/Styling-Tailwind%20CSS-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express-339933?logo=nodedotjs)](https://nodejs.org/)
-[![Python](https://img.shields.io/badge/ML%20Service-Python%20%2B%20scikit--learn-3776ab?logo=python)](https://scikit-learn.org/)
+Humans and persona bots share an interrogation room. One AI bot is secretly assigned the Hidden One role. Players investigate statements and make an accusation before their strikes run out. The goal is to identify the hidden infiltrator among suspects, not simply identify any bot.
 
-**A unified social deduction web game powered by Dual-AI architecture (Generative Actor AI vs. Trained Detective Classifier), exploring the Turing Test, Constraint Satisfaction, and Adversarial ML dynamics.**
+## Gameplay and scope
 
-</div>
+The current public product direction is **AI Infiltrator**: a host creates a room, friends join, and bots fill remaining seats. All configurations use one room engine. Solo and All-Human are retired from the public UI; they are not separate backends.
 
----
+- Correct pick: immediate victory and efficiency scoring.
+- Wrong pick: target is cleared, removed from the suspect pool, and one strike is lost.
+- Zero strikes: defeat and the Hidden One is revealed.
 
-## 🎯 What is PickMe?
+The original branding tagline is “Pick the human. Trust no one.” The current gameplay objective is to find the hidden AI infiltrator.
 
-**PickMe** is a social deduction game set in a digital interrogation terminal. One entity in the room (human or AI bot) is secretly marked as **"The Hidden One"**. 
+## Current implementation and limitations
 
-Players converse freely without rigid turn structures, investigate suspects, and make a **"Pick"** (accusation) whenever they are ready. 
-* **Correct Pick:** Victory! Unmasks the infiltrator and calculates an efficiency score.
-* **Incorrect Pick:** The accused player is cleared from suspicion, 1 strike is deducted, and the search space is pruned so the room continues with fewer suspects.
-* **Zero Strikes:** The Hidden One escapes and their secret identity is revealed!
+| Component | Existing code | What remains |
+| --- | --- | --- |
+| Room engine | Multiplayer chat, state transitions, rounds, picks and strikes | Current public scope differs from older three-mode specifications. |
+| Actor | Authored persona response pools with randomized delays | Real LLM integration and bounded conversational memory. |
+| Detective | Eight extracted features, stored Logistic Regression coefficients and feature flags | Held-out evaluation; current training script predicts on the rows it fits. |
+| Round pressure | Timer, minimum-word metadata and question progression | Minimum words do not block current chat; no actual CSP solver demonstrated. |
+| Suspicion display | ML integration and fallback paths | Some simulated fallback scores depend on the private role; audit before claiming independent evidence. |
 
----
+Actor and Detective are separate components, **not a trained GAN**. Candidate elimination is not a completed BFS or A* implementation. The classifier's curated labels describe innocent/infiltrator statement styles, not validated human/AI authorship. Scores are clues, not proof of hidden identity. Older accuracy percentages, completion percentages and test totals are historical; this documentation update does not reverify them.
 
-## 🎮 The Three Game Modes (One Single Engine)
+## AI syllabus alignment
 
-PickMe unifies three deduction experiences under a single, flexible room engine:
+Implement selected topics deeply and explain the rest honestly. Your instructor's rubric determines compulsory coverage.
 
-```
-                              ┌────────────────────┐
-                              │  PickMe Room Engine│
-                              └─────────┬──────────┘
-                                        │
-             ┌──────────────────────────┼──────────────────────────┐
-             ▼                          ▼                          ▼
-   ┌───────────────────┐      ┌───────────────────┐      ┌───────────────────┐
-   │  All-Human Room   │      │ AI Infiltrator Rm │      │     Solo Mode     │
-   ├───────────────────┤      ├───────────────────┤      ├───────────────────┤
-   │ • 4+ Real Players │      │ • 1+ Real Players │      │ • 1 Real Player   │
-   │ • 0 Bots          │      │ • Bots fill empty │      │ • All others Bots │
-   │ • Hidden = Human  │      │ • Hidden = Any    │      │ • Hidden = Bot    │
-   │ • Classifier: OFF │      │ • Classifier: ON  │      │ • Classifier: ON  │
-   └───────────────────┘      └───────────────────┘      └───────────────────┘
-```
+| Unit | Recommended treatment |
+| --- | --- |
+| 1. Introduction to AI | Terminology, evolution, applications, AI versus deterministic software and a Turing inspired interaction. |
+| 2. Search and problem solving | Add a finite investigation benchmark comparing BFS, uniform cost search and A*, with explicit costs and admissible heuristics. |
+| 3. Planning and CSP | Add action preconditions/effects and question scheduling through backtracking, MRV and forward checking. |
+| 4. Knowledge representation and reasoning | Add structured claims, contradiction rules and inference traces linked to source messages. |
+| 5. Agents and expert systems | Document PEAS; demonstrate persona memory and a knowledge base with inference and explanations. |
+| 6. Generative AI | Integrate a pretrained text model using persona prompts, bounded history and scripted fallback. |
+| 7. Autoencoders VAEs and GANs | Theory or optional separate experiments; image/video generation is outside the core game. |
+| 8. Transformers | Explain attention, architecture, pretraining and fine tuning for the selected model; API inference is not training. |
+| 9. LLMs and responsible AI | Prompt engineering, privacy, bias, injection tests and fair evaluation; local models and LangChain are optional. |
 
-1. **All-Human Room:** Classic Mafia/Among Us style deduction (4+ real players, classifier disabled).
-2. **AI Infiltrator Room:** Blended room where humans and AI bots converse together. The hidden role can be either human or bot; real-time ML suspicion tracking (**"Pick Score"**) is enabled.
-3. **Solo Mode:** Zero-setup single-player interrogation (1 human player vs. realistic AI personas with one deceptive infiltrator).
+The [full syllabus guide](docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md) explains implementation steps, PEAS, evaluation and viva evidence. These additions are **proposed**, not implemented by this documentation change.
 
----
+## Architecture
 
-## ✨ Key Features
-
-### 1. Dynamic Interrogation Pressure (CSP Scaling)
-Interrogation pressure escalates dynamically each round:
-* **Timer Decay:** Shrinks by 5 seconds every round down to a 15-second floor.
-* **Word Count Demands:** Minimum required words in each answer rises by +5 words every round, forcing real elaboration instead of one-line dodges.
-* **Question Tier Escalation:** Shifts from Icebreakers (Tier 1) $\to$ Scenarios (Tier 2) $\to$ Contradiction Cross-References (Tier 3).
-
-### 2. Dual-AI Separation (GAN-Inspired)
-* **The Actor (Generative AI):** Generates in-character bot dialogue with distinct personas, speech quirks, and natural human-like typing delays.
-* **The Detective (Discriminative ML):** An in-house `scikit-learn` Logistic Regression classifier that analyzes 8 linguistic and timing features (response time, lexical diversity, punctuation density, sentence complexity) to compute each player's live **Pick Score (0–100%)**.
-
-### 3. Search Space Pruning & Strike Elimination
-Accusations never kill innocent suspects. Instead, innocent suspects receive a verified **"CLEARED"** badge, removing a branch from the search tree ($N \to N-1$).
-
----
-
-## 🏗️ System Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   Frontend Client (React + Vite)            │
-│  - Cyberpunk Interrogation HUD, Chat Terminal, Gauge Meters │
-│  - Dynamic Timer & Word Count Bar, Strike Fracture Visuals  │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ (REST / WebSocket)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 Backend Server (Node.js + Express)          │
-│  - Unified Room State Machine & Secret Role Allocation      │
-│  - Strike Tracker & Search Space Pruning Engine             │
-│  - Bot Orchestrator & Delayed Dispatcher                    │
-└──────────────┬──────────────────────────────┬───────────────┘
-               │ (LLM API)                    │ (Feature Extraction)
-               ▼                              ▼
-┌──────────────────────────────┐ ┌──────────────────────────────┐
-│       Actor AI Engine        │ │     Detective ML Service     │
-│    (Claude / OpenAI API)     │ │   (Python + scikit-learn)    │
-│  - Persona Prompt Injection  │ │  - 8-Feature NLP Pipeline    │
-│  - Human-like Jitter & Flaws │ │  - Logistic Regression Model │
-└──────────────────────────────┘ └──────────────────────────────┘
+```text
+React + Vite client
+       | REST / Socket.IO
+Node.js + Express room engine
+       |-- Actor: scripted personas today; LLM adapter proposed
+       |-- Detective: FastAPI + feature extraction + logistic scoring
+       |-- Proposed evidence rules, CSP and investigation planner
 ```
 
----
+The server owns private roles and game outcomes. Detective predictions should depend only on observable evidence. Remove secret-role-dependent fallback scoring before evaluating fairness. Use consented data and document provenance and retention when collecting player chat.
 
-## 🧠 Academic Curriculum Alignment (Semester-5 AI)
+## Run locally
 
-* **The Turing Test:** Real-time multi-agent conversational discrimination between human and machine speech patterns.
-* **Search Trees & Pruning:** Mathematical branch elimination upon incorrect accusations, guided by Pick Score heuristics.
-* **Constraint Satisfaction Problems (CSP):** Interrogation timer decay and minimum word requirements formalize conversational pressure as a CSP.
-* **Generative Adversarial Dynamics (GANs):** The Actor (Generator) attempts to produce realistic conversational dialogue while the Detective (Discriminator) detects statistical machine artifacts.
-* **Intelligent Agents (PEAS):** Formal modeling of suspect bots and human investigators with Performance, Environment, Actuators, and Sensors.
+Install Node.js and Python compatible with the package manifests. From the repository root, use separate terminals:
 
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-| :--- | :--- |
-| **Frontend** | React 18, Vite, Tailwind CSS, Framer Motion, Lucide Icons |
-| **Backend** | Node.js, Express.js, CORS |
-| **Actor AI** | Anthropic Claude / OpenAI API |
-| **Detective ML** | Python 3, `scikit-learn`, `numpy`, `pandas`, Flask / FastAPI |
-
----
-
-## 🚀 Quick Start & Local Setup
-
-### 1. Prerequisites
-* **Node.js:** v18 or higher
-* **Python:** v3.10 or higher
-* **Git**
-
-### 2. Installation & Running
-
-```bash
-# Clone the repository
-git clone https://github.com/visheshgupta0404/PickMe.git
-cd PickMe
-
-# 1. Start the Frontend Client
+```powershell
+# Frontend
 cd client
 npm install
 npm run dev
+```
 
-# 2. Start the Backend Server (in a new terminal)
+```powershell
+# Backend
 cd server
 npm install
 npm run dev
-
-# 3. Start the Detective ML Service (in a new terminal)
-cd ml_service
-pip install -r requirements.txt
-python app.py
 ```
 
----
+```powershell
+# Detective service, from repository root
+python -m pip install -r ml_service/requirements.txt
+python -m uvicorn ml_service.src.server:app --host 127.0.0.1 --port 8000
+```
 
-## 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+Backend default: port 5000. Detective service: port 8000. Open the URL printed by Vite. No LLM API key is required for the current scripted actor.
+
+## Documentation
+
+- [Project pitch and synopsis](PickMe_Synopsis.docx)
+- [Full syllabus mapping and implementation guide](docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md)
+- [Current product direction](docs/agent_workspace/PRODUCT_DIRECTION.md)
+- [System blueprint](docs/agent_workspace/SYSTEM_BLUEPRINT.md)
+- [Workflow and progress](docs/agent_workspace/WORKFLOW_AND_PROGRESS.md)
+- [Component inventory](docs/agent_workspace/COMPONENT_INVENTORY.md)
+- [QA and verification](docs/agent_workspace/QA_AND_VERIFICATION.md)
+- [Game mechanics](docs/learning/02_GAME_MECHANICS.md)
+- [Testing guide](docs/learning/05_HOW_TO_RUN_AND_TEST.md)
+
+Older documents contain historical mode descriptions and model claims. The syllabus guide records the current code audit and proposed academic scope.

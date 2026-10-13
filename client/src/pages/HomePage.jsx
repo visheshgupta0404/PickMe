@@ -5,8 +5,6 @@ import { useGame } from '../context/GameContext';
 import {
   Shield,
   Bot,
-  Users,
-  User,
   Play,
   Crosshair,
   Sparkles,
@@ -21,9 +19,8 @@ import {
 
 export const HomePage = () => {
   const navigate = useNavigate();
-  const { startGame, setRoomType } = useGame();
+  const { setRoomType } = useGame();
 
-  const handleInstantSolo = () => navigate('/play/solo');
   const handlePlayNow = () => navigate('/play');
 
   const GAME_MODES = [
@@ -36,26 +33,6 @@ export const HomePage = () => {
       badgeClass: 'bg-amber-500/20 text-amber-500 dark:text-amber-400 border-amber-500/40',
       desc: 'Play with friends or bots. One secret AI bot is hiding among you, pretending to be human. Can you spot it?',
       cta: 'Host This Room'
-    },
-    {
-      id: 'SOLO',
-      name: 'Solo Chai Break',
-      subtitle: 'Quick 3-Min Play ☕',
-      icon: User,
-      badge: 'INSTANT',
-      badgeClass: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40',
-      desc: 'No waiting! You are the detective against 3 AI suspects with one sneaky liar. Put your detective skills to test.',
-      cta: 'Play Solo Now'
-    },
-    {
-      id: 'ALL_HUMAN',
-      name: 'All-Human Mafia Room',
-      subtitle: 'Party Night 👥',
-      icon: Users,
-      badge: 'FRIENDS ONLY',
-      badgeClass: 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/40',
-      desc: 'Classic Mafia / Among Us game with only real human friends. Zero AI helpers — pure bluff and intuition.',
-      cta: 'Host Party Room'
     }
   ];
 
@@ -123,18 +100,18 @@ export const HomePage = () => {
         </div>
       </motion.div>
 
-      {/* ── 2. Three Clean Game Modes ── */}
+      {/* ── 2. PickMe Game Mode ── */}
       <div className="space-y-6">
         <div className="text-center max-w-xl mx-auto space-y-1">
           <h2 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900">
-            Pick How You Want to Play
+            One Clear Mission
           </h2>
           <p className="text-xs sm:text-sm font-mono dark:text-slate-400 text-slate-600">
-            Simple rules. One unified room engine. Zero complicated setup.
+            Invite players, interrogate the room, and identify the AI infiltrator.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 max-w-xl mx-auto gap-6">
           {GAME_MODES.map((mode) => {
             const Icon = mode.icon;
             return (
@@ -170,9 +147,7 @@ export const HomePage = () => {
                 <button
                   onClick={() => {
                     setRoomType(mode.id);
-                    if (mode.id === 'SOLO') navigate('/play/solo');
-                    else if (mode.id === 'AI_INFILTRATOR') navigate('/play/ai');
-                    else navigate('/play/friends');
+                    navigate('/play/ai');
                   }}
                   className="w-full py-3.5 rounded-xl font-mono text-sm font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-400 dark:hover:bg-amber-500/25 bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
                 >

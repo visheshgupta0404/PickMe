@@ -2,27 +2,9 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { Bot, Users, User, ChevronRight, Flame, Zap, Crown } from 'lucide-react';
+import { Bot, ChevronRight, Flame } from 'lucide-react';
 
 const MODES = [
-  {
-    id: 'SOLO',
-    route: '/play/solo',
-    emoji: '⚡',
-    name: 'Solo Mode',
-    hindiName: 'Akela Warrior',
-    badge: 'INSTANT PLAY',
-    badgeColor: 'bg-emerald-500',
-    icon: User,
-    color: 'from-emerald-600 to-teal-700',
-    glowColor: 'shadow-emerald-500/30',
-    borderColor: 'border-emerald-500/50',
-    desc: 'No waiting, no friends needed! Jump in right now and interrogate 3 AI suspects solo. Perfect to practice your detective skills.',
-    desi: '5 minute mein ek round. Akele khelo, AI ko pakdo!',
-    time: '~5 min',
-    players: '1 player',
-    difficulty: 'Easy to Hard',
-  },
   {
     id: 'AI_INFILTRATOR',
     route: '/play/ai',
@@ -40,24 +22,6 @@ const MODES = [
     time: '10-20 min',
     players: '2–6 players',
     difficulty: 'Medium',
-  },
-  {
-    id: 'ALL_HUMAN',
-    route: '/play/friends',
-    emoji: '👥',
-    name: 'All Human',
-    hindiName: 'Asli Mafia Night',
-    badge: 'PARTY MODE',
-    badgeColor: 'bg-rose-500',
-    icon: Users,
-    color: 'from-rose-600 to-pink-700',
-    glowColor: 'shadow-rose-500/30',
-    borderColor: 'border-rose-500/50',
-    desc: 'Classic Mafia / Among Us vibes — pure humans only! One random person is secretly the "traitor". Trust no one!',
-    desi: 'Sirf asli log, koi AI nahi. Sab pe shak karo!',
-    time: '15-30 min',
-    players: '3–8 players',
-    difficulty: 'Easy',
   },
 ];
 
@@ -89,13 +53,13 @@ export const ModeSelectPage = () => {
       >
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold border dark:bg-slate-900 dark:border-amber-500/40 dark:text-amber-400 bg-amber-50 border-amber-300 text-amber-700">
           <Flame size={15} />
-          <span>SELECT YOUR GAME MODE</span>
+          <span>PICKME MULTIPLAYER</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-black dark:text-white text-slate-900 leading-tight">
-          Kaise Khelna Hai? 🎮
+          Find the AI Infiltrator 🤖
         </h1>
         <p className="text-slate-500 dark:text-slate-400 text-base max-w-lg mx-auto">
-          Teen modes hain — akele, dosto ke saath ya pure mafia style. Ek chuno aur shuru ho jao!
+          Invite friends to a shared room and identify the AI bot hiding among the players.
         </p>
       </motion.div>
 
@@ -191,7 +155,7 @@ export const ModeSelectPage = () => {
         className="mt-10 text-center text-sm dark:text-slate-500 text-slate-500"
       >
         💡 <span className="font-medium">Pehli baar? </span>
-        Solo mode se shuru karo — 5 minute mein samajh aa jaayega!
+        Create a room, share its code, and begin once your group is ready.
       </motion.div>
     </div>
   );

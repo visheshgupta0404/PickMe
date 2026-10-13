@@ -14,6 +14,7 @@ export const InterrogationChat = () => {
     typingBotName,
     suspects,
     chatWordCountError,
+    chatStatusError,
     myPlayerId,
     pinnedEvidenceIds,
     togglePinEvidence
@@ -21,7 +22,7 @@ export const InterrogationChat = () => {
   const [inputText, setInputText] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
-  const messagesEndRef = useRef(null);
+  const messagesScrollRef = useRef(null);
 
   const hasText = inputText.trim().length > 0;
   const showClassifier = roomType !== 'ALL_HUMAN';
@@ -31,9 +32,13 @@ export const InterrogationChat = () => {
     ? messages.filter(m => m.isSystem || pinnedEvidenceIds?.includes(m.id))
     : messages;
 
-  // Autoscroll on new messages
+  // Keep new room activity visible inside the chat pane.  scrollIntoView()
+  // was scrolling the entire document, which could push the composer below
+  // the visible chat card on long chamber pages.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const stream = messagesScrollRef.current;
+    if (!stream) return;
+    stream.scrollTo({ top: stream.scrollHeight, behavior: 'smooth' });
   }, [messages, isBotTyping]);
 
   const handleSubmit = (e) => {
@@ -58,9 +63,9 @@ export const InterrogationChat = () => {
   ];
 
   return (
-    <div className="tactical-panel rounded-2xl border dark:border-slate-700/80 border-slate-200 flex flex-col h-[620px] overflow-hidden shadow-sm">
+    <div className="tactical-panel rounded-2xl border dark:border-slate-700/80 border-slate-200 flex flex-col h-[min(620px,calc(100dvh-1.5rem))] min-h-[420px] overflow-hidden shadow-sm">
       {/* Tactical Dialogue Header & Room Broadcast Channel */}
-      <div className="p-3.5 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 p-3.5 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 text-xs font-mono text-amber-500 font-bold">
           <MessageSquare size={16} />
           <span className="uppercase tracking-widest font-black">ROOM INTERROGATION CHAT</span>
@@ -94,7 +99,7 @@ export const InterrogationChat = () => {
       </div>
 
       {/* Messages Stream */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-4">
+      <div ref={messagesScrollRef} aria-live="polite" className="min-h-0 flex-1 p-4 overflow-y-auto overscroll-contain space-y-4">
         {displayedMessages.map((msg) => {
           if (msg.isSystem) {
             return (
@@ -243,11 +248,10 @@ export const InterrogationChat = () => {
           </motion.div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Quick Tactical Prompt Chips */}
-      <div className="px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">
+      <div className="shrink-0 px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">
         <span className="text-[10px] font-mono dark:text-slate-300 text-slate-600 font-bold uppercase flex-shrink-0 flex items-center gap-1">
           <Sparkles size={11} className="text-amber-500" />
           <span>Quick Alibis:</span>
@@ -269,7 +273,13 @@ export const InterrogationChat = () => {
       </div>
 
       {/* Input Box */}
-      <form onSubmit={handleSubmit} className="p-3.5 border-t dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50">
+      <form onSubmit={handleSubmit} className="shrink-0 p-3.5 border-t dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50">
+        {(chatStatusError || chatWordCountError) && (
+          <div role="alert" className="mb-2.5 flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-300">
+            <AlertCircle size={14} className="flex-shrink-0" />
+            <span>{chatStatusError || chatWordCountError}</span>
+          </div>
+        )}
         <div className="flex items-center gap-2.5">
           <input
             type="text"

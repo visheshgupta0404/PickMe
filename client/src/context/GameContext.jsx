@@ -19,6 +19,33 @@ import { sounds } from '../utils/soundEffects';
 
 const GameContext = createContext();
 
+const ensureSocketConnection = (socket, timeoutMs = 6000) => {
+  if (!socket) return Promise.reject(new Error('Chat server is unavailable.'));
+  if (socket.connected) return Promise.resolve(socket);
+
+  socket.connect();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Unable to reach the game server. Please try again.'));
+    }, timeoutMs);
+    const cleanup = () => {
+      clearTimeout(timeout);
+      socket.off('connect', onConnect);
+      socket.off('connect_error', onError);
+    };
+    const onConnect = () => {
+      cleanup();
+      resolve(socket);
+    };
+    const onError = () => {
+      // Socket.IO keeps retrying; only the timeout turns this into a UI error.
+    };
+    socket.once('connect', onConnect);
+    socket.on('connect_error', onError);
+  });
+};
+
 export const useGame = () => {
   const context = useContext(GameContext);
   if (!context) throw new Error('useGame must be used within a GameProvider');
@@ -44,10 +71,14 @@ export const GameProvider = ({ children }) => {
   const [difficulty, setDifficulty] = useState('MEDIUM');
   const [teamSize, setTeamSize] = useState(4);
   const [gameStatus, setGameStatus] = useState('LOBBY');
+  // A room code is only a draft until the server has created or joined it.
+  // Do not treat the randomly generated form defaults as an active lobby.
+  const [hasActiveRoom, setHasActiveRoom] = useState(false);
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [socketEpoch, setSocketEpoch] = useState(0);
   const [chatWordCountError, setChatWordCountError] = useState(''); // BUG-009 fix
+  const [chatStatusError, setChatStatusError] = useState('');
 
   // ── Presence ──────────────────────────────────────────────────────────────
   const [presenceList, setPresenceList] = useState([]);
@@ -233,7 +264,10 @@ export const GameProvider = ({ children }) => {
     // Full room state sync (on join + after picks + lobby updates)
     sock.on('room:state', (room) => {
       if (!room) return;
+      const isDifferentRoom = Boolean(activeRoomIdRef.current && activeRoomIdRef.current !== room.id);
+      // Always track the active room ID
       activeRoomIdRef.current = room.id;
+      setHasActiveRoom(true);
       setRoomId(room.id);
       if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
       setRoomType(room.mode);
@@ -242,20 +276,35 @@ export const GameProvider = ({ children }) => {
       setStartingTimer(room.startingTimer);
       setTimeLeft(room.timeLeft);
       setMinWords(room.minWords);
-      setStartingMinWords(room.startingMinWords);
+      setStartingMinWords(room.startingMinWords ?? room.minWords);
       setStrikesRemaining(room.strikesRemaining);
       setMaxStrikes(room.maxStrikes);
       setCurrentRound(room.currentRound);
       setSuspects(room.suspects);
-      if (room.messages?.length) setMessages(room.messages);
       if (room.pickHistory?.length) setPickHistory(room.pickHistory);
       if (room.hiddenOneId) setHiddenOneId(room.hiddenOneId);
       if (room.lastAccusedSuspect) setLastAccusedSuspect(room.lastAccusedSuspect);
       if (room.efficiencyScore !== undefined) setEfficiencyScore(room.efficiencyScore);
-      // BUG-004 FIX: always sync gameStatus from room:state
+
+      // ── Message sync strategy:
+      // Only replace messages from room:state on initial load (local state is empty)
+      // During active game, chat:message events handle real-time delivery to all clients.
+      // This prevents room:state from clobbering messages that arrived via chat:message.
+      setMessages(prev => {
+        if (isDifferentRoom) return room.messages || [];
+        if (!prev || prev.length === 0) {
+          return room.messages || [];
+        }
+        // Merge: add any server messages that are not already in local state
+        if (!room.messages?.length) return prev;
+        const existingIds = new Set(prev.map(m => m.id));
+        const newOnes = room.messages.filter(m => !existingIds.has(m.id));
+        return newOnes.length > 0 ? [...prev, ...newOnes] : prev;
+      });
+
       if (room.status) {
         setGameStatus(prev => {
-          if (prev === 'VICTORY' || prev === 'DEFEAT') return prev; // don't overwrite terminal states
+          if (prev === 'VICTORY' || prev === 'DEFEAT') return prev;
           return room.status;
         });
         if (room.status === 'VICTORY') {
@@ -268,6 +317,7 @@ export const GameProvider = ({ children }) => {
     sock.on('game:started', (room) => {
       if (!room) return;
       activeRoomIdRef.current = room.id;
+      setHasActiveRoom(true);
       setRoomId(room.id);
       if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
       setRoomType(room.mode);
@@ -285,18 +335,20 @@ export const GameProvider = ({ children }) => {
       setGameStatus('IN_PROGRESS');
     });
 
-    // Individual chat message (from any player or bot)
+    // Individual chat message (from any player or bot) — primary real-time chat delivery
     sock.on('chat:message', (msg) => {
-      if (msg.senderId === myPlayerId || msg.isUser) {
+      // Play correct sound: sent for YOUR messages, received for everyone else
+      if (msg.senderId === myPlayerId) {
         sounds.playMessageSent();
-      } else {
+      } else if (!msg.isSystem) {
         sounds.playMessageReceived();
       }
       setMessages(prev => {
-        // Avoid duplicate IDs
+        // Deduplicate by ID
         if (prev.some(m => m.id === msg.id)) return prev;
         return [...prev, msg];
       });
+      setChatStatusError('');
     });
 
     // Bot typing indicator
@@ -314,23 +366,35 @@ export const GameProvider = ({ children }) => {
       setPresenceList(list);
     });
 
-    // Round advanced
+    // Round advanced — merge new system messages, don't wholesale replace
     sock.on('game:round_advanced', ({ round, timeLeft: newTime, minWords: newMin, activeQuestion, messages: newMsgs }) => {
       setCurrentRound(round);
       setTimeLeft(newTime);
       setMinWords(newMin);
-      if (newMsgs?.length) setMessages(newMsgs);
+      if (newMsgs?.length) {
+        setMessages(prev => {
+          const existingIds = new Set(prev.map(m => m.id));
+          const additions = newMsgs.filter(m => !existingIds.has(m.id));
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      }
     });
 
     // Pick result
     sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs, efficiencyScore: eff, pickHistory: ph, lastAccusedSuspect: las, hiddenOneId: hId }) => {
       setStrikesRemaining(sr);
-      if (newMsgs?.length) setMessages(newMsgs);
+      if (newMsgs?.length) {
+        setMessages(prev => {
+          const existingIds = new Set(prev.map(m => m.id));
+          const additions = newMsgs.filter(m => !existingIds.has(m.id));
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      }
       if (ph) setPickHistory(ph);
       if (las) setLastAccusedSuspect(las);
       if (hId) setHiddenOneId(hId);
       if (status === 'VICTORY') {
-        if (eff !== undefined) setEfficiencyScore(eff); // BUG-007 FIX: set efficiency from server
+        if (eff !== undefined) setEfficiencyScore(eff);
         setGameStatus('VICTORY');
         sounds.playVictory();
         confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
@@ -346,12 +410,16 @@ export const GameProvider = ({ children }) => {
     // BUG-009 FIX: Word count violation — show visible UI feedback
     sock.on('chat:word_count_error', ({ message }) => {
       setChatWordCountError(message || 'Statement too short for current constraints.');
+      setChatStatusError(message || 'Statement could not be sent.');
       setTimeout(() => setChatWordCountError(''), 4000); // auto-clear after 4s
+      setTimeout(() => setChatStatusError(''), 4000);
     });
 
     // Error
     sock.on('error', ({ message }) => {
       console.error('[GameContext] Socket error:', message);
+      setChatStatusError(message || 'Message could not be sent.');
+      setTimeout(() => setChatStatusError(''), 4000);
     });
 
     return () => {
@@ -399,13 +467,9 @@ export const GameProvider = ({ children }) => {
   }, []);
 
   // ── joinRoom (for JOIN tab) ────────────────────────────────────────────────
-  const joinRoom = useCallback((targetRoomId, passcode) => {
+  const joinRoom = useCallback(async (targetRoomId, passcode) => {
+    const socket = await ensureSocketConnection(socketRef.current);
     return new Promise((resolve, reject) => {
-      if (!socketRef.current?.connected) {
-        reject(new Error('Connecting to server... please try again.'));
-        return;
-      }
-
       const playerPayload = {
         id: myPlayerId,
         name: userName,
@@ -415,7 +479,7 @@ export const GameProvider = ({ children }) => {
         isHost: false
       };
 
-      socketRef.current.emit('room:join', {
+      socket.emit('room:join', {
         roomId: targetRoomId,
         passcode,
         player: playerPayload
@@ -424,6 +488,7 @@ export const GameProvider = ({ children }) => {
       const onJoined = ({ room }) => {
         cleanup();
         activeRoomIdRef.current = room.id;
+        setHasActiveRoom(true);
         setRoomId(room.id);
         setRoomPassword(room.passcode);
         if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
@@ -431,6 +496,7 @@ export const GameProvider = ({ children }) => {
         setDifficulty(room.difficulty);
         setTeamSize(room.teamSize);
         setSuspects(room.suspects);
+        setMessages(room.messages || []);
         setGameStatus(room.status);
         resolve(room);
       };
@@ -441,12 +507,12 @@ export const GameProvider = ({ children }) => {
       };
 
       const cleanup = () => {
-        socketRef.current?.off('room:joined', onJoined);
-        socketRef.current?.off('error', onError);
+        socket.off('room:joined', onJoined);
+        socket.off('error', onError);
       };
 
-      socketRef.current.once('room:joined', onJoined);
-      socketRef.current.once('error', onError);
+      socket.once('room:joined', onJoined);
+      socket.once('error', onError);
 
       setTimeout(() => {
         cleanup();
@@ -456,16 +522,16 @@ export const GameProvider = ({ children }) => {
   }, [myPlayerId, userName, userAvatarId, userTitle]);
 
   // ── createLobby (Host initializes or updates room on server) ───────────────
-  const createLobby = useCallback((selectedMode, selectedDifficulty, selectedTeamSize, customPasscode, customRoomId) => {
+  const createLobby = useCallback(async (selectedMode, selectedDifficulty, selectedTeamSize, customPasscode, customRoomId) => {
     const mode = selectedMode || roomType;
     const diff = selectedDifficulty || difficulty;
     const size = selectedTeamSize || teamSize;
     const pass = customPasscode !== undefined ? customPasscode : roomPassword;
     const targetRoomId = customRoomId || roomId;
 
-    if (!socketRef.current?.connected) return Promise.resolve(null);
+    const socket = await ensureSocketConnection(socketRef.current);
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const config = {
         roomId: targetRoomId,
         hostId: myPlayerId,
@@ -480,10 +546,15 @@ export const GameProvider = ({ children }) => {
         initialStatus: mode === 'SOLO' ? 'IN_PROGRESS' : 'LOBBY'
       };
 
-      socketRef.current.emit('room:create', config);
-
-      socketRef.current.once('room:created', (room) => {
+      const cleanup = () => {
+        clearTimeout(timeout);
+        socket.off('room:created', onCreated);
+        socket.off('error', onError);
+      };
+      const onCreated = (room) => {
+        cleanup();
         activeRoomIdRef.current = room.id;
+        setHasActiveRoom(true);
         setRoomId(room.id);
         setRoomPassword(room.passcode);
         setHostPlayerId(room.hostPlayerId || myPlayerId);
@@ -491,11 +562,22 @@ export const GameProvider = ({ children }) => {
         setDifficulty(room.difficulty);
         setTeamSize(room.teamSize);
         setSuspects(room.suspects);
+        setMessages(room.messages || []);
         setGameStatus(room.status);
         resolve(room);
-      });
+      };
+      const onError = ({ message }) => {
+        cleanup();
+        reject(new Error(message || 'Unable to create the room.'));
+      };
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('Room creation timed out. Please try again.'));
+      }, 6000);
 
-      setTimeout(() => resolve(null), 3000);
+      socket.once('room:created', onCreated);
+      socket.once('error', onError);
+      socket.emit('room:create', config);
     });
   }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, roomId, teammates]);
 
@@ -809,6 +891,7 @@ export const GameProvider = ({ children }) => {
   // ── resetGame ─────────────────────────────────────────────────────────────
   const resetGame = useCallback(() => {
     activeRoomIdRef.current = null;
+    setHasActiveRoom(false);
     setGameStatus('LOBBY');
     setLastAccusedSuspect(null);
     setEfficiencyScore(0);
@@ -908,7 +991,7 @@ export const GameProvider = ({ children }) => {
       teammates, setTeammates, updateTeammate, randomizeSingleTeammate, randomizeTeammates,
       // Room
       roomId, setRoomId, roomPassword, setRoomPassword, isPrivateRoom, setIsPrivateRoom,
-      randomizeRoomSecurity, isBackendConnected, isSocketConnected, socketEpoch,
+      randomizeRoomSecurity, hasActiveRoom, isBackendConnected, isSocketConnected, socketEpoch,
       // Game State
       roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize,
       gameStatus, setGameStatus, startGame, createLobby, launchGameSession, joinRoom, resetGame,
@@ -926,7 +1009,8 @@ export const GameProvider = ({ children }) => {
       // Master Audio & Voice Toggles
       isAudioMuted, isVoiceMuted, toggleAudio, toggleVoice,
       // Chat
-      messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
+    messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
+    chatStatusError,
       // Presence
       presenceList,
     }}>
