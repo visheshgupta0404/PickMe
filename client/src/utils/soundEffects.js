@@ -5,7 +5,6 @@
  */
 
 const AUDIO_FILES = {
-  hover: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
   matchStart: new URL('../assets/audio/match-start.wav', import.meta.url).href,
   click: new URL('../assets/audio/button-hover.wav', import.meta.url).href,
   messageSent: new URL('../assets/audio/message-sent.ogg', import.meta.url).href,
@@ -29,7 +28,6 @@ export class SoundManager {
     this.isMuted = readPreference('pickme_sound_muted');
     this.isVoiceMuted = readPreference('pickme_voice_muted');
     this.clips = new Map();
-    this.lastHoverAt = -Infinity;
     this.isUnlocked = false;
     this.listeners = new Set();
     this.masterGain = null;
@@ -67,15 +65,10 @@ export class SoundManager {
   }
 
   playHover() {
-    if (this.isMuted || !this.isUnlocked) return;
-    const now = performance.now();
-    if (now - this.lastHoverAt < 100) return;
-    this.lastHoverAt = now;
-    this.playFile('hover', 0.25);
+    // Hover and focus remain silent; feedback is played only on click.
   }
 
   playMatchStart() {
-    this.clips.get('hover')?.pause();
     this.playFile('matchStart', 0.65);
   }
 
@@ -86,23 +79,13 @@ export class SoundManager {
       this.isUnlocked = true;
       if (!this.isMuted) this.getAudioContext();
     };
-    const hover = event => {
-      if (event.pointerType === 'touch') return;
-      const element = control(event.target);
-      if (enabled(element) && !element.contains(event.relatedTarget)) this.playHover();
-    };
-    const focus = event => { if (enabled(control(event.target))) this.playHover(); };
     const click = event => { if (enabled(control(event.target))) this.playClick(); };
     root.addEventListener('pointerdown', unlock, true);
     root.addEventListener('keydown', unlock, true);
-    root.addEventListener('pointerover', hover);
-    root.addEventListener('focusin', focus);
     root.addEventListener('click', click);
     return () => {
       root.removeEventListener('pointerdown', unlock, true);
       root.removeEventListener('keydown', unlock, true);
-      root.removeEventListener('pointerover', hover);
-      root.removeEventListener('focusin', focus);
       root.removeEventListener('click', click);
     };
   }

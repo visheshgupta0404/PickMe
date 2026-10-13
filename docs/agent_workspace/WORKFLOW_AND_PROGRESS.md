@@ -165,3 +165,5 @@ Work log: Downloaded official Interface Sounds and Digital Audio packs, selected
 Audio adjustment, 14 October 2026: At the user's clarified request, hover and keyboard focus now use the short `button-click.ogg` cue. The long original hover WAV is preserved but no longer loaded into the application. Other event sounds and the global mute controls remain in use. Frontend audio tests, lint and build verified.
 
 Follow-up audio swap, 14 October 2026: The original `button-hover.wav` now plays on button click, while `button-click.ogg` remains the hover/keyboard-focus cue. Other effects and master mute are unchanged. Frontend audio tests, lint and production build verified.
+
+Click-only feedback, 14 October 2026: Disabled hover and keyboard-focus playback at the user's request. The current click sound and game-event cues remain active under master mute. Audio tests, lint and build verified.
