@@ -7,7 +7,7 @@
 const AUDIO_FILES = {
   hover: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
   matchStart: new URL('../assets/audio/match-start.wav', import.meta.url).href,
-  click: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
+  click: new URL('../assets/audio/button-hover.wav', import.meta.url).href,
   messageSent: new URL('../assets/audio/message-sent.ogg', import.meta.url).href,
   messageReceived: new URL('../assets/audio/message-received.ogg', import.meta.url).href,
   strike: new URL('../assets/audio/strike-lost.ogg', import.meta.url).href,
