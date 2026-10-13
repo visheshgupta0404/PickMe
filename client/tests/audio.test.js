@@ -17,6 +17,9 @@ beforeEach(() => {
   const parameter = () => ({ value: 1, setValueAtTime(value) { this.value = value; }, cancelScheduledValues() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
   globalThis.window = { speechSynthesis: speech, AudioContext: class {
     constructor() { this.state = 'running'; this.currentTime = 1; this.destination = {}; }
+    sampleRate = 48000;
+    createBuffer(channels, length, sampleRate) { return { length, sampleRate, getChannelData: () => new Float32Array(length) }; }
+    createBufferSource() { const source = { playbackRate: { value: 1 }, stops: [], connect(target) { this.target = target; }, start(time) { this.startTime = time; }, stop(time) { this.stops.push(time); }, disconnect() {} }; sources.push(source); return source; }
     createGain() { const gain = { gain: parameter(), connect(target) { this.target = target; } }; gains.push(gain); return gain; }
     createOscillator() { const source = { frequency: parameter(), stops: [], connect(target) { this.target = target; }, start() {}, stop(time) { this.stops.push(time); }, disconnect() {} }; sources.push(source); return source; }
     resume() { return Promise.resolve(); }
@@ -79,4 +82,45 @@ test('browser autoplay rejection is handled without an unhandled promise', async
   clips[0].play = () => Promise.reject(new Error('NotAllowedError'));
   manager.lastClipAt.clear(); manager.playClick();
   await new Promise(resolve => setTimeout(resolve, 0));
+});
+
+test('typing emits one immediate short buffer per physical key, not repeats or input duplicates', () => {
+  const manager = new SoundManager();
+  const handlers = new Map();
+  const root = { addEventListener: (name, fn) => handlers.set(name, fn), removeEventListener: name => handlers.delete(name) };
+  const field = { tagName: 'INPUT', type: 'text', disabled: false, readOnly: false, closest: () => field };
+  const unbind = manager.bindInteractions(root);
+  handlers.get('pointerdown')({ target: field });
+  const cached = manager.keyboardBuffer;
+  handlers.get('keydown')({ target: field, key: 'a', timeStamp: 100 });
+  handlers.get('beforeinput')({ target: field, inputType: 'insertText', timeStamp: 101 });
+  assert.equal(sources.length, 1, 'keydown and beforeinput must not produce duplicate clicks');
+  assert.equal(sources[0].buffer, cached);
+  assert.equal(sources[0].startTime, manager.audioCtx.currentTime, 'no artificial scheduling delay');
+  assert.ok(cached.length / cached.sampleRate <= 0.033);
+  handlers.get('keydown')({ target: field, key: 'b', timeStamp: 110 });
+  assert.equal(sources.length, 2, 'rapid distinct keys are not throttled or restarted');
+  handlers.get('keydown')({ target: field, key: 'b', repeat: true, timeStamp: 500 });
+  handlers.get('beforeinput')({ target: field, inputType: 'insertText', timeStamp: 501 });
+  handlers.get('keydown')({ target: field, key: 'Shift', timeStamp: 510 });
+  handlers.get('keydown')({ target: field, key: 'v', ctrlKey: true, timeStamp: 520 });
+  assert.equal(sources.length, 2);
+  manager.toggleMute();
+  handlers.get('keydown')({ target: field, key: 'c', timeStamp: 600 });
+  assert.equal(sources.length, 2, 'master mute silences typing');
+  assert.ok(sources.every(source => source.stops.length > 0));
+  unbind(); assert.equal(handlers.size, 0);
+});
+
+test('soft-keyboard edits click once while paste and read-only fields stay silent', () => {
+  const manager = new SoundManager();
+  const handlers = new Map();
+  const field = { tagName: 'TEXTAREA', closest: () => field };
+  manager.bindInteractions({ addEventListener: (name, fn) => handlers.set(name, fn), removeEventListener() {} });
+  handlers.get('beforeinput')({ target: field, inputType: 'insertText', timeStamp: 100 });
+  assert.equal(sources.length, 1);
+  handlers.get('beforeinput')({ target: field, inputType: 'insertFromPaste', timeStamp: 101 });
+  field.readOnly = true;
+  handlers.get('keydown')({ target: field, key: 'a', timeStamp: 200 });
+  assert.equal(sources.length, 1);
 });

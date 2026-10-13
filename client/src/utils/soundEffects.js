@@ -33,6 +33,7 @@ export class SoundManager {
     this.masterGain = null;
     this.activeSources = new Set();
     this.lastClipAt = new Map();
+    this.keyboardBuffer = null;
   }
 
   subscribe(listener) {
@@ -72,20 +73,87 @@ export class SoundManager {
     this.playFile('matchStart', 0.65);
   }
 
+  prepareKeyboardBuffer(ctx) {
+    if (this.keyboardBuffer) return this.keyboardBuffer;
+    // A cached 32 ms switch click: crisp contact transient and damped housing
+    // resonance. No fetch, media decoder, timeout or playback queue per key.
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.032), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let seed = 719;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / ctx.sampleRate;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = seed / 2147483648 - 1;
+      const attack = Math.min(1, t / 0.0005);
+      samples[i] = attack * (0.11 * noise * Math.exp(-t * 420) +
+        0.055 * Math.sin(2 * Math.PI * 1850 * t) * Math.exp(-t * 210) +
+        0.035 * Math.sin(2 * Math.PI * 430 * t) * Math.exp(-t * 170));
+    }
+    this.keyboardBuffer = buffer;
+    return buffer;
+  }
+
+  playKeyPress() {
+    if (this.isMuted || !this.isUnlocked) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const source = ctx.createBufferSource();
+      source.buffer = this.prepareKeyboardBuffer(ctx);
+      source.playbackRate.value = 0.97 + Math.random() * 0.06;
+      source.connect(this.masterGain);
+      this.activeSources.add(source);
+      source.onended = () => { this.activeSources.delete(source); source.disconnect(); };
+      source.start(ctx.currentTime);
+    } catch { /* Audio must never interfere with typing. */ }
+  }
+
   bindInteractions(root = document) {
     const control = target => target?.closest?.('button, a[href], [role="button"]');
     const enabled = element => element && !element.disabled && element.getAttribute('aria-disabled') !== 'true';
     const unlock = () => {
       this.isUnlocked = true;
-      if (!this.isMuted) this.getAudioContext();
+      if (!this.isMuted) {
+        const ctx = this.getAudioContext();
+        if (ctx) this.prepareKeyboardBuffer(ctx);
+      }
+    };
+    const editable = target => {
+      const field = target?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]');
+      if (!field || field.disabled || field.readOnly) return null;
+      if (field.tagName === 'INPUT' && !['text', 'search', 'email', 'tel', 'url', 'password', 'number'].includes(field.type)) return null;
+      return field;
+    };
+    let lastKeyField = null;
+    let lastKeyAt = -Infinity;
+    const keydown = event => {
+      unlock();
+      const field = editable(event.target);
+      if (!field) return;
+      lastKeyField = field;
+      lastKeyAt = event.timeStamp;
+      if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key?.length !== 1 && !['Backspace', 'Delete', 'Enter'].includes(event.key)) return;
+      this.playKeyPress();
+    };
+    const beforeinput = event => {
+      const field = editable(event.target);
+      if (!field || event.isComposing || !['insertText', 'insertLineBreak', 'insertParagraph', 'deleteContentBackward', 'deleteContentForward'].includes(event.inputType)) return;
+      // Physical keyboards emit both events. Soft keyboards may emit only
+      // beforeinput; one edit gets one cue, never an extra input/change cue.
+      if (field === lastKeyField && event.timeStamp - lastKeyAt < 100) return;
+      unlock();
+      this.playKeyPress();
     };
     const click = event => { if (enabled(control(event.target))) this.playClick(); };
     root.addEventListener('pointerdown', unlock, true);
-    root.addEventListener('keydown', unlock, true);
+    root.addEventListener('keydown', keydown, true);
+    root.addEventListener('beforeinput', beforeinput, true);
     root.addEventListener('click', click);
     return () => {
       root.removeEventListener('pointerdown', unlock, true);
-      root.removeEventListener('keydown', unlock, true);
+      root.removeEventListener('keydown', keydown, true);
+      root.removeEventListener('beforeinput', beforeinput, true);
       root.removeEventListener('click', click);
     };
   }
@@ -94,7 +162,7 @@ export class SoundManager {
     if (!this.audioCtx) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
-        this.audioCtx = new AudioContextClass();
+        this.audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
         this.masterGain = this.audioCtx.createGain();
         this.masterGain.gain.value = this.isMuted ? 0 : 1;
         this.masterGain.connect(this.audioCtx.destination);
