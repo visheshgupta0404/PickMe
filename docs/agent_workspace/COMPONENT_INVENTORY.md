@@ -89,3 +89,9 @@ PickMe/
 - `client/src/assets/audio/*.ogg`: eight selected CC0 game-event cues, mapped in `Sounds/README.md`.
 - `Sounds/licenses/`: original Kenney license notices.
 - `client/tests/audio.test.js`: activation, master mute, synthesis cancellation, voice, duplicate-cue and autoplay-rejection regressions.
+
+## Live typing characters
+
+- `client/src/components/TypingAvatars.jsx`: original inline SVG character variants keyed by player identity, simultaneous typing strip, reduced-motion support.
+- `client/src/hooks/useTypingSignal.js`: first-edit signal, 1.2-second refresh throttle, 1.8-second idle stop and blur/unmount cleanup.
+- `server/src/socketHandlers.js`: authenticated transient room typing state, server identity and 3.5-second expiry.

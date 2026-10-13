@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { TypingAvatars } from '../components/TypingAvatars';
+import { useTypingSignal } from '../hooks/useTypingSignal';
 import { ChatScrollArea } from '../components/ChatScrollArea';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
@@ -47,9 +49,10 @@ export const LobbyPage = () => {
     suspects,
     resetGame,
     messages,
-    sendMessage
+    sendMessage, updateTyping, typingPlayers
   } = useGame();
 
+  const typing = useTypingSignal(updateTyping);
   const [copied, setCopied] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [lobbyChatText, setLobbyChatText] = useState('');
@@ -92,6 +95,7 @@ export const LobbyPage = () => {
   const handleSendLobbyMessage = async (e) => {
     e?.preventDefault?.();
     if (!lobbyChatText.trim()) return;
+    typing.stop();
     const draft = lobbyChatText;
     if (await sendMessage(draft.trim())) setLobbyChatText(previous => previous === draft ? '' : previous);
   };
@@ -463,13 +467,15 @@ export const LobbyPage = () => {
               </ChatScrollArea>
             </div>
 
+            <TypingAvatars players={typingPlayers} />
             {/* Input Form */}
             {chatStatusError && <p role="alert" className="shrink-0 max-h-16 overflow-y-auto text-rose-500 text-sm [overflow-wrap:anywhere]">{chatStatusError}</p>}
             <form onSubmit={handleSendLobbyMessage} className="shrink-0 flex min-w-0 gap-2 pt-2 border-t dark:border-slate-800 border-slate-200">
               <input
                 type="text"
                 value={lobbyChatText}
-                onChange={(e) => setLobbyChatText(e.target.value)}
+                onChange={(e) => { setLobbyChatText(e.target.value); typing.change(e.target.value); }}
+                onBlur={typing.stop}
                 aria-label="Lobby message"
                 maxLength={2000}
                 placeholder="Type a message to squad..."

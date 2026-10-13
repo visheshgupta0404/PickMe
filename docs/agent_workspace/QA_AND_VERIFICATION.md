@@ -32,3 +32,7 @@
 4. **ML Service Failure / Offline:**
    * *Trigger:* Python microservice is stopped or unreachable.
    * *Expected Behavior:* Backend gracefully falls back to heuristic rule-based score without crashing the room session.
+
+## Avatar typing acceptance
+
+Automated multiplayer checks verify membership enforcement, server-derived identity, room isolation, explicit stop, timeout and disconnect cleanup. Manual two-browser acceptance: type in either lobby or interrogation composer; the other player sees the original character and name. Continue typing to keep it visible, pause/blur/send to clear it, and type concurrently to show several characters. Scrollback remains in place and the composer remains inside its card. Reduced-motion preference disables character movement.

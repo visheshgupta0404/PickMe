@@ -51,3 +51,42 @@ test('16 clients in four rooms keep chat isolated and lobby seats reusable', { t
     stop(); await new Promise(resolve => server.close(resolve));
   }
 });
+
+
+test('typing is authenticated, room-scoped, identity-safe and cleaned up', { timeout: 12000 }, async () => {
+  const http = createServer();
+  const server = new Server(http);
+  const stop = registerSocketHandlers(server);
+  await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
+  const sockets = [];
+  try {
+    for (let i = 0; i < 3; i++) {
+      const socket = client(`http://127.0.0.1:${http.address().port}`, { reconnection: false });
+      sockets.push(socket); await once(socket, 'connect');
+    }
+    const [host, guest, outsider] = sockets;
+    const created = await call(host, 'room:create', { roomId: 'TYPING-TEST', teamSize: 4 });
+    const joined = await call(guest, 'room:join', { roomId: created.room.id, player: { name: 'Real Guest', avatarId: 'avatar_velvet_mask' } });
+    let foreignEvents = 0;
+    outsider.on('chat:typing:update', () => foreignEvents++);
+    assert.equal((await call(outsider, 'chat:typing', { roomId: created.room.id, active: true })).success, false);
+    const started = once(host, 'chat:typing:update');
+    assert.equal((await call(guest, 'chat:typing', { roomId: created.room.id, active: true, name: 'Spoofed', playerId: created.playerId })).success, true);
+    const [payload] = await started;
+    assert.deepEqual(payload.players, [{ playerId: joined.playerId, name: 'Real Guest', avatarId: 'avatar_velvet_mask' }]);
+    assert.equal(foreignEvents, 0);
+    const stopped = once(host, 'chat:typing:update');
+    await call(guest, 'chat:typing', { roomId: created.room.id, active: false });
+    assert.deepEqual((await stopped)[0].players, []);
+    await call(guest, 'chat:typing', { roomId: created.room.id, active: true });
+    const expired = once(host, 'chat:typing:update');
+    assert.deepEqual((await expired)[0].players, [], 'missing stop event expires on server');
+    await call(guest, 'chat:typing', { roomId: created.room.id, active: true });
+    const disconnected = once(host, 'chat:typing:update');
+    guest.disconnect();
+    assert.deepEqual((await disconnected)[0].players, []);
+  } finally {
+    for (const socket of sockets) socket.disconnect();
+    stop(); await new Promise(resolve => server.close(resolve));
+  }
+});

@@ -116,3 +116,7 @@ interface ChatMessage {
 | `POST` | `/api/rooms/:id/message` | `{ senderId, content, responseTimeSec }` | `{ message, updatedPickScore, roomState }` | Validates minimum word CSP constraint $\to$ Calls ML service $\to$ Triggers bot queue. |
 | `POST` | `/api/rooms/:id/pick` | `{ accuserPlayerId, accusedSuspectId }` | `{ result: 'CORRECT' \| 'WRONG', isCleared, strikesRemaining, roomState, finalScore? }` | Evaluates accusation, clears suspect if wrong, checks victory/defeat. |
 | `POST` | `/api/rooms/:id/next-round`| None | `{ roomState, activeQuestion }` | Scales timer (-5s) and min words (+5), advances topic tier. |
+
+## Transient typing protocol
+
+Authenticated clients emit `chat:typing` with `{ roomId, active: boolean }`. The server uses the socket membership identity and broadcasts `chat:typing:update` with `{ roomId, players: [{ playerId, name, avatarId }] }` only inside that room. No draft text or key values are transmitted. Active state expires after 3.5 seconds (checked each second), and is cleared on send, disconnect, leave or connection replacement. Typing is not persisted to the room store. Existing actor typing events retain their selected-avatar identity.

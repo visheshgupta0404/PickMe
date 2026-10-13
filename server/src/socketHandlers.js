@@ -14,6 +14,15 @@ export const registerSocketHandlers = (io) => {
   const busyBots = new Set();
   const jobs = new Set();
   const ipLimits = new Map();
+  const typing = new Map();
+  const broadcastTyping = roomId => io.to(roomId).emit('chat:typing:update', {
+    roomId, players: [...typing.values()].filter(p => p.roomId === roomId)
+      .map(({ playerId, name, avatarId }) => ({ playerId, name, avatarId })),
+  });
+  const stopTyping = socketId => {
+    const previous = typing.get(socketId);
+    if (previous) { typing.delete(socketId); broadcastTyping(previous.roomId); }
+  };
   const presence = roomId => [...memberships].filter(([, e]) => e.roomId === roomId).map(([socketId, e]) => {
     const room = getRoom(roomId);
     return { socketId, playerId: e.playerId, name: e.name, avatarId: e.avatarId,
@@ -27,6 +36,7 @@ export const registerSocketHandlers = (io) => {
   const detach = (socket, revoke = false) => {
     const e = memberships.get(socket.id);
     if (!e) return;
+    stopTyping(socket.id);
     memberships.delete(socket.id);
     socket.leave(e.roomId);
     if (revoke) revokeSession(e.roomId, e.token);
@@ -43,12 +53,14 @@ export const registerSocketHandlers = (io) => {
     if (previous && (previous.roomId !== room.id || previous.playerId !== player.id)) detach(socket);
     // A resumed credential replaces an older connection, never duplicates a seat.
     for (const [id, e] of memberships) if (id !== socket.id && e.roomId === room.id && e.playerId === player.id) {
+      stopTyping(id);
       memberships.delete(id);
       io.sockets.sockets.get(id)?.disconnect(true);
     }
     memberships.set(socket.id, { roomId: room.id, playerId: player.id, token,
       name: player.name, avatarId: player.avatarId, busy: false });
     socket.join(room.id);
+    broadcastTyping(room.id);
     if (!presence(room.id).some(p => p.playerId === getRoom(room.id)?.hostPlayerId)) transferRoomHost(room.id, player.id);
   };
   const member = (socket, roomId, host = false) => {
@@ -117,6 +129,10 @@ export const registerSocketHandlers = (io) => {
   const clock = setInterval(() => {
     try {
       expireRooms();
+      for (const [id, entry] of typing) {
+        const room = getRoom(entry.roomId);
+        if (entry.until <= Date.now() || !room || ![RoomStatus.LOBBY, RoomStatus.IN_PROGRESS].includes(room.status)) stopTyping(id);
+      }
       for (const room of getActiveRooms()) {
         if (room.status === RoomStatus.IN_PROGRESS && room.roundEndsAt <= Date.now()) {
           advanceNextRound(room.id);
@@ -211,8 +227,20 @@ export const registerSocketHandlers = (io) => {
       io.to(room.id).emit('game:pick:result', room);
       return { room };
     }, 2, 1000);
+    handle('chat:typing', ({ roomId, active }) => {
+      const { e, room } = member(socket, roomId);
+      if (typeof active !== 'boolean') throw new Error('Invalid typing state.');
+      if (!active || ![RoomStatus.LOBBY, RoomStatus.IN_PROGRESS].includes(room.status)) stopTyping(socket.id);
+      else {
+        const wasTyping = typing.has(socket.id);
+        typing.set(socket.id, { roomId: room.id, playerId: e.playerId, name: e.name, avatarId: e.avatarId, until: Date.now() + 3500 });
+        if (!wasTyping) broadcastTyping(room.id);
+      }
+      return {};
+    }, 30, 10000);
     handle('chat:send', async ({ roomId, message }) => {
       const { e, room } = member(socket, roomId);
+      stopTyping(socket.id);
       const content = text(message?.content, 'Message', 2000);
       if (!content) throw new Error('Message cannot be empty.');
       if (![RoomStatus.LOBBY, RoomStatus.IN_PROGRESS].includes(room.status)) throw new Error('This match is closed for chat.');
