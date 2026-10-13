@@ -34,6 +34,7 @@ export class SoundManager {
     this.activeSources = new Set();
     this.lastClipAt = new Map();
     this.keyboardBuffer = null;
+    this.preloadPromise = null;
   }
 
   subscribe(listener) {
@@ -45,23 +46,48 @@ export class SoundManager {
     for (const listener of this.listeners) listener();
   }
 
+  preload() {
+    if (this.preloadPromise) return this.preloadPromise;
+    const ctx = this.getAudioContext();
+    if (!ctx) return Promise.resolve();
+    this.prepareKeyboardBuffer(ctx);
+    this.preloadPromise = Promise.all(Object.entries(AUDIO_FILES).map(async ([key, url]) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Audio unavailable');
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        // Skip leading silence across every channel without altering the asset.
+        let first = buffer.length;
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+          const samples = buffer.getChannelData(channel);
+          const index = samples.findIndex(sample => Math.abs(sample) > 0.001);
+          if (index >= 0) first = Math.min(first, index);
+        }
+        const offset = first < buffer.length ? Math.max(0, first - 1) / buffer.sampleRate : 0;
+        this.clips.set(key, { buffer, offset });
+      } catch { /* Use immediate synthesized feedback if loading fails. */ }
+    }));
+    return this.preloadPromise;
+  }
+
   playFile(key, volume) {
-    if (this.isMuted || !this.isUnlocked || typeof Audio === 'undefined') return;
+    if (this.isMuted || !this.isUnlocked) return;
     const now = performance.now();
-    const cooldown = key === 'strike' ? 250 : 60;
-    if (now - (this.lastClipAt.get(key) ?? -Infinity) < cooldown) return;
+    if (key === 'strike' && now - (this.lastClipAt.get(key) ?? -Infinity) < 250) return;
     this.lastClipAt.set(key, now);
     try {
-      let clip = this.clips.get(key);
-      if (!clip) {
-        clip = new Audio(AUDIO_FILES[key]);
-        clip.preload = 'auto';
-        this.clips.set(key, clip);
-      }
-      clip.pause();
-      clip.currentTime = 0;
-      clip.volume = volume;
-      clip.play()?.catch(() => { /* Browsers may deny autoplay; never interrupt the game. */ });
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const clip = this.clips.get(key);
+      const source = ctx.createBufferSource();
+      source.buffer = clip?.buffer ?? this.prepareKeyboardBuffer(ctx);
+      const gain = ctx.createGain();
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(this.masterGain);
+      this.activeSources.add(source);
+      source.onended = () => { this.activeSources.delete(source); source.disconnect(); gain.disconnect(); };
+      source.start(ctx.currentTime, clip?.offset ?? 0);
     } catch { /* Unavailable media does not block gameplay. */ }
   }
 
@@ -109,6 +135,8 @@ export class SoundManager {
   }
 
   bindInteractions(root = document) {
+    // Decode while the page opens, rather than when the player requests a cue.
+    void this.preload();
     const control = target => target?.closest?.('button, a[href], [role="button"]');
     const enabled = element => element && !element.disabled && element.getAttribute('aria-disabled') !== 'true';
     const unlock = () => {
@@ -168,7 +196,7 @@ export class SoundManager {
         this.masterGain.connect(this.audioCtx.destination);
       }
     }
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+    if (this.isUnlocked && this.audioCtx && this.audioCtx.state === 'suspended') {
       this.audioCtx.resume().catch(() => {});
     }
     return this.audioCtx;
@@ -185,7 +213,6 @@ export class SoundManager {
     this.isMuted = !this.isMuted;
     savePreference('pickme_sound_muted', this.isMuted);
     if (this.isMuted) {
-      for (const clip of this.clips.values()) { clip.pause(); clip.currentTime = 0; }
       if (this.masterGain) {
         this.masterGain.gain.cancelScheduledValues(this.audioCtx.currentTime);
         this.masterGain.gain.setValueAtTime(0, this.audioCtx.currentTime);

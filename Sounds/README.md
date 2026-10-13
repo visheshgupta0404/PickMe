@@ -26,8 +26,12 @@ Eight selected files are bundled locally; there are no runtime requests to the s
 | Victory | `victory.ogg` | `powerUp3.ogg` | Digital Audio |
 | Defeat | `defeat.ogg` | `lowDown.ogg` | Digital Audio |
 
-Sources: [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) and [Kenney Digital Audio](https://kenney.nl/assets/digital-audio). Scan, radio and perk effects remain synthesized through one master gain. The navbar **Mute all audio** button pauses/resets every playing file, stops scheduled synthesizer notes, silences the master output and cancels dispatcher speech. Unmuting allows new effects; it does not resume canceled notes. Voice retains its separate preference beneath the master switch.
+Sources: [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) and [Kenney Digital Audio](https://kenney.nl/assets/digital-audio). Scan, radio and perk effects remain synthesized through one master gain. The navbar **Mute all audio** button stops every active decoded clip, stops scheduled synthesizer notes, silences the master output and cancels dispatcher speech. Unmuting allows new effects; it does not resume canceled notes. Voice retains its separate preference beneath the master switch.
 
 ## Mechanical typing feedback
 
 Editable text fields use a generated 32 ms mechanical-style switch click, cached as a Web Audio buffer on the first interaction. Each physical text/edit keypress starts a separate buffer at the audio context's current time; rapid keys are not throttled or restarted. Held-key repeats, modifiers, shortcuts, paste, read-only fields and duplicate `beforeinput` events do not add clicks. Soft-keyboard edits use `beforeinput` when no physical keydown is present. The master mute stops active key clicks and prevents new ones. No key values are recorded or sent to generate the cue.
+
+## Immediate playback
+
+All active file cues are fetched and decoded when interaction handlers mount. Playback starts from cached Web Audio buffers at `AudioContext.currentTime`, with leading silence skipped. Rapid distinct clicks have no cooldown; duplicate strike notifications are still suppressed. Loading never queues a late sound: a short cached synthesized transient plays immediately if an asset is not ready. Master mute stops all active sources. Hover stays silent. Browser activation, audio hardware and native speech synthesis can still introduce external latency; confirmed game events sound when their server event arrives.

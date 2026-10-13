@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { SoundManager } from '../src/utils/soundEffects.js';
 
 let clips, sources, gains, speech, stored;
-const saved = { Audio: globalThis.Audio, window: globalThis.window, localStorage: globalThis.localStorage, SpeechSynthesisUtterance: globalThis.SpeechSynthesisUtterance };
+const saved = { Audio: globalThis.Audio, window: globalThis.window, localStorage: globalThis.localStorage, SpeechSynthesisUtterance: globalThis.SpeechSynthesisUtterance, fetch: globalThis.fetch };
 beforeEach(() => {
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
   clips = []; sources = []; gains = []; stored = new Map();
   speech = { cancelled: 0, spoken: 0, cancel() { this.cancelled++; }, getVoices: () => [], speak() { this.spoken++; } };
   globalThis.localStorage = { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) };
@@ -19,8 +20,9 @@ beforeEach(() => {
     constructor() { this.state = 'running'; this.currentTime = 1; this.destination = {}; }
     sampleRate = 48000;
     createBuffer(channels, length, sampleRate) { return { length, sampleRate, getChannelData: () => new Float32Array(length) }; }
-    createBufferSource() { const source = { playbackRate: { value: 1 }, stops: [], connect(target) { this.target = target; }, start(time) { this.startTime = time; }, stop(time) { this.stops.push(time); }, disconnect() {} }; sources.push(source); return source; }
-    createGain() { const gain = { gain: parameter(), connect(target) { this.target = target; } }; gains.push(gain); return gain; }
+    async decodeAudioData() { return { length: 100, sampleRate: 48000, numberOfChannels: 1, getChannelData: () => Float32Array.from({ length: 100 }, (_, i) => i < 48 ? 0 : 0.2) }; }
+    createBufferSource() { const source = { playbackRate: { value: 1 }, stops: [], connect(target) { this.target = target; }, start(time, offset) { this.startTime = time; this.offset = offset; }, stop(time) { this.stops.push(time); }, disconnect() {} }; sources.push(source); return source; }
+    createGain() { const gain = { disconnect() {}, gain: parameter(), connect(target) { this.target = target; } }; gains.push(gain); return gain; }
     createOscillator() { const source = { frequency: parameter(), stops: [], connect(target) { this.target = target; }, start() {}, stop(time) { this.stops.push(time); }, disconnect() {} }; sources.push(source); return source; }
     resume() { return Promise.resolve(); }
   } };
@@ -31,19 +33,23 @@ afterEach(() => {
   }
 });
 
-test('bundled events stay silent until activation and stop under master mute', () => {
+test('predecoded cues start immediately, trim silence, allow rapid clicks and obey mute', async () => {
   const manager = new SoundManager();
-  manager.playVictory(); assert.equal(clips.length, 0);
+  await manager.preload();
+  assert.equal(manager.clips.size, 9);
+  manager.playVictory(); assert.equal(sources.length, 0);
   manager.isUnlocked = true;
   manager.playMessageSent(); manager.playMessageReceived(); manager.playVictory(); manager.playDefeat(); manager.playHeartbeat(); manager.playGrillWhoosh();
-  assert.equal(clips.length, 6);
-  assert.ok(clips.some(clip => clip.src.endsWith('/victory.ogg')));
+  manager.playClick(); manager.playClick();
+  assert.equal(sources.length, 8);
+  assert.ok(sources.every(source => source.startTime === manager.audioCtx.currentTime));
+  assert.ok(sources.every(source => source.offset === 47 / 48000));
+  assert.equal(clips.length, 0, 'no HTML media startup on events');
   manager.toggleMute();
-  assert.ok(clips.every(clip => clip.pauses >= 2 && clip.currentTime === 0));
-  const attempts = clips.reduce((total, clip) => total + clip.plays, 0);
-  manager.playHover(); manager.playMatchStart(); manager.playClick(); manager.playMessageReceived();
-  assert.equal(clips.reduce((total, clip) => total + clip.plays, 0), attempts);
-  assert.equal(new SoundManager().getMuted(), true, 'mute preference survives reload');
+  assert.ok(sources.every(source => source.stops.length === 1));
+  manager.playMatchStart(); manager.playClick();
+  assert.equal(sources.length, 8);
+  assert.equal(new SoundManager().getMuted(), true);
 });
 
 test('master mute kills active and scheduled synthesis and speech without resuming old effects', () => {
@@ -69,19 +75,22 @@ test('master mute kills active and scheduled synthesis and speech without resumi
 test('duplicate strike notifications produce one cue and mute subscribers stay synchronized', () => {
   const manager = new SoundManager(); manager.isUnlocked = true;
   manager.playStrikeLost(); manager.playStrikeShatter();
-  assert.equal(clips.length, 1); assert.equal(clips[0].plays, 1);
+  assert.equal(sources.length, 1);
   let notices = 0;
   const off = manager.subscribe(() => notices++);
   manager.toggleMute(); manager.toggleVoice(); assert.equal(notices, 2);
   off(); manager.toggleMute(); assert.equal(notices, 2);
 });
 
-test('browser autoplay rejection is handled without an unhandled promise', async () => {
+test('loading failure uses immediate fallback and never replays an old event', async () => {
   const manager = new SoundManager(); manager.isUnlocked = true;
+  globalThis.fetch = async () => { throw new Error('Unavailable'); };
   manager.playClick();
-  clips[0].play = () => Promise.reject(new Error('NotAllowedError'));
-  manager.lastClipAt.clear(); manager.playClick();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].startTime, manager.audioCtx.currentTime);
+  await manager.preload();
+  assert.equal(sources.length, 1);
+  assert.equal(manager.clips.size, 0);
 });
 
 test('typing emits one immediate short buffer per physical key, not repeats or input duplicates', () => {
