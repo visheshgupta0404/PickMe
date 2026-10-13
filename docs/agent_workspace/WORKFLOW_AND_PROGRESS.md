@@ -181,3 +181,5 @@ Avatar typing indicators, 14 October 2026: Added original deterministic SVG char
 Simplified typing avatars, 14 October 2026: Replaced the keyboard/body illustration with a compact 48-pixel cartoon portrait and a three-dot typing bubble. Kept distinct identity-based faces, player names, both chat locations and reduced-motion handling. Frontend lint and production build passed.
 
 Forest-spirit typing artwork, 14 October 2026: Replaced gendered human portraits with four original hand-painted, gender-neutral forest creatures (moss, moon-cloud, mushroom and river). Generated a transparent atlas with built-in image_gen, inspected the artwork, and saved it inside the frontend assets with its prompt. Stable identity hashes select a creature; names distinguish shared variants. Gentle bobbing and green typing bubbles respect reduced motion. Frontend lint and production build passed.
+
+Typing avatar style reverted, 14 October 2026: Restored the compact cartoon portraits and three-dot bubbles from 594431a at the user's request. Forest artwork remains retained as an unused asset. Live typing behavior remains intact. Frontend lint and production build passed.
