@@ -1,11 +1,11 @@
 /**
  * soundEffects.js
- * Bundled user-provided hover/start WAVs plus synthesized game effects.
+ * Bundled match-start WAV, short CC0 interface cues and synthesized effects.
  * Asset URLs are fingerprinted by Vite and included in Docker/static builds.
  */
 
 const AUDIO_FILES = {
-  hover: new URL('../assets/audio/button-hover.wav', import.meta.url).href,
+  hover: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
   matchStart: new URL('../assets/audio/match-start.wav', import.meta.url).href,
   click: new URL('../assets/audio/button-click.ogg', import.meta.url).href,
   messageSent: new URL('../assets/audio/message-sent.ogg', import.meta.url).href,

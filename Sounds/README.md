@@ -4,7 +4,7 @@ The original user-provided WAV files are retained here. Identical copies with de
 
 | Original filename | Bundled filename | Game event |
 | --- | --- | --- |
-| `soound if hover from buttons.wav` | `button-hover.wav` | Enter an enabled button/link or focus it with the keyboard |
+| `soound if hover from buttons.wav` | `button-hover.wav` | Retained original; inactive after replacement with the shorter click cue |
 | `sound for starting the match.wav` | `match-start.wav` | Server confirms that the room's match has started |
 
 The master sound toggle controls both clips and stops active file playback when muted. Hover is throttled and does not repeat when moving between a button's children. The start cue plays once per match on participating clients, not on room creation, refresh or ordinary state updates. Browsers may require a click/key interaction before audio is allowed; blocked playback never interrupts gameplay.
@@ -17,7 +17,7 @@ Eight selected files are bundled locally; there are no runtime requests to the s
 
 | Game event | Bundled file | Original file | Pack |
 | --- | --- | --- | --- |
-| Button click | `button-click.ogg` | `click_001.ogg` | Interface Sounds |
+| Button hover, keyboard focus and click | `button-click.ogg` | `click_001.ogg` | Interface Sounds |
 | Message sent | `message-sent.ogg` | `select_002.ogg` | Interface Sounds |
 | Message received | `message-received.ogg` | `confirmation_001.ogg` | Interface Sounds |
 | Wrong accusation | `strike-lost.ogg` | `error_005.ogg` | Interface Sounds |

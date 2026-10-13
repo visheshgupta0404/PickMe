@@ -161,3 +161,5 @@ Work log: Added the 1.10-second button-hover and 0.83-second match-start sounds 
 - [x] Add four audio regression scenarios to frontend CI; verify lint and bundled production assets.
 
 Work log: Downloaded official Interface Sounds and Digital Audio packs, selected eight small OGG assets (about 58 KB total), and connected them to existing game events. Enabled click feedback through the shared interaction handler. Replaced AudioContext suspension with a shared master gain and immediate cancellation of active/scheduled oscillators. All sound entry points remain guarded by master mute; navbar and room-header controls share the same state. Audio regression checks use mocked browser media APIs and do not certify speaker output.
+
+Audio adjustment, 14 October 2026: At the user's clarified request, hover and keyboard focus now use the short `button-click.ogg` cue. The long original hover WAV is preserved but no longer loaded into the application. Other event sounds and the global mute controls remain in use. Frontend audio tests, lint and build verified.
