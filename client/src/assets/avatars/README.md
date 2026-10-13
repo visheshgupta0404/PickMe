@@ -1,0 +1,7 @@
+# Forest typing spirits
+
+`forest-spirits.png` is a transparent 2×2 atlas of original gender-neutral creatures generated with the built-in image_gen tool. TypingAvatars selects a stable quadrant from the player identity; player names distinguish people who share a creature. CSS displays each quadrant without modifying the source image. Reduced-motion preference disables movement.
+
+Final generation prompt:
+
+Use case: stylized-concept. Asset type: square transparent 2x2 sprite atlas for tiny chat typing avatars. Create four original gender-neutral whimsical forest spirits with warm Ghibli-inspired hand-painted watercolor animation charm, expressive eyes and softly textured simple silhouettes. Top left: round sage moss spirit with leaf ears, curious sideways smile. Top right: cream moon-cloud spirit with fluffy silhouette, tiny gold star tuft, delighted expression. Bottom left: terracotta mushroom spirit with little spotted cap, quietly mischievous eyes. Bottom right: blue river-drop spirit with fin-like leaf arms, dreamy expression. Each is a creature, no humans, no gender markers, no glasses, no clothing, no keyboard. Four equally sized square cells, exactly centered in their own quadrant, generous transparent padding so no artwork touches quadrant boundaries. Identical visual scale, full creature visible, readable at 64px. Transparent background, no background scenery, no frames, no dividers, no text, no watermark, no existing franchise characters.
