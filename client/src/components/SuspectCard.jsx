@@ -48,7 +48,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
         text: 'text-rose-500 dark:text-rose-400',
         bg: 'bg-rose-500',
         barGlow: 'shadow-tactical-crimson',
-        label: '🔴 High Bot Suspicion',
+        label: '🔴 High Statement Suspicion',
         border: 'border-rose-500/50'
       };
     }
@@ -237,7 +237,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
           <Eye size={14} />
         </button>
 
-        {!isUser && (
+        {!isUser && suspect.isBot && (
           <>
             <motion.button
               type="button"

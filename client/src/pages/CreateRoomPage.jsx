@@ -45,8 +45,8 @@ export const CreateRoomPage = () => {
   }];
 
   const DIFFICULTIES = [
-    { id: 'EASY', label: 'Easy', time: '90s', strikes: '3 strikes' },
-    { id: 'MEDIUM', label: 'Medium', time: '60s', strikes: '2 strikes' },
+    { id: 'EASY', label: 'Easy', time: '90s', strikes: `${Math.min(4, Math.max(2, Math.floor(teamSize / 2)))} strikes` },
+    { id: 'MEDIUM', label: 'Medium', time: '60s', strikes: `${Math.max(2, Math.floor(teamSize / 3))} strikes` },
     { id: 'HARD', label: 'Hard', time: '45s', strikes: '1 strike' }
   ];
 

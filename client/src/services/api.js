@@ -1,4 +1,4 @@
-const SERVER_BASE = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
+const SERVER_BASE = import.meta.env.VITE_SERVER_URL || (import.meta.env.PROD ? window.location.origin : 'http://localhost:5000');
 const API_BASE_URL = `${SERVER_BASE}/api`;
 
 export const checkServerHealth = async () => {

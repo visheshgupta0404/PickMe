@@ -66,7 +66,7 @@ export const RulesPage = () => {
             <Cpu size={18} />
           </div>
           <div className="text-sm dark:text-slate-200 text-slate-800 leading-relaxed font-sans">
-            One suspect seated at your table is secretly an <strong>AI Synthetic Agent</strong> trained to emulate human conversation, make intentional typos, and disguise its artificial nature. Your squad's objective is to interrogate the room, detect behavioral anomalies, and execute an accusation before the clock runs out.
+            One AI suspect is assigned the hidden infiltrator role. Other bots are ordinary suspects, and humans investigate together. Dialogue uses scripted personas by default or a configured language model. Ask questions, compare claims and make an accusation before your strikes run out. The server advances rounds automatically; suspicion scores are experimental clues.
           </div>
         </div>
 

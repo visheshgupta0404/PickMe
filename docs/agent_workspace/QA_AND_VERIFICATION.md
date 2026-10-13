@@ -1,5 +1,7 @@
 # QA_AND_VERIFICATION.md — Quality Assurance & Acceptance Testing
 
+> Current release contract (14 October 2026): AI Infiltrator only; server-issued sessions; no unauthenticated REST mutations; server deadlines; natural chat with no word-count blocking. The older matrix below is historical. Use `server/tests/*.test.js`, `ml_service/tests/test_release.py`, client lint/build and `RELEASE_AUDIT.md` for current acceptance. Tests must fail the process on failed assertions. Live-model quality, public hosting and actual-device usability remain separate release gates.
+
 ---
 
 ## 🧪 Acceptance Criteria Matrix

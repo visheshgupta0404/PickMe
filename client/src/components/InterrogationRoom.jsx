@@ -13,14 +13,14 @@ import { Users, AlertOctagon } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export const InterrogationRoom = () => {
-  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, gameStatus, activeAccuseModal } = useGame();
+  const { suspects, setActiveAccuseModal, teamSize, strikesRemaining, gameStatus, activeAccuseModal, actorMode, isSocketConnected } = useGame();
 
   const [isShaking, setIsShaking] = useState(false);
   const [showRedFlash, setShowRedFlash] = useState(false);
   const [strikeAlertMessage, setStrikeAlertMessage] = useState('');
   const prevStrikesRef = useRef(strikesRemaining);
 
-  const activeSuspectsCount = suspects.filter(s => !s.isCleared).length;
+  const activeSuspectsCount = suspects.filter(s => s.isBot && !s.isCleared).length;
 
   // Detect strike loss: trigger physical screen shake, red vignette flash & audio crunch
   useEffect(() => {
@@ -73,6 +73,11 @@ export const InterrogationRoom = () => {
       <div className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-6">
         {/* 1. Header Tactical Bar */}
         <RoomHeader />
+        <p role="status" className="text-xs dark:text-slate-300 text-slate-600">
+          {isSocketConnected ? 'Connected to shared room.' : 'Disconnected — actions require reconnection.'}
+          {' '}Dialogue: {actorMode === 'SCRIPTED' ? 'scripted personas' : 'language model with scripted fallback'}.
+          {' '}Suspicion scores are experimental clues, not proof. Chat may be sent to the configured model provider.
+        </p>
 
         {/* 2. Tactical Metrics Row */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">

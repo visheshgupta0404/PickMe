@@ -2,6 +2,8 @@
 
 This guide maps all nine supplied syllabus units to PickMe, explains which topics fit the project, and separates existing code from recommended additions. It is a scope proposal, not evidence that the additions have been implemented. Your instructor's marking rubric determines compulsory coverage; the syllabus alone does not require every algorithm in one project.
 
+**Release update, 14 October 2026:** The initial implementation audit below describes the pre-repair baseline. The release repair now adds an optional LLM adapter with labeled fallback, removes role-dependent scoring, and evaluates the classifier on a disjoint 21/9 curated split. Formal search, planning, CSP solving and claim reasoning remain proposals. See [the release audit](../agent_workspace/RELEASE_AUDIT.md) for current code status and limitations.
+
 ## Recommended project scope
 
 Present PickMe as **an explainable AI assisted social deduction game**. Humans interrogate persona bots to identify one hidden AI infiltrator. Because ordinary bots are also present, identifying machine generated text does not establish which bot has the hidden role. Keep the classification target explicit: the current training labels represent innocent versus infiltrator style statements, not a validated human versus AI detector.

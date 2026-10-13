@@ -58,11 +58,11 @@ export const TimerConstraintBar = () => {
         <motion.button
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
-          onClick={advanceToNextRound}
+          disabled
           className="px-3.5 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-500/40 dark:text-amber-300 bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800"
         >
           <FastForward size={14} />
-          <span>Escalate Cycle →</span>
+          <span>Server advances rounds</span>
         </motion.button>
       </div>
 

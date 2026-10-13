@@ -3,7 +3,6 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
-import { TeammateEditorModal } from '../components/TeammateEditorModal';
 import {
   Shield,
   Bot,
@@ -38,6 +37,8 @@ export const LobbyPage = () => {
     setRoomId,
     roomPassword,
     hasActiveRoom,
+    isRecovering,
+    chatStatusError,
     gameStatus,
     launchGameSession,
     isHost,
@@ -69,6 +70,7 @@ export const LobbyPage = () => {
   // Context is intentionally in-memory. After a page refresh there is no
   // verified room membership, so never render a lobby using newly generated
   // draft credentials. The player must join again with a valid invite.
+  if (isRecovering) return <p className="p-8 text-center" role="status">Restoring your room session…</p>;
   if (!hasActiveRoom) {
     return <Navigate to="/join" replace />;
   }
@@ -79,17 +81,18 @@ export const LobbyPage = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleStartGame = () => {
+  const handleStartGame = async () => {
     if (!isHost) return;
     setIsStarting(true);
-    launchGameSession();
+    try { await launchGameSession(); } catch { /* Context displays the server error. */ }
+    finally { setIsStarting(false); }
   };
 
-  const handleSendLobbyMessage = (e) => {
+  const handleSendLobbyMessage = async (e) => {
     e?.preventDefault?.();
     if (!lobbyChatText.trim()) return;
-    sendMessage(lobbyChatText.trim());
-    setLobbyChatText('');
+    const draft = lobbyChatText;
+    if (await sendMessage(draft.trim())) setLobbyChatText(previous => previous === draft ? '' : previous);
   };
 
   const handleSendQuickReaction = (reactionText) => {
@@ -460,6 +463,7 @@ export const LobbyPage = () => {
             </div>
 
             {/* Input Form */}
+            {chatStatusError && <p role="alert" className="text-rose-500 text-sm">{chatStatusError}</p>}
             <form onSubmit={handleSendLobbyMessage} className="flex gap-2 pt-2 border-t dark:border-slate-800 border-slate-200">
               <input
                 type="text"
@@ -479,14 +483,6 @@ export const LobbyPage = () => {
         </div>
       </div>
 
-      {/* Teammate Dossier Customizer Modal */}
-      <TeammateEditorModal
-        teammate={editingTeammate}
-        isOpen={Boolean(editingTeammate)}
-        onClose={() => setEditingTeammate(null)}
-        onSave={updateTeammate}
-        onRandomizeSingle={randomizeSingleTeammate}
-      />
     </div>
   );
 };

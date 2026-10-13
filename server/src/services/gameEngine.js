@@ -1,8 +1,10 @@
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { generateClassyPersona, PERSONALITIES } from '../data/namesAndPersonas.js';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { loadRooms, saveRooms } from './roomStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,7 +12,17 @@ const questionsPath = path.join(__dirname, '../data/questionBank.json');
 const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
 
 // In-Memory Active Room Store
-const activeRooms = new Map();
+const activeRooms = new Map(loadRooms().map(room => [room.id, room]));
+export const persistRooms = () => saveRooms(activeRooms);
+const commitRoom = room => { pruneMessages(room); persistRooms(); return sanitizeRoomState(room); };
+export const expireRooms = (now = Date.now()) => {
+  let changed = false;
+  for (const [id, room] of activeRooms) {
+    if (now - room.createdAt > 6 * 60 * 60 * 1000) { activeRooms.delete(id); changed = true; }
+  }
+  if (changed) persistRooms();
+};
+export const getActiveRooms = () => [...activeRooms.values()];
 
 // ── Room Status Enum ────────────────────────────────────────────────────────
 export const RoomStatus = Object.freeze({
@@ -65,25 +77,22 @@ export const findActiveRoom = (rawRoomId) => {
  * Throws if the supplied passcode is invalid.
  */
 const validatePasscode = (room, supplied) => {
-  if (!room.passcode) return; // no passcode set → open room
-  const expected = String(room.passcode).trim();
-  const provided = supplied != null ? String(supplied).trim() : '';
-  if (provided && provided !== expected) {
-    throw new Error(`Invalid passcode. Access denied.`);
-  }
+  if (!room.passcodeHash) return;
+  const provided = typeof supplied === 'string' ? supplied.trim() : '';
+  if (!provided || provided.length > 64) throw new Error('Invalid passcode. Access denied.');
+  const actual = scryptSync(provided, room.passcodeSalt, 32);
+  if (!timingSafeEqual(actual, Buffer.from(room.passcodeHash, 'hex'))) throw new Error('Invalid passcode. Access denied.');
 };
 
 /**
  * Pick the Hidden One from available bot suspects (never the host).
- * Mutates the chosen suspect's pickScore to a "guilty" range (70-90).
+ * Never changes observable scores based on the private role.
  */
 const assignHiddenOne = (room) => {
   let candidates = room.suspects.filter(s => s.isBot);
-  if (candidates.length === 0) candidates = room.suspects.filter(s => s.id !== room.hostPlayerId);
-  if (candidates.length === 0) candidates = [...room.suspects];
+  if (candidates.length === 0) throw new Error('Keep at least one AI seat for the infiltrator.');
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
   room.hiddenOneId = chosen.id;
-  chosen.pickScore = Math.floor(Math.random() * 20) + 70;
 };
 
 /**
@@ -92,10 +101,8 @@ const assignHiddenOne = (room) => {
  */
 const calcEfficiencyScore = (room) => {
   const base = room.difficulty === 'HARD' ? 5000 : room.difficulty === 'MEDIUM' ? 3500 : 2000;
-  const strikBonus   = room.strikesRemaining * 400;
-  const msgPenalty   = Math.min(room.messages.length * 12, 1500);
-  const roundPenalty = (room.currentRound - 1) * 150;
-  return Math.max(0, base + strikBonus - msgPenalty - roundPenalty);
+  const seconds = Math.floor((Date.now() - room.startedAt) / 1000);
+  return Math.max(0, base - (room.humanMessageCount || 0) * 10 - seconds * 2 + room.strikesRemaining * 250);
 };
 
 /**
@@ -105,7 +112,7 @@ const calcEfficiencyScore = (room) => {
 const pruneMessages = (room) => {
   if (room.messages.length > MAX_MSG_HISTORY) {
     const pruned = room.messages.splice(0, room.messages.length - MAX_MSG_HISTORY);
-    room.archivedMessages = (room.archivedMessages || []).concat(pruned);
+    room.archivedMessages = (room.archivedMessages || []).concat(pruned).slice(-160);
   }
 };
 
@@ -119,12 +126,16 @@ export const sanitizeRoomState = (room) => {
     mode:              room.mode,
     difficulty:        room.difficulty,
     teamSize:          room.teamSize,
-    passcode:          room.passcode,
+    requiresPasscode:  Boolean(room.passcodeHash),
     status:            room.status,
     currentRound:      room.currentRound,
-    timeLeft:          room.timeLeft,
+    timeLeft:          room.status === RoomStatus.IN_PROGRESS ? Math.max(0, Math.ceil((room.roundEndsAt - Date.now()) / 1000)) : room.timeLeft,
+    roundEndsAt:       room.roundEndsAt,
+    serverTime:        Date.now(),
+    actorMode:         process.env.ACTOR_API_URL && process.env.ACTOR_MODEL ? 'LLM_WITH_SCRIPTED_FALLBACK' : 'SCRIPTED',
     startingTimer:     room.startingTimer,
     minWords:          room.minWords,
+    startingMinWords:  room.startingMinWords,
     activeQuestion:    room.activeQuestion,
     strikesRemaining:  room.strikesRemaining,
     maxStrikes:        room.maxStrikes,
@@ -150,38 +161,25 @@ export const createRoom = ({
   mode         = 'AI_INFILTRATOR',
   difficulty   = 'MEDIUM',
   teamSize     = 4,
-  passcode     = '4821',
+    passcode     = '',
   customTeammates = [],
   initialStatus   = 'LOBBY'
 }) => {
   if (mode !== 'AI_INFILTRATOR') {
     throw new Error('PickMe currently supports AI Infiltrator rooms only.');
   }
+  if (!Number.isInteger(teamSize) || teamSize < 3 || teamSize > 8) throw new Error('Room capacity must be between 3 and 8.');
+  if (!DIFFICULTY_CONFIG[difficulty]) throw new Error('Invalid difficulty.');
+  expireRooms();
+  if (activeRooms.size >= 100) throw new Error('Server capacity reached. Try again later.');
   const roomId      = requestedRoomId ? normalizeRoomId(requestedRoomId) : `ROOM-${Math.floor(Math.random() * 8999) + 1000}`;
-  const cleanPass   = passcode != null ? String(passcode).trim() : '4821';
+  const cleanPass   = passcode != null ? String(passcode).trim() : '';
   const cfg         = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.MEDIUM;
   const baseTimer   = cfg.timer;
   const baseWords   = cfg.words;
   const strikes     = cfg.strikeFn(teamSize);
 
-  // Update existing LOBBY room owned by this host without erasing connected players
-  if (activeRooms.has(roomId)) {
-    const existing = activeRooms.get(roomId);
-    if (existing.status === RoomStatus.LOBBY && (!existing.hostPlayerId || existing.hostPlayerId === hostId)) {
-      Object.assign(existing, {
-        mode, difficulty, teamSize, passcode: cleanPass,
-        startingTimer: baseTimer, timeLeft: baseTimer,
-        minWords: baseWords, strikesRemaining: strikes, maxStrikes: strikes,
-      });
-      const hostSuspect = existing.suspects.find(s => s.isHost);
-      if (hostSuspect) {
-        if (hostName) hostSuspect.name = hostName;
-        if (hostTitle) hostSuspect.title = hostTitle;
-        if (hostAvatarId) hostSuspect.avatarId = hostAvatarId;
-      }
-      return sanitizeRoomState(existing);
-    }
-  }
+  if (activeRooms.has(roomId)) throw new Error('Room code already in use. Choose another code.');
 
   // Host suspect
   const hostSuspect = {
@@ -189,7 +187,7 @@ export const createRoom = ({
     personalityLabel: 'Lead Inquisitor', personalityIcon: '🛡️',
     quirk: 'Room Host & Lead Investigator.',
     isUser: true, isHuman: true, isBot: false, isHost: true,
-    isCleared: false, pickScore: 10, status: 'ACTIVE',
+    isCleared: false, pickScore: 25, status: 'ACTIVE',
   };
 
   // AI rooms are filled with bot personas. All-Human rooms keep the same
@@ -238,12 +236,12 @@ export const createRoom = ({
 
   const room = {
     id: roomId, hostPlayerId: hostId,
-    passcode: cleanPass, mode, difficulty, teamSize,
+    passcodeSalt: randomBytes(16).toString('hex'), mode, difficulty, teamSize,
     status: isImmediateStart ? RoomStatus.IN_PROGRESS : RoomStatus.LOBBY,
     currentRound: 1, currentQuestionIndex: 0,
     activeQuestion: firstQuestion,
     timeLeft: baseTimer, startingTimer: baseTimer,
-    minWords: baseWords,
+    minWords: baseWords, startingMinWords: baseWords,
     strikesRemaining: strikes, maxStrikes: strikes,
     efficiencyScore: 0, lastAccusedSuspect: null,
     hiddenOneId: null,
@@ -261,23 +259,23 @@ export const createRoom = ({
         content: `📡 TACTICAL LOBBY SECURED [${mode} // ${teamSize} MAX OPERATIVES]. Awaiting operatives.`,
         timestamp: new Date().toLocaleTimeString() }
     ],
-    createdAt: Date.now(),
+    createdAt: Date.now(), updatedAt: Date.now(), humanMessageCount: 0,
   };
+  room.passcodeHash = cleanPass ? scryptSync(cleanPass, room.passcodeSalt, 32).toString('hex') : null;
+  if (isImmediateStart) { room.startedAt = Date.now(); room.roundEndsAt = Date.now() + baseTimer * 1000; }
 
   // Hidden One only assigned at startGameSession — NOT here
   if (isImmediateStart) assignHiddenOne(room);
 
   activeRooms.set(roomId, room);
-  return sanitizeRoomState(room);
+  return commitRoom(room);
 };
 
 // ── 2. Join Chamber Slot (Socket.IO path) ────────────────────────────────────
 export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode }) => {
   const room = findActiveRoom(rawRoomId);
   if (!room) {
-    const open = Array.from(activeRooms.keys()).filter(k => activeRooms.get(k)?.status === RoomStatus.LOBBY);
-    if (open.length > 0) throw new Error(`Chamber not found. Open chambers: ${open.join(', ')}`);
-    throw new Error(`Chamber not found. No active chambers open.`);
+    throw new Error('Chamber not found.');
   }
 
   validatePasscode(room, passcode);
@@ -285,11 +283,7 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
   // Reconnect scenario
   const existing = room.suspects.find(s => s.id === id);
   if (existing) {
-    existing.status = 'ACTIVE';
-    if (name)     existing.name     = name;
-    if (avatarId) existing.avatarId = avatarId;
-    if (title)    existing.title    = title;
-    return { room: sanitizeRoomState(room), suspect: existing };
+    throw new Error('Player already registered. Resume using your session.');
   }
 
   if (room.status !== RoomStatus.LOBBY) {
@@ -300,6 +294,7 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
     room.mode === 'ALL_HUMAN' ? s.isOpenSlot : (s.isBot && !s.isHuman)
   );
   if (slotIndex === -1) throw new Error('Room is full. All operative slots are occupied.');
+  if (room.suspects.filter(s => s.isBot).length <= 1) throw new Error('Keep at least one AI seat for the infiltrator.');
 
   const assigned = {
     id:               id || `player_${uuidv4().slice(0, 6)}`,
@@ -309,7 +304,7 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
     personalityLabel: 'Human Operative', personalityIcon: '👤',
     quirk:            'Joined via tactical frequency.',
     isUser: false, isHuman: true, isBot: false, isHost: false,
-    isCleared: false, pickScore: 15, status: 'ACTIVE',
+    isCleared: false, pickScore: 25, status: 'ACTIVE',
   };
 
   room.suspects[slotIndex] = assigned;
@@ -319,7 +314,8 @@ export const joinRoomSlot = (rawRoomId, { id, name, title, avatarId, passcode })
     timestamp: new Date().toLocaleTimeString(),
   });
 
-  return { room: sanitizeRoomState(room), suspect: assigned };
+  room.updatedAt = Date.now();
+  return { room: commitRoom(room), suspect: assigned };
 };
 
 // ── 3. Start Game Session (LOBBY → IN_PROGRESS) ───────────────────────────────
@@ -327,6 +323,7 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   const room = findActiveRoom(rawRoomId);
   if (!room) throw new Error(`Room "${rawRoomId}" not found.`);
   if (room.status === RoomStatus.IN_PROGRESS) return sanitizeRoomState(room);
+  if (room.status !== RoomStatus.LOBBY) throw new Error('This match has ended. Create a new room.');
 
   if (room.mode === 'ALL_HUMAN' && room.suspects.some(s => s.isOpenSlot)) {
     throw new Error('All Human mode requires every player slot to join before the game can start.');
@@ -341,6 +338,9 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   room.currentRound   = 1;
   room.currentQuestionIndex = 0;
   room.timeLeft       = room.startingTimer;
+  room.startedAt      = Date.now();
+  room.updatedAt      = Date.now();
+  room.roundEndsAt    = Date.now() + room.startingTimer * 1000;
 
   room.messages.push(
     { id: `msg_sys_init_${Date.now()}`, isSystem: true,
@@ -351,7 +351,7 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
       timestamp: new Date().toLocaleTimeString(), tier: 1 }
   );
 
-  return sanitizeRoomState(room);
+  return commitRoom(room);
 };
 
 // ── 4. Get Room State ─────────────────────────────────────────────────────────
@@ -376,7 +376,20 @@ export const transferRoomHost = (rawRoomId, nextHostId) => {
     content: `📡 ${nextHost.name} is now the room host.`,
     timestamp: new Date().toLocaleTimeString(),
   });
-  return sanitizeRoomState(room);
+  return commitRoom(room);
+};
+
+// Explicitly leaving a lobby returns the seat to the bot pool. A transient
+// disconnect preserves the human seat and its recovery credential.
+export const releaseLobbySeat = (rawRoomId, playerId) => {
+  const room = findActiveRoom(rawRoomId);
+  if (!room || room.status !== RoomStatus.LOBBY) return;
+  const index = room.suspects.findIndex(s => s.id === playerId && !s.isBot);
+  if (index < 0) return;
+  const persona = generateClassyPersona();
+  room.suspects[index] = { ...persona, id: `bot_${uuidv4()}`, avatarId: persona.avatarId || 'avatar_noir_fedora',
+    isBot: true, isHuman: false, isUser: false, isHost: false, isCleared: false, pickScore: 25, status: 'ACTIVE', slotType: 'BOT' };
+  commitRoom(room);
 };
 
 // ── 5. Advance Round (CSP Escalation) ────────────────────────────────────────
@@ -393,10 +406,15 @@ export const advanceNextRound = (rawRoomId) => {
 
   room.timeLeft = newTime;
   room.minWords = newMinWords;
+  room.roundEndsAt = Date.now() + newTime * 1000;
+  room.updatedAt = Date.now();
 
-  const nextQIndex = Math.min(r - 1, questions.length - 1);
+  const tier = Math.min(3, 1 + Math.floor((r - 1) / 3));
+  const tierQuestions = questions.filter(q => q.tier === tier);
+  const selectedQuestion = tierQuestions[(r - 1) % Math.max(1, tierQuestions.length)] || { ...questions[(r - 1) % questions.length], tier };
+  const nextQIndex = questions.indexOf(selectedQuestion);
   room.currentQuestionIndex = nextQIndex;
-  const nextQ = questions[nextQIndex];
+  const nextQ = selectedQuestion;
   room.activeQuestion = nextQ;
 
   room.messages.push(
@@ -411,19 +429,20 @@ export const advanceNextRound = (rawRoomId) => {
   // Prune message history to keep payload size manageable
   pruneMessages(room);
 
-  return sanitizeRoomState(room);
+  return commitRoom(room);
 };
 
 // ── 6. Post Message ───────────────────────────────────────────────────────────
 export const postRoomMessage = (rawRoomId, {
   senderId, senderName, avatarId, content, isBot = false, pickScore, _skipBotReply = false,
-  messageId, timestamp, responseTimeSec, personalityIcon, flagReasons, features,
+  messageId, timestamp, responseTimeSec, personalityIcon, flagReasons, features, scoreSource, actorSource,
 }) => {
   const room = findActiveRoom(rawRoomId);
   // Connected players can chat in the lobby as well as during interrogation.
   if (!room || (room.status !== RoomStatus.LOBBY && room.status !== RoomStatus.IN_PROGRESS)) return null;
 
-  const trimmed = (content || '').trim();
+  if (typeof content !== 'string' || content.length > 2000) throw new Error('Message must contain at most 2000 characters.');
+  const trimmed = content.trim();
   if (!trimmed) throw new Error('Statement cannot be empty.');
 
   const resolvedScore = pickScore !== undefined ? pickScore : 25;
@@ -442,19 +461,21 @@ export const postRoomMessage = (rawRoomId, {
     ...(flagReasons ? { flagReasons } : {}),
     ...(features ? { features } : {}),
     pickScore:   resolvedScore,
+    scoreSource: scoreSource || 'UNSCORED',
+    actorSource,
     broadcastTo: `${room.suspects.length} Operatives`,
   };
 
   room.messages.push(msg);
+  room.updatedAt = Date.now();
+  if (!isBot && room.status === RoomStatus.IN_PROGRESS) room.humanMessageCount = (room.humanMessageCount || 0) + 1;
 
   // Bot reply — only when game is still active and not suppressed
   if (!_skipBotReply && !isBot && room.status === RoomStatus.IN_PROGRESS) {
     const activeBots = room.suspects.filter(s => s.isBot && !s.isCleared);
     if (activeBots.length > 0) {
       const chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
-      const botScore  = chosenBot.id === room.hiddenOneId
-        ? Math.floor(Math.random() * 25) + 70
-        : Math.floor(Math.random() * 20) + 25;
+      const botScore = 25; // Unscored compatibility path, never derived from private identity.
 
       const personality = PERSONALITIES.find(p => p.id === chosenBot.personalityId) || PERSONALITIES[0];
       const speech      = personality.speechSamples[Math.floor(Math.random() * personality.speechSamples.length)];
@@ -474,12 +495,12 @@ export const postRoomMessage = (rawRoomId, {
   }
 
   // Sync pickScore to suspect record for bot messages
-  if (isBot && senderId && pickScore !== undefined) {
+  if (senderId && pickScore !== undefined) {
     const s = room.suspects.find(s => s.id === senderId);
     if (s) s.pickScore = pickScore;
   }
 
-  return sanitizeRoomState(room);
+  return commitRoom(room);
 };
 
 // ── 7. Execute Pick Accusation ────────────────────────────────────────────────
@@ -488,13 +509,13 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
   if (!room || room.status !== RoomStatus.IN_PROGRESS) return null;
 
   const target = room.suspects.find(s => s.id === suspectId);
-  if (!target || target.isCleared) {
+  if (!target || !target.isBot || target.isCleared) {
     throw new Error('Target suspect cannot be accused (already cleared or invalid).');
   }
 
   room.lastAccusedSuspect = target;
   room.pickHistory = room.pickHistory || [];
-  const activeBefore = room.suspects.filter(s => !s.isCleared && !s.isUser).length;
+  const activeBefore = room.suspects.filter(s => !s.isCleared && s.isBot).length;
 
   if (suspectId === room.hiddenOneId) {
     // ── VICTORY ──
@@ -550,5 +571,6 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
     }
   }
 
-  return sanitizeRoomState(room);
+  room.updatedAt = Date.now();
+  return commitRoom(room);
 };

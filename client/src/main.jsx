@@ -4,13 +4,14 @@ import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { GameProvider } from './context/GameContext.jsx'
 import './index.css'
+import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <ThemeProvider>
+    <ErrorBoundary><ThemeProvider>
       <GameProvider>
         <App />
       </GameProvider>
-    </ThemeProvider>
+    </ThemeProvider></ErrorBoundary>
   </React.StrictMode>,
 )

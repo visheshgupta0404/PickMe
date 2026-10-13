@@ -1,8 +1,6 @@
 import os
 import json
 import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
 
 class DetectiveClassifier:
     """
@@ -21,7 +19,9 @@ class DetectiveClassifier:
             "all_caps_ratio"
         ]
         
-        # Calibrated default coefficients (learned from interrogation dataset)
+        # Hand-authored fallback coefficients; never advertise them as trained.
+        self.trained = False
+        self.metrics = None
         self.weights = np.array([1.85, 2.40, 2.20, 1.10, 1.65, -0.90, 0.60, 1.40], dtype=np.float32)
         self.bias = -2.15
         
@@ -30,13 +30,15 @@ class DetectiveClassifier:
             self.load_weights(weights_path)
 
     def load_weights(self, path: str):
-        try:
-            with open(path, 'r') as f:
-                data = json.load(f)
-                self.weights = np.array(data.get("weights", self.weights), dtype=np.float32)
-                self.bias = float(data.get("bias", self.bias))
-        except Exception as e:
-            print(f"[ML Model] Warning: Could not load weights from {path}: {e}")
+        with open(path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        weights = np.array(data['weights'], dtype=np.float32)
+        bias = float(data['bias'])
+        if data.get('feature_names') != self.feature_names or weights.shape != (8,) or not np.all(np.isfinite(weights)) or not np.isfinite(bias):
+            raise ValueError('Invalid or incompatible classifier artifact')
+        self.weights, self.bias = weights, bias
+        self.metrics = data.get('metrics')
+        self.trained = data.get('model_type') == 'LogisticRegression'
 
     def save_weights(self, path: str):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -52,9 +54,12 @@ class DetectiveClassifier:
         Computes suspicion probability, calibrated score, and deduction flags.
         """
         # Linear logit: z = w^T * x + b
+        if np.asarray(feature_vector).shape != (8,) or not np.all(np.isfinite(feature_vector)):
+            raise ValueError('Invalid feature vector')
         logit = float(np.dot(self.weights, feature_vector) + self.bias)
         
-        # Sigmoid activation: p = 1 / (1 + exp(-z))
+        logit = np.clip(logit, -50, 50)
+        # Sigmoid output is not externally calibrated confidence or proof of guilt.
         prob = 1.0 / (1.0 + np.exp(-logit))
         
         # Scale to 0-100% score with soft smoothing

@@ -20,11 +20,12 @@ export const InterrogationChat = () => {
     togglePinEvidence
   } = useGame();
   const [inputText, setInputText] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
   const messagesScrollRef = useRef(null);
 
-  const hasText = inputText.trim().length > 0;
+  const hasText = inputText.trim().length > 0 && !isSending;
   const showClassifier = roomType !== 'ALL_HUMAN';
 
   // Filter messages if "Pinned Evidence Only" is active
@@ -41,12 +42,14 @@ export const InterrogationChat = () => {
     stream.scrollTo({ top: stream.scrollHeight, behavior: 'smooth' });
   }, [messages, isBotTyping]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!hasText) return;
-    sendMessage(inputText.trim());
-    setInputText('');
-    setSelectedTag('');
+    if (!hasText || isSending) return;
+    const draft = inputText;
+    setIsSending(true);
+    const sent = await sendMessage(draft.trim());
+    setIsSending(false);
+    if (sent) { setInputText(previous => previous === draft ? '' : previous); setSelectedTag(''); }
   };
 
   const handleQuickPrompt = (promptText) => {
@@ -222,7 +225,7 @@ export const InterrogationChat = () => {
                           : 'text-emerald-500 dark:text-emerald-400'
                       }`}
                     >
-                      Bot Suspicion: {msg.pickScore}%
+                      Statement suspicion: {msg.pickScore}% ({msg.scoreSource === 'PYTHON_ML_SERVICE' ? 'ML baseline' : msg.scoreSource === 'HEURISTIC_FALLBACK' ? 'rule fallback' : 'unscored'}) {msg.actorSource && `· ${msg.actorSource === 'LLM' ? 'generated dialogue' : 'scripted dialogue'}`}
                     </span>
                   )}
                 </div>
@@ -283,6 +286,8 @@ export const InterrogationChat = () => {
         <div className="flex items-center gap-2.5">
           <input
             type="text"
+            maxLength={2000}
+            aria-label="Room message"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Type your statement or question to the room (Press Enter to send)..."

@@ -8,6 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import confusion_matrix, brier_score_loss
+from sklearn.model_selection import train_test_split
 from src.feature_extractor import extract_features, FEATURE_NAMES
 
 # Curated Interrogation Labeled Training Dataset
@@ -70,15 +72,18 @@ def train_and_save():
 
     # Train Logistic Regression Model
     model = LogisticRegression(C=1.5, solver='lbfgs', max_iter=200, random_state=42)
-    model.fit(X, y)
+    indices = np.arange(len(y))
+    train_indices, test_indices = train_test_split(indices, test_size=0.3, stratify=y, random_state=42)
+    model.fit(X[train_indices], y[train_indices])
 
-    y_pred = model.predict(X)
-    acc = accuracy_score(y, y_pred)
-    prec = precision_score(y, y_pred)
-    rec = recall_score(y, y_pred)
-    f1 = f1_score(y, y_pred)
+    y_test = y[test_indices]
+    y_pred = model.predict(X[test_indices])
+    acc = accuracy_score(y_test, y_pred)
+    prec = precision_score(y_test, y_pred, zero_division=0)
+    rec = recall_score(y_test, y_pred, zero_division=0)
+    f1 = f1_score(y_test, y_pred, zero_division=0)
 
-    print(f"[Detective ML] Training Complete!")
+    print(f"[Detective ML] Held-out curated statement evaluation ({len(test_indices)} rows; not real-player validation)")
     print(f"   Accuracy:  {acc * 100:.1f}%")
     print(f"   Precision: {prec * 100:.1f}%")
     print(f"   Recall:    {rec * 100:.1f}%")
@@ -104,6 +109,15 @@ def train_and_save():
             "weights": weights,
             "bias": bias,
             "metrics": {
+                "evaluation": "held_out_curated_statements",
+                "train_count": len(train_indices),
+                "test_count": len(test_indices),
+                "train_indices": train_indices.tolist(),
+                "test_indices": test_indices.tolist(),
+                "random_seed": 42,
+                "limitation": "30 hand-authored statements; related styles and synthetic timings. No participant-group or external-provider generalization established.",
+                "confusion_matrix": confusion_matrix(y_test, y_pred).tolist(),
+                "brier_score": brier_score_loss(y_test, model.predict_proba(X[test_indices])[:, 1]),
                 "accuracy": acc,
                 "precision": prec,
                 "recall": rec,

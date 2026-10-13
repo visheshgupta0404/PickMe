@@ -52,7 +52,7 @@ const evaluateHeuristically = ({ message, responseTimeSec = 2.0, isBot = false }
     suspicionScore: score,
     probability: (score / 100).toFixed(4),
     isSuspicious: score >= 60,
-    confidence: 0.85,
+    confidence: null,
     flagReasons,
     features: {
       word_count: wordCount,
@@ -75,9 +75,10 @@ export const evaluateMessageSuspicion = async ({
   topicTier = 1,
   questionText = null
 }) => {
+  let timeout;
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1200);
+    timeout = setTimeout(() => controller.abort(), 1200);
 
     const res = await fetch(`${ML_SERVICE_URL}/evaluate`, {
       method: 'POST',
@@ -98,6 +99,7 @@ export const evaluateMessageSuspicion = async ({
 
     if (res.ok) {
       const data = await res.json();
+      if (!Number.isFinite(data.suspicion_score) || data.suspicion_score < 0 || data.suspicion_score > 100 || !Array.isArray(data.flag_reasons)) throw new Error('Invalid ML response');
       return {
         suspicionScore: data.suspicion_score,
         probability: data.probability,
@@ -110,7 +112,7 @@ export const evaluateMessageSuspicion = async ({
     }
   } catch (err) {
     // Expected during service warm-up or offline testing — seamless fallback
-  }
+  } finally { clearTimeout(timeout); }
 
   return evaluateHeuristically({ message, responseTimeSec, isBot });
 };

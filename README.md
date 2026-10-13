@@ -19,12 +19,18 @@ The original branding tagline is “Pick the human. Trust no one.” The current
 | Component | Existing code | What remains |
 | --- | --- | --- |
 | Room engine | Multiplayer chat, state transitions, rounds, picks and strikes | Current public scope differs from older three-mode specifications. |
-| Actor | Authored persona response pools with randomized delays | Real LLM integration and bounded conversational memory. |
-| Detective | Eight extracted features, stored Logistic Regression coefficients and feature flags | Held-out evaluation; current training script predicts on the rows it fits. |
+| Actor | Optional bounded OpenAI-compatible LLM adapter, with labeled scripted personas when unconfigured or unavailable | Configure a provider and evaluate live dialogue, consistency and injection resistance. |
+| Detective | Eight features, Logistic Regression trained on 21 statements and a separate 9-statement holdout | Larger participant/session-group evaluation; tiny curated holdout is not real-player validation. |
 | Round pressure | Timer, minimum-word metadata and question progression | Minimum words do not block current chat; no actual CSP solver demonstrated. |
-| Suspicion display | ML integration and fallback paths | Some simulated fallback scores depend on the private role; audit before claiming independent evidence. |
+| Suspicion display | Observable-input scoring, equal initial scores, labeled ML/rule sources | Scores remain experimental and uncalibrated for real players. |
 
-Actor and Detective are separate components, **not a trained GAN**. Candidate elimination is not a completed BFS or A* implementation. The classifier's curated labels describe innocent/infiltrator statement styles, not validated human/AI authorship. Scores are clues, not proof of hidden identity. Older accuracy percentages, completion percentages and test totals are historical; this documentation update does not reverify them.
+Actor and Detective are separate components, **not a trained GAN**. Candidate elimination is not a completed BFS or A* implementation. The classifier's curated labels describe innocent/infiltrator statement styles, not validated human/AI authorship. Scores are clues, not proof of hidden identity. Older accuracy percentages, completion percentages and test totals are historical. See the release audit for current verification.
+
+## Deployment status
+
+The server now issues private room recovery credentials, validates membership and host authority, owns round deadlines, and supports atomic snapshots on a persistent single-instance volume. Room data expires after six hours. Unsafe legacy REST mutations are disabled. Chat, room sizes, message history and bot work are bounded. Refresh restores accepted shared state; disconnected clients never invent offline multiplayer outcomes.
+
+Use the [deployment guide](docs/DEPLOYMENT_GUIDE.md) and [release audit](docs/agent_workspace/RELEASE_AUDIT.md). Docker Compose packages the frontend, room server and private ML service. This is a candidate for a controlled beta, not a claim of proven commercial scale or completed syllabus implementation. Live model evaluation, external load testing and real-group/mobile playtests remain release gates.
 
 ## AI syllabus alignment
 
@@ -42,7 +48,7 @@ Implement selected topics deeply and explain the rest honestly. Your instructor'
 | 8. Transformers | Explain attention, architecture, pretraining and fine tuning for the selected model; API inference is not training. |
 | 9. LLMs and responsible AI | Prompt engineering, privacy, bias, injection tests and fair evaluation; local models and LangChain are optional. |
 
-The [full syllabus guide](docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md) explains implementation steps, PEAS, evaluation and viva evidence. These additions are **proposed**, not implemented by this documentation change.
+The [full syllabus guide](docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md) explains implementation steps, PEAS, evaluation and viva evidence. Its initial audit is historical: the release repair adds the LLM adapter and disjoint holdout; formal search, CSP and symbolic reasoning remain proposals.
 
 ## Architecture
 
@@ -50,28 +56,28 @@ The [full syllabus guide](docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION
 React + Vite client
        | REST / Socket.IO
 Node.js + Express room engine
-       |-- Actor: scripted personas today; LLM adapter proposed
+       |-- Actor: optional LLM adapter with scripted fallback
        |-- Detective: FastAPI + feature extraction + logistic scoring
        |-- Proposed evidence rules, CSP and investigation planner
 ```
 
-The server owns private roles and game outcomes. Detective predictions should depend only on observable evidence. Remove secret-role-dependent fallback scoring before evaluating fairness. Use consented data and document provenance and retention when collecting player chat.
+The server owns private roles and game outcomes. Detective predictions use observable evidence and do not receive private roles. Use consented data and document provenance and retention when collecting player chat. The Actor receives only its own role and bounded room dialogue; a configured external provider receives that dialogue.
 
 ## Run locally
 
-Install Node.js and Python compatible with the package manifests. From the repository root, use separate terminals:
+Use Node.js 24 and Python 3.12 or newer supported by the dependency wheels. From the repository root, use separate terminals:
 
 ```powershell
 # Frontend
 cd client
-npm install
+npm ci
 npm run dev
 ```
 
 ```powershell
 # Backend
 cd server
-npm install
+npm ci
 npm run dev
 ```
 
@@ -81,7 +87,14 @@ python -m pip install -r ml_service/requirements.txt
 python -m uvicorn ml_service.src.server:app --host 127.0.0.1 --port 8000
 ```
 
-Backend default: port 5000. Detective service: port 8000. Open the URL printed by Vite. No LLM API key is required for the current scripted actor.
+Backend default: port 5000. Detective service: port 8000. Open the URL printed by Vite. No LLM API key is required for scripted dialogue. Copy `server/.env.example` to `server/.env` to enable persistent development rooms; keep credentials out of Git.
+
+```powershell
+npm test --prefix server
+npm run lint --prefix client
+npm run build --prefix client
+python -m unittest discover -s ml_service/tests -v
+```
 
 ## Documentation
 
@@ -92,6 +105,7 @@ Backend default: port 5000. Detective service: port 8000. Open the URL printed b
 - [Workflow and progress](docs/agent_workspace/WORKFLOW_AND_PROGRESS.md)
 - [Component inventory](docs/agent_workspace/COMPONENT_INVENTORY.md)
 - [QA and verification](docs/agent_workspace/QA_AND_VERIFICATION.md)
+- [Release audit and remaining gates](docs/agent_workspace/RELEASE_AUDIT.md)
 - [Game mechanics](docs/learning/02_GAME_MECHANICS.md)
 - [Testing guide](docs/learning/05_HOW_TO_RUN_AND_TEST.md)
 

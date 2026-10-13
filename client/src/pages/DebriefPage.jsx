@@ -24,7 +24,8 @@ import {
   Layers,
   Search,
   BookOpen,
-  Cpu
+  Cpu,
+  Bot
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -517,7 +518,7 @@ export const DebriefPage = () => {
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                    <span>High Bot Suspicion (≥60%)</span>
+                    <span>High Statement Suspicion (≥60%)</span>
                   </span>
                 </div>
                 <div>Click any bar to inspect linguistic vector</div>
@@ -814,27 +815,27 @@ export const DebriefPage = () => {
                 <span>1. State-Space Search & Tree Pruning</span>
               </div>
               <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                When an incorrect accusation is made, that suspect is stamped <strong>CLEARED</strong>. This eliminates a subtree branch from the search space, reducing remaining suspects from $N \to N-1$, updating posterior search probability.
+                An incorrect accusation marks one suspect CLEARED and removes it from the candidate pool. This illustrates candidate reduction; it does not itself implement a search-tree algorithm or update a Bayesian posterior.
               </p>
             </div>
 
             <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
               <div className="flex items-center gap-2 text-emerald-400 font-display font-bold text-sm">
                 <TrendingUp size={16} />
-                <span>2. Heuristic Search & Admissibility</span>
+                <span>2. Advisory Heuristics</span>
               </div>
               <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                The ML Suspicion Score functions as a heuristic function $h(n)$ guiding the human player towards the goal state (unmasking the Hidden Bot) with fewer queries and minimum strike penalty.
+                A suspicion score may guide a player's next question. It is not an admissible remaining-cost heuristic for A*, and the game does not claim an optimal interrogation plan.
               </p>
             </div>
 
             <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
               <div className="flex items-center gap-2 text-blue-400 font-display font-bold text-sm">
                 <Layers size={16} />
-                <span>3. Dynamic Constraint Satisfaction (CSP)</span>
+                <span>3. Dynamic Round Parameters</span>
               </div>
               <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                Each interrogation cycle scales dynamic constraints: Timer decreases: $T_r = \max(15, T_0 - 5(r-1))$, while minimum required words increases: $W_r = W_0 + (r-1)$. Agents must satisfy both constraints.
+                Timer decreases by five seconds per round to a 15-second floor. Minimum-word metadata grows by five; natural chat is not blocked by it. A finite-domain CSP solver remains a coursework extension.
               </p>
             </div>
 
@@ -844,7 +845,7 @@ export const DebriefPage = () => {
                 <span>4. Supervised ML Classification</span>
               </div>
               <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                Statements pass through an 8-feature extraction vector into a trained <strong>Logistic Regression</strong> classifier with calibrated sigmoid outputs: $P(\text{Bot} \mid X) = \sigma(W^T X + b)$, achieving 96.7% accuracy.
+                Eight text and timing features feed a Logistic Regression baseline trained on curated innocent/infiltrator statement styles. The separate holdout contains only nine statements. Outputs are experimental and are not validated probabilities of authorship or guilt; unavailable ML uses a labeled rule fallback.
               </p>
             </div>
           </div>

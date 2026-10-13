@@ -128,3 +128,18 @@
 Work log: Updated academic positioning and corrected unsupported GAN, A*, LLM and held-out accuracy claims. Documented scripted actor behavior, training-set evaluation, role-dependent fallback scores and inactive minimum-word enforcement. No runtime code changed; previous completion percentages and test totals were not reverified. The coursework demo script now has a documented outline; a recorded demonstration and multiplayer playtest remain pending.
 
 GitHub synchronization validation on 13 October 2026: Frontend production build passed (existing bundle-size warning); pick-engine tests passed 17/17; `server/test_chat_sync.js` passed lobby chat, in-game shared message IDs and host transfer on disconnect. These checks cover the local gameplay changes being published alongside the academic documentation, not the full historical test suite.
+
+## Release hardening milestone — 14 October 2026
+
+- [x] Record reproducible security, fairness, multiplayer and deployment findings in `RELEASE_AUDIT.md`.
+- [x] Remove passcode bypass/exposure, client identity trust, unauthenticated REST mutations and role-based scoring hints.
+- [x] Add server-issued recovery tokens, bounded durable snapshots, authoritative deadlines and bot cancellation checks.
+- [x] Add optional LLM adapter with labeled scripted fallback and separate curated classifier holdout.
+- [x] Fix browser-observed lobby crash and missing debrief icon; add lint and an error boundary.
+- [x] Verify five Node regression scenarios, seven Python release tests, legacy pick mechanics, lint, builds and clean npm audits.
+- [x] Observe built two-player browser flow, chat, bot responses and mobile overflow behavior.
+- [x] Package a single-instance Compose deployment and GitHub container checks.
+- [ ] Complete live-provider evaluation, independent real-player model validation and real-group/device balance testing.
+- [ ] Verify deployed TLS/proxy behavior, sustained load, backups and public-release operating controls.
+
+Work log: Replaced divergent client simulation with an acknowledged shared-state client. Added hashed private room credentials and persistent recovery, membership/host validation, server clock, input/rate limits, bounded bot work and six-hour room retention. Corrected accuracy/algorithm claims in the game UI. Migrated vulnerable build dependencies to Vite 7/Tailwind 4 and removed legacy UUID/nodemon dependency paths. Current status is a hardened beta candidate; previous “production ready” labels and completion percentages are historical, not a release certification. See the audit for observed checks and remaining gates.

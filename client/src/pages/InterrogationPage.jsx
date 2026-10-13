@@ -6,8 +6,9 @@ import { ShieldAlert, Play, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const InterrogationPage = () => {
-  const { gameStatus, startGame } = useGame();
+  const { gameStatus, startGame, isRecovering, chatStatusError } = useGame();
   const navigate = useNavigate();
+  if (isRecovering) return <p className="p-8 text-center" role="status">Restoring your room session…</p>;
 
   if (gameStatus === 'LOBBY') {
     return (
@@ -17,6 +18,7 @@ export const InterrogationPage = () => {
         </div>
 
         <div className="space-y-2">
+          {chatStatusError && <p role="alert" className="text-rose-500">{chatStatusError}</p>}
           <h2 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900">
             CHAMBER STANDBY // NO ACTIVE SESSION
           </h2>

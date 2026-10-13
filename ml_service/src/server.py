@@ -16,17 +16,17 @@ app = FastAPI(
 # Enable CORS for local Node backend & frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 class EvaluationRequest(BaseModel):
-    message: str = Field(..., description="Statement text to analyze")
+    message: str = Field(..., min_length=1, max_length=2000, description="Statement text to analyze")
     sender_id: Optional[str] = Field("unknown", description="Player or bot ID")
     sender_name: Optional[str] = Field("Agent", description="Player or bot display name")
-    response_time_sec: Optional[float] = Field(2.0, description="Time taken to respond in seconds")
+    response_time_sec: Optional[float] = Field(2.0, ge=0.4, le=300, description="Reported response duration; not verified keystroke speed")
     is_bot: Optional[bool] = Field(False, description="Whether sender is an AI persona")
     topic_tier: Optional[int] = Field(1, description="Current CSP topic tier (1, 2, or 3)")
     question_text: Optional[str] = Field(None, description="Active question text being answered")
@@ -43,10 +43,13 @@ class EvaluationResponse(BaseModel):
 
 @app.get("/health")
 def health_check():
+    classifier = get_classifier()
     return {
         "status": "OK",
         "service": "PickMe Detective ML Engine",
         "classifier_ready": True,
+        "model_mode": "TRAINED_CURATED_BASELINE" if classifier.trained else "HAND_AUTHORED_FALLBACK",
+        "evaluation": (classifier.metrics or {}).get("evaluation", "not_evaluated"),
         "version": "1.0.0"
     }
 

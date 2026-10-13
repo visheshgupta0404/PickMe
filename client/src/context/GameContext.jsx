@@ -1,1020 +1,229 @@
-/**
- * GameContext.jsx — PickMe Unified Game State Manager (Socket.IO Edition)
- * 
- * Architecture:
- * - Socket.IO is the PRIMARY real-time channel for: chat, presence, game state
- * - REST API is used only for initial room creation (one-time HTTP call)
- * - Local fallback (offline mode) keeps game playable without server
- */
-
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { AVATAR_PRESETS, getAvatarById } from '../data/avatars';
-import { generateClassyName, generateClassyPersona, PERSONALITIES } from '../data/names';
+import { AVATAR_PRESETS } from '../data/avatars';
+import { generateClassyPersona } from '../data/names';
 import { generateRandomRoomCode, generateRandomPasscode } from '../data/roomCodes';
-import { TIER_QUESTIONS, INITIAL_SUSPECTS, INITIAL_MESSAGES } from '../data/mockData';
-import * as API from '../services/api';
-import { getSocket, disconnectSocket } from '../services/socket';
+import { getSocket } from '../services/socket';
 import { sounds } from '../utils/soundEffects';
 
 const GameContext = createContext();
-
-const ensureSocketConnection = (socket, timeoutMs = 6000) => {
-  if (!socket) return Promise.reject(new Error('Chat server is unavailable.'));
-  if (socket.connected) return Promise.resolve(socket);
-
-  socket.connect();
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      cleanup();
-      reject(new Error('Unable to reach the game server. Please try again.'));
-    }, timeoutMs);
-    const cleanup = () => {
-      clearTimeout(timeout);
-      socket.off('connect', onConnect);
-      socket.off('connect_error', onError);
-    };
-    const onConnect = () => {
-      cleanup();
-      resolve(socket);
-    };
-    const onError = () => {
-      // Socket.IO keeps retrying; only the timeout turns this into a UI error.
-    };
-    socket.once('connect', onConnect);
-    socket.on('connect_error', onError);
-  });
+const SESSION_KEY = 'pickme.roomSession.v1';
+const readSession = () => {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
 };
-
+const writeSession = value => {
+  try { value ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(value)) : sessionStorage.removeItem(SESSION_KEY); } catch { /* Private browser storage may be unavailable. */ }
+};
+const request = (socket, event, payload) => new Promise((resolve, reject) => {
+  if (!socket?.connected) { reject(new Error('Disconnected. Wait for the room connection to recover.')); return; }
+  socket.timeout(12000).emit(event, payload, (error, result) => {
+    if (error) { reject(new Error('Delivery could not be confirmed. Check the room before retrying.')); return; }
+    if (!result?.success) { reject(new Error(result?.error || 'Request failed.')); return; }
+    resolve(result);
+  });
+});
+const connect = socket => new Promise((resolve, reject) => {
+  if (socket.connected) return resolve();
+  const done = () => { clearTimeout(timer); socket.off('connect', onConnect); };
+  const onConnect = () => { done(); resolve(); };
+  const timer = setTimeout(() => { done(); reject(new Error('Game server is unavailable. Please try again.')); }, 8000);
+  socket.once('connect', onConnect);
+  socket.connect();
+});
 export const useGame = () => {
   const context = useContext(GameContext);
-  if (!context) throw new Error('useGame must be used within a GameProvider');
+  if (!context) throw new Error('GameProvider is required.');
   return context;
 };
 
 export const GameProvider = ({ children }) => {
-
-  // ── Identity ─────────────────────────────────────────────────────────────
-  const [userName, setUserName] = useState('Julian Sterling');
-  const [userTitle, setUserTitle] = useState('Lead Inquisitor');
-  const [userAvatarId, setUserAvatarId] = useState(() => {
-    // Auto-assign a random avatar — no manual picker needed
-    const randomIndex = Math.floor(Math.random() * AVATAR_PRESETS.length);
-    return AVATAR_PRESETS[randomIndex].id;
-  });
-
-  // ── Room Config ───────────────────────────────────────────────────────────
+  const [userName, setUserName] = useState('Investigator');
+  const [userTitle, setUserTitle] = useState('Field Agent');
+  const [userAvatarId, setUserAvatarId] = useState(AVATAR_PRESETS[0].id);
   const [roomId, setRoomId] = useState(() => generateRandomRoomCode('TACTICAL'));
   const [roomPassword, setRoomPassword] = useState(() => generateRandomPasscode());
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [roomType, setRoomType] = useState('AI_INFILTRATOR');
   const [difficulty, setDifficulty] = useState('MEDIUM');
   const [teamSize, setTeamSize] = useState(4);
-  const [gameStatus, setGameStatus] = useState('LOBBY');
-  // A room code is only a draft until the server has created or joined it.
-  // Do not treat the randomly generated form defaults as an active lobby.
-  const [hasActiveRoom, setHasActiveRoom] = useState(false);
-  const [isBackendConnected, setIsBackendConnected] = useState(false);
-  const [isSocketConnected, setIsSocketConnected] = useState(false);
-  const [socketEpoch, setSocketEpoch] = useState(0);
-  const [chatWordCountError, setChatWordCountError] = useState(''); // BUG-009 fix
-  const [chatStatusError, setChatStatusError] = useState('');
-
-  // ── Presence ──────────────────────────────────────────────────────────────
+  const [teammates, setTeammates] = useState([]);
+  const [myPlayerId, setMyPlayerId] = useState(() => readSession()?.playerId || null);
+  const identityRef = useRef(myPlayerId);
+  const sessionRef = useRef(readSession());
+  const [room, setRoom] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [presenceList, setPresenceList] = useState([]);
-
-  // ── Teammates ─────────────────────────────────────────────────────────────
-  const generateInitialTeammates = useCallback((size, userAvatar) => {
-    const list = [];
-    const availableAvatars = AVATAR_PRESETS.filter(a => a.id !== userAvatar);
-    for (let i = 1; i < size; i++) {
-      const persona = generateClassyPersona();
-      const avatarIndex = (i - 1) % availableAvatars.length;
-      list.push({
-        id: `bot_${i}`,
-        name: persona.name,
-        title: persona.title,
-        avatarId: availableAvatars[avatarIndex].id,
-        personalityId: persona.personalityId,
-        personalityLabel: persona.personalityLabel,
-        personalityIcon: persona.personalityIcon,
-        quirk: persona.quirk,
-        slotType: 'BOT',
-        isUser: false,
-        isBot: true,
-        isCleared: false,
-        pickScore: Math.floor(Math.random() * 30) + 20,
-        status: 'ACTIVE'
-      });
-    }
-    return list;
-  }, []);
-
-  const [teammates, setTeammates] = useState(() => generateInitialTeammates(4, 'avatar_noir_fedora'));
-
-  useEffect(() => {
-    setTeammates((prev) => {
-      const neededCount = teamSize - 1;
-      const availableAvatars = AVATAR_PRESETS.filter(a => a.id !== userAvatarId);
-      if (prev.length === neededCount) return prev;
-      if (prev.length < neededCount) {
-        const added = [];
-        for (let i = prev.length + 1; i <= neededCount; i++) {
-          const persona = generateClassyPersona();
-          const avatar = availableAvatars[(i - 1) % availableAvatars.length];
-          added.push({
-            id: `bot_${i}`,
-            name: persona.name, title: persona.title,
-            avatarId: avatar.id,
-            personalityId: persona.personalityId,
-            personalityLabel: persona.personalityLabel,
-            personalityIcon: persona.personalityIcon,
-            quirk: persona.quirk,
-            slotType: 'BOT', isUser: false, isBot: true,
-            isCleared: false, pickScore: Math.floor(Math.random() * 30) + 20, status: 'ACTIVE'
-          });
-        }
-        return [...prev, ...added];
-      }
-      return prev.slice(0, neededCount);
-    });
-  }, [teamSize, userAvatarId, generateInitialTeammates]);
-
-  const updateTeammate = useCallback((id, updates) => {
-    setTeammates(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
-  }, []);
-
-  const randomizeSingleTeammate = useCallback((id) => {
-    const availableAvatars = AVATAR_PRESETS.filter(a => a.id !== userAvatarId);
-    setTeammates(prev => prev.map(t => {
-      if (t.id === id) {
-        const persona = generateClassyPersona();
-        const randomAvatar = availableAvatars[Math.floor(Math.random() * availableAvatars.length)];
-        return { ...t, name: persona.name, title: persona.title, avatarId: randomAvatar.id,
-          personalityId: persona.personalityId, personalityLabel: persona.personalityLabel,
-          personalityIcon: persona.personalityIcon, quirk: persona.quirk,
-          pickScore: Math.floor(Math.random() * 30) + 20 };
-      }
-      return t;
-    }));
-  }, [userAvatarId]);
-
-  const randomizeTeammates = useCallback(() => {
-    const availableAvatars = AVATAR_PRESETS.filter(a => a.id !== userAvatarId);
-    setTeammates(prev => prev.map((t, idx) => {
-      const persona = generateClassyPersona();
-      const avatar = availableAvatars[idx % availableAvatars.length];
-      return { ...t, name: persona.name, title: persona.title, avatarId: avatar.id,
-        personalityId: persona.personalityId, personalityLabel: persona.personalityLabel,
-        personalityIcon: persona.personalityIcon, quirk: persona.quirk,
-        pickScore: Math.floor(Math.random() * 30) + 20 };
-    }));
-  }, [userAvatarId]);
-
-  // ── Game State ─────────────────────────────────────────────────────────────
-  const [currentRound, setCurrentRound] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(60);
-  const [startingTimer, setStartingTimer] = useState(60);
-  const [minWords, setMinWords] = useState(4);
-  const [startingMinWords, setStartingMinWords] = useState(4);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [suspects, setSuspects] = useState(INITIAL_SUSPECTS);
-  const [hiddenOneId, setHiddenOneId] = useState('bot_2');
-  const [strikesRemaining, setStrikesRemaining] = useState(2);
-  const [maxStrikes, setMaxStrikes] = useState(2);
-  const [lastAccusedSuspect, setLastAccusedSuspect] = useState(null);
-  const [efficiencyScore, setEfficiencyScore] = useState(0);
-  const [pickHistory, setPickHistory] = useState([]);
-  const [lastCompletedCase, setLastCompletedCase] = useState(null);
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
+  const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [isRecovering, setIsRecovering] = useState(Boolean(readSession()));
+  const [socketEpoch, setSocketEpoch] = useState(0);
+  const [chatStatusError, setChatStatusError] = useState('');
   const [isBotTyping, setIsBotTyping] = useState(false);
   const [typingBotName, setTypingBotName] = useState('');
+  const [timeLeft, setTimeLeft] = useState(60);
+  const clockRef = useRef(null);
   const [activeAccuseModal, setActiveAccuseModal] = useState(null);
   const [inspectingDossierSuspect, setInspectingDossierSuspect] = useState(null);
-
-  // Tactical Investigation Perks & Evidence Pinboard
-  const [perksUsed, setPerksUsed] = useState({
-    timeDilation: false,
-    deepScan: false,
-    crossExamine: false
-  });
+  const [lastCompletedCase, setLastCompletedCase] = useState(null);
   const [pinnedEvidenceIds, setPinnedEvidenceIds] = useState([]);
-
-  // Investigator Case Dossier Tags & Field Notes
   const [suspectTags, setSuspectTags] = useState({});
   const [suspectNotes, setSuspectNotes] = useState({});
   const [isAudioMuted, setIsAudioMuted] = useState(() => sounds.getMuted());
   const [isVoiceMuted, setIsVoiceMuted] = useState(() => sounds.getVoiceMuted());
-
-  const setSuspectTag = useCallback((suspectId, tag) => {
-    setSuspectTags(prev => ({ ...prev, [suspectId]: tag }));
-    sounds.playClick();
-  }, []);
-
-  const setSuspectNote = useCallback((suspectId, note) => {
-    setSuspectNotes(prev => ({ ...prev, [suspectId]: note }));
-  }, []);
-
-  const toggleAudio = useCallback(() => {
-    const muted = sounds.toggleMute();
-    setIsAudioMuted(muted);
-    return muted;
-  }, []);
-
-  const toggleVoice = useCallback(() => {
-    const muted = sounds.toggleVoice();
-    setIsVoiceMuted(muted);
-    return muted;
-  }, []);
-
-  // Unique per-tab Player Identity for Multiplayer
-  const [myPlayerId] = useState(() => {
-    return 'player_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36).slice(-4);
-  });
-  const [hostPlayerId, setHostPlayerId] = useState(null);
-  const isHost = !hostPlayerId || hostPlayerId === myPlayerId;
-
-  const timerRef = useRef(null);
   const socketRef = useRef(null);
-  const activeRoomIdRef = useRef(null);
+  const pendingPick = useRef(false);
+  const applyRoom = useCallback(next => {
+    if (!next) return;
+    setRoom(next); setRoomId(next.id); setRoomType(next.mode); setDifficulty(next.difficulty); setTeamSize(next.teamSize);
+    setMessages(next.messages || []); // authoritative snapshot, already includes all accepted messages
+    setTimeLeft(next.timeLeft);
+    clockRef.current = next.roundEndsAt ? { deadline: next.roundEndsAt, offset: next.serverTime - Date.now() } : null;
+    if (next.status === 'VICTORY' || next.status === 'DEFEAT') setLastCompletedCase(next);
+  }, []);
+  const acceptMembership = useCallback((result, passcode) => {
+    const saved = { roomId: result.room.id, playerId: result.playerId, sessionToken: result.sessionToken, passcode };
+    sessionRef.current = saved; writeSession(saved);
+    identityRef.current = result.playerId; setMyPlayerId(result.playerId);
+    setRoomPassword(passcode || '');
+    applyRoom(result.room);
+  }, [applyRoom]);
 
-  // ── Socket.IO Connection & Server Health ─────────────────────────────────
   useEffect(() => {
-    // Check REST health
-    API.checkServerHealth().then((healthy) => {
-      setIsBackendConnected(healthy);
-    }).catch(() => setIsBackendConnected(false));
-
-    // Connect socket
-    const sock = getSocket();
-    socketRef.current = sock;
-
-    // BUG-002 FIX: check if already connected (singleton may return live socket)
-    if (sock.connected) setIsSocketConnected(true);
-
-    sock.on('connect', () => {
-      setIsSocketConnected(true);
-      setSocketEpoch(prev => prev + 1);
-    });
-    sock.on('disconnect', () => setIsSocketConnected(false));
-    sock.on('connect_error', () => setIsSocketConnected(false));
-
-    // ── Incoming Socket Events ────────────────────────────────────────────
-    
-    // Full room state sync (on join + after picks + lobby updates)
-    sock.on('room:state', (room) => {
-      if (!room) return;
-      const isDifferentRoom = Boolean(activeRoomIdRef.current && activeRoomIdRef.current !== room.id);
-      // Always track the active room ID
-      activeRoomIdRef.current = room.id;
-      setHasActiveRoom(true);
-      setRoomId(room.id);
-      if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
-      setRoomType(room.mode);
-      setDifficulty(room.difficulty);
-      setTeamSize(room.teamSize);
-      setStartingTimer(room.startingTimer);
-      setTimeLeft(room.timeLeft);
-      setMinWords(room.minWords);
-      setStartingMinWords(room.startingMinWords ?? room.minWords);
-      setStrikesRemaining(room.strikesRemaining);
-      setMaxStrikes(room.maxStrikes);
-      setCurrentRound(room.currentRound);
-      setSuspects(room.suspects);
-      if (room.pickHistory?.length) setPickHistory(room.pickHistory);
-      if (room.hiddenOneId) setHiddenOneId(room.hiddenOneId);
-      if (room.lastAccusedSuspect) setLastAccusedSuspect(room.lastAccusedSuspect);
-      if (room.efficiencyScore !== undefined) setEfficiencyScore(room.efficiencyScore);
-
-      // ── Message sync strategy:
-      // Only replace messages from room:state on initial load (local state is empty)
-      // During active game, chat:message events handle real-time delivery to all clients.
-      // This prevents room:state from clobbering messages that arrived via chat:message.
-      setMessages(prev => {
-        if (isDifferentRoom) return room.messages || [];
-        if (!prev || prev.length === 0) {
-          return room.messages || [];
-        }
-        // Merge: add any server messages that are not already in local state
-        if (!room.messages?.length) return prev;
-        const existingIds = new Set(prev.map(m => m.id));
-        const newOnes = room.messages.filter(m => !existingIds.has(m.id));
-        return newOnes.length > 0 ? [...prev, ...newOnes] : prev;
-      });
-
-      if (room.status) {
-        setGameStatus(prev => {
-          if (prev === 'VICTORY' || prev === 'DEFEAT') return prev;
-          return room.status;
-        });
-        if (room.status === 'VICTORY') {
-          confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
-        }
-      }
-    });
-
-    // Synchronized Launch (Host dispatches chamber -> all operatives transition together)
-    sock.on('game:started', (room) => {
-      if (!room) return;
-      activeRoomIdRef.current = room.id;
-      setHasActiveRoom(true);
-      setRoomId(room.id);
-      if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
-      setRoomType(room.mode);
-      setDifficulty(room.difficulty);
-      setTeamSize(room.teamSize);
-      setStartingTimer(room.startingTimer);
-      setTimeLeft(room.timeLeft);
-      setMinWords(room.minWords);
-      setStartingMinWords(room.startingMinWords);
-      setStrikesRemaining(room.strikesRemaining);
-      setMaxStrikes(room.maxStrikes);
-      setCurrentRound(room.currentRound);
-      setSuspects(room.suspects);
-      if (room.messages?.length) setMessages(room.messages);
-      setGameStatus('IN_PROGRESS');
-    });
-
-    // Individual chat message (from any player or bot) — primary real-time chat delivery
-    sock.on('chat:message', (msg) => {
-      // Play correct sound: sent for YOUR messages, received for everyone else
-      if (msg.senderId === myPlayerId) {
-        sounds.playMessageSent();
-      } else if (!msg.isSystem) {
-        sounds.playMessageReceived();
-      }
-      setMessages(prev => {
-        // Deduplicate by ID
-        if (prev.some(m => m.id === msg.id)) return prev;
-        return [...prev, msg];
-      });
-      setChatStatusError('');
-    });
-
-    // Bot typing indicator
-    sock.on('bot:typing', ({ name }) => {
-      setIsBotTyping(true);
-      setTypingBotName(name);
-    });
-    sock.on('bot:typing:stop', () => {
-      setIsBotTyping(false);
-      setTypingBotName('');
-    });
-
-    // Presence list from server
-    sock.on('presence:update', (list) => {
-      setPresenceList(list);
-    });
-
-    // Round advanced — merge new system messages, don't wholesale replace
-    sock.on('game:round_advanced', ({ round, timeLeft: newTime, minWords: newMin, activeQuestion, messages: newMsgs }) => {
-      setCurrentRound(round);
-      setTimeLeft(newTime);
-      setMinWords(newMin);
-      if (newMsgs?.length) {
-        setMessages(prev => {
-          const existingIds = new Set(prev.map(m => m.id));
-          const additions = newMsgs.filter(m => !existingIds.has(m.id));
-          return additions.length > 0 ? [...prev, ...additions] : prev;
-        });
-      }
-    });
-
-    // Pick result
-    sock.on('game:pick:result', ({ status, strikesRemaining: sr, messages: newMsgs, efficiencyScore: eff, pickHistory: ph, lastAccusedSuspect: las, hiddenOneId: hId }) => {
-      setStrikesRemaining(sr);
-      if (newMsgs?.length) {
-        setMessages(prev => {
-          const existingIds = new Set(prev.map(m => m.id));
-          const additions = newMsgs.filter(m => !existingIds.has(m.id));
-          return additions.length > 0 ? [...prev, ...additions] : prev;
-        });
-      }
-      if (ph) setPickHistory(ph);
-      if (las) setLastAccusedSuspect(las);
-      if (hId) setHiddenOneId(hId);
-      if (status === 'VICTORY') {
-        if (eff !== undefined) setEfficiencyScore(eff);
-        setGameStatus('VICTORY');
-        sounds.playVictory();
-        confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
-      } else if (status === 'DEFEAT') {
-        if (eff !== undefined) setEfficiencyScore(eff);
-        setGameStatus('DEFEAT');
-        sounds.playDefeat();
-      } else {
-        sounds.playStrikeLost();
-      }
-    });
-
-    // BUG-009 FIX: Word count violation — show visible UI feedback
-    sock.on('chat:word_count_error', ({ message }) => {
-      setChatWordCountError(message || 'Statement too short for current constraints.');
-      setChatStatusError(message || 'Statement could not be sent.');
-      setTimeout(() => setChatWordCountError(''), 4000); // auto-clear after 4s
-      setTimeout(() => setChatStatusError(''), 4000);
-    });
-
-    // Error
-    sock.on('error', ({ message }) => {
-      console.error('[GameContext] Socket error:', message);
-      setChatStatusError(message || 'Message could not be sent.');
-      setTimeout(() => setChatStatusError(''), 4000);
-    });
-
+    const socket = getSocket(); socketRef.current = socket;
+    let cancelled = false;
+    const onConnect = async () => {
+      setIsSocketConnected(true); setSocketEpoch(value => value + 1);
+      const saved = sessionRef.current;
+      if (!saved) { setIsRecovering(false); return; }
+      setIsRecovering(true);
+      try {
+        const result = await request(socket, 'room:resume', saved);
+        if (!cancelled) { acceptMembership(result, saved.passcode); setChatStatusError(''); }
+      } catch (error) {
+        if (!cancelled) { setChatStatusError(error.message); writeSession(null); sessionRef.current = null; setRoom(null); }
+      } finally { if (!cancelled) setIsRecovering(false); }
+    };
+    const onDisconnect = () => { setIsSocketConnected(false); setIsBotTyping(false); setChatStatusError('Connection lost. Reconnecting to the shared room…'); };
+    const onState = next => {
+      if (!sessionRef.current || next.id !== sessionRef.current.roomId) return;
+      applyRoom(next);
+    };
+    const onMessage = message => {
+      if (!message) return;
+      if (message.senderId === identityRef.current) sounds.playMessageSent(); else sounds.playMessageReceived();
+      setMessages(previous => previous.some(m => m.id === message.id) ? previous : [...previous, message].slice(-80));
+    };
+    const onTyping = ({ name }) => { setIsBotTyping(true); setTypingBotName(name); };
+    const onStop = () => { setIsBotTyping(false); setTypingBotName(''); };
+    const onError = ({ message }) => setChatStatusError(message || 'Request failed.');
+    const onPick = next => {
+      if (next.status === 'VICTORY') { sounds.playVictory(); confetti({ particleCount: 80, spread: 70 }); }
+      else if (next.status === 'DEFEAT') sounds.playDefeat(); else sounds.playStrikeLost();
+      onState(next);
+    };
+    socket.on('connect', onConnect); socket.on('disconnect', onDisconnect);
+    socket.on('room:state', onState); socket.on('game:started', onState);
+    socket.on('chat:message', onMessage); socket.on('bot:typing', onTyping); socket.on('bot:typing:stop', onStop);
+    socket.on('presence:update', setPresenceList); socket.on('error', onError); socket.on('game:pick:result', onPick);
+    if (socket.connected) void onConnect();
     return () => {
-      sock.off('connect');
-      sock.off('disconnect');
-      sock.off('connect_error');
-      sock.off('room:state');
-      sock.off('game:started');
-      sock.off('chat:message');
-      sock.off('bot:typing');
-      sock.off('bot:typing:stop');
-      sock.off('presence:update');
-      sock.off('game:round_advanced');
-      sock.off('game:pick:result');
-      sock.off('chat:word_count_error');
-      sock.off('error');
+      cancelled = true;
+      socket.off('connect', onConnect); socket.off('disconnect', onDisconnect);
+      socket.off('room:state', onState); socket.off('game:started', onState);
+      socket.off('chat:message', onMessage); socket.off('bot:typing', onTyping); socket.off('bot:typing:stop', onStop);
+      socket.off('presence:update', setPresenceList); socket.off('error', onError); socket.off('game:pick:result', onPick);
     };
-  }, []);
-
-  // ── Presence Heartbeat (every 20s) ───────────────────────────────────────
+  }, [acceptMembership, applyRoom]);
   useEffect(() => {
-    if (!activeRoomIdRef.current) return;
-    const heartbeat = setInterval(() => {
-      if (socketRef.current?.connected && activeRoomIdRef.current) {
-        socketRef.current.emit('presence:ping', { roomId: activeRoomIdRef.current });
-      }
-    }, 20000);
-    return () => clearInterval(heartbeat);
-  }, [gameStatus]);
-
-  // ── Identity Helpers ──────────────────────────────────────────────────────
-  const randomizeIdentity = useCallback(() => {
-    const persona = generateClassyPersona();
-    setUserName(persona.name);
-    setUserTitle(persona.title);
-    const randomAvatar = AVATAR_PRESETS[Math.floor(Math.random() * AVATAR_PRESETS.length)];
-    setUserAvatarId(randomAvatar.id);
-  }, []);
-
-  const randomizeRoomSecurity = useCallback((presetStyle = 'TACTICAL') => {
-    const newRoomCode = generateRandomRoomCode(presetStyle);
-    const newPasscode = generateRandomPasscode();
-    setRoomId(newRoomCode);
-    setRoomPassword(newPasscode);
-  }, []);
-
-  // ── joinRoom (for JOIN tab) ────────────────────────────────────────────────
-  const joinRoom = useCallback(async (targetRoomId, passcode) => {
-    const socket = await ensureSocketConnection(socketRef.current);
-    return new Promise((resolve, reject) => {
-      const playerPayload = {
-        id: myPlayerId,
-        name: userName,
-        avatarId: userAvatarId,
-        title: userTitle,
-        isBot: false,
-        isHost: false
-      };
-
-      socket.emit('room:join', {
-        roomId: targetRoomId,
-        passcode,
-        player: playerPayload
-      });
-
-      const onJoined = ({ room }) => {
-        cleanup();
-        activeRoomIdRef.current = room.id;
-        setHasActiveRoom(true);
-        setRoomId(room.id);
-        setRoomPassword(room.passcode);
-        if (room.hostPlayerId) setHostPlayerId(room.hostPlayerId);
-        setRoomType(room.mode);
-        setDifficulty(room.difficulty);
-        setTeamSize(room.teamSize);
-        setSuspects(room.suspects);
-        setMessages(room.messages || []);
-        setGameStatus(room.status);
-        resolve(room);
-      };
-
-      const onError = ({ message }) => {
-        cleanup();
-        reject(new Error(message || 'Failed to join room'));
-      };
-
-      const cleanup = () => {
-        socket.off('room:joined', onJoined);
-        socket.off('error', onError);
-      };
-
-      socket.once('room:joined', onJoined);
-      socket.once('error', onError);
-
-      setTimeout(() => {
-        cleanup();
-        reject(new Error('Join timed out — room may not exist or code is invalid'));
-      }, 5000);
-    });
-  }, [myPlayerId, userName, userAvatarId, userTitle]);
-
-  // ── createLobby (Host initializes or updates room on server) ───────────────
-  const createLobby = useCallback(async (selectedMode, selectedDifficulty, selectedTeamSize, customPasscode, customRoomId) => {
-    const mode = selectedMode || roomType;
-    const diff = selectedDifficulty || difficulty;
-    const size = selectedTeamSize || teamSize;
-    const pass = customPasscode !== undefined ? customPasscode : roomPassword;
-    const targetRoomId = customRoomId || roomId;
-
-    const socket = await ensureSocketConnection(socketRef.current);
-
-    return new Promise((resolve, reject) => {
-      const config = {
-        roomId: targetRoomId,
-        hostId: myPlayerId,
-        hostName: userName || 'Julian Sterling',
-        hostTitle: userTitle || 'Lead Inquisitor',
-        hostAvatarId: userAvatarId,
-        mode,
-        difficulty: diff,
-        teamSize: size,
-        passcode: pass,
-        customTeammates: teammates.slice(0, size - 1),
-        initialStatus: mode === 'SOLO' ? 'IN_PROGRESS' : 'LOBBY'
-      };
-
-      const cleanup = () => {
-        clearTimeout(timeout);
-        socket.off('room:created', onCreated);
-        socket.off('error', onError);
-      };
-      const onCreated = (room) => {
-        cleanup();
-        activeRoomIdRef.current = room.id;
-        setHasActiveRoom(true);
-        setRoomId(room.id);
-        setRoomPassword(room.passcode);
-        setHostPlayerId(room.hostPlayerId || myPlayerId);
-        setRoomType(room.mode);
-        setDifficulty(room.difficulty);
-        setTeamSize(room.teamSize);
-        setSuspects(room.suspects);
-        setMessages(room.messages || []);
-        setGameStatus(room.status);
-        resolve(room);
-      };
-      const onError = ({ message }) => {
-        cleanup();
-        reject(new Error(message || 'Unable to create the room.'));
-      };
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error('Room creation timed out. Please try again.'));
-      }, 6000);
-
-      socket.once('room:created', onCreated);
-      socket.once('error', onError);
-      socket.emit('room:create', config);
-    });
-  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, roomId, teammates]);
-
-  // ── launchGameSession (Host launches chamber) ─────────────────────────────
-  const launchGameSession = useCallback(() => {
-    if (socketRef.current?.connected && activeRoomIdRef.current) {
-      socketRef.current.emit('game:start', { roomId: activeRoomIdRef.current });
-    } else {
-      setGameStatus('IN_PROGRESS');
-    }
-  }, []);
-
-  // ── startGame (Immediate launch or dispatch) ──────────────────────────────
-  const startGame = useCallback(async (selectedMode, selectedDifficulty, selectedTeamSize, customPasscode) => {
-    const mode = selectedMode || roomType;
-    const diff = selectedDifficulty || difficulty;
-    const size = selectedTeamSize || teamSize;
-    const pass = customPasscode !== undefined ? customPasscode : roomPassword;
-
-    if (mode === 'SOLO') {
-      if (socketRef.current?.connected) {
-        const config = {
-          hostId: myPlayerId,
-          hostName: userName || 'Julian Sterling',
-          hostTitle: userTitle || 'Lead Inquisitor',
-          hostAvatarId: userAvatarId,
-          mode: 'SOLO', difficulty: diff, teamSize: size, passcode: pass,
-          customTeammates: teammates.slice(0, size - 1),
-          initialStatus: 'IN_PROGRESS'
-        };
-        socketRef.current.emit('room:create', config);
-        return new Promise((resolve) => {
-          socketRef.current.once('room:created', (room) => {
-            activeRoomIdRef.current = room.id;
-            setRoomId(room.id);
-            setGameStatus('IN_PROGRESS');
-            resolve(room);
-          });
-          setTimeout(() => resolve(null), 3000);
-        });
-      } else {
-        localStartGame(mode, diff, size, pass);
-      }
-    } else {
-      // If already in a lobby room on server, dispatch it
-      if (activeRoomIdRef.current) {
-        launchGameSession();
-      } else {
-        // Create and dispatch directly
-        await createLobby(mode, diff, size, pass);
-        launchGameSession();
-      }
-    }
-  }, [myPlayerId, userName, userTitle, userAvatarId, roomType, difficulty, teamSize, roomPassword, teammates, createLobby, launchGameSession]);
-
-  // ── Local Fallback Engine ─────────────────────────────────────────────────
-  const localStartGame = (mode, diff, size, pass) => {
-    let baseTimer = 60, baseWords = 4, strikes = 2;
-    if (diff === 'EASY') { baseTimer = 90; baseWords = 3; strikes = Math.min(4, Math.max(2, Math.floor(size / 2))); }
-    else if (diff === 'HARD') { baseTimer = 45; baseWords = 6; strikes = 1; }
-    else { strikes = Math.max(2, Math.floor(size / 3)); }
-
-    setRoomType(mode); setDifficulty(diff); setTeamSize(size);
-    setStartingTimer(baseTimer); setTimeLeft(baseTimer);
-    setStartingMinWords(baseWords); setMinWords(baseWords);
-    setStrikesRemaining(strikes); setMaxStrikes(strikes);
-    setCurrentRound(1); setCurrentQuestionIndex(0);
-
-    const userSuspect = {
-      id: 'player_user', name: userName, title: userTitle, avatarId: userAvatarId,
-      personalityLabel: 'Lead Human Inquisitor', personalityIcon: '🛡️',
-      quirk: 'Holds primary search warrant.', isUser: true, isBot: false,
-      isCleared: false, pickScore: Math.floor(Math.random() * 15) + 5, status: 'ACTIVE'
-    };
-
-    const activeBots = teammates.slice(0, size - 1).map((t, idx) => ({
-      ...t, id: `bot_${idx + 1}`, isCleared: false, status: 'ACTIVE',
-      pickScore: Math.floor(Math.random() * 30) + 20
+    const timer = setInterval(() => {
+      const clock = clockRef.current;
+      if (clock && room?.status === 'IN_PROGRESS') setTimeLeft(Math.max(0, Math.ceil((clock.deadline - Date.now() - clock.offset) / 1000)));
+    }, 250);
+    return () => clearInterval(timer);
+  }, [room?.status]);
+  useEffect(() => {
+    setTeammates(previous => Array.from({ length: teamSize - 1 }, (_, index) => previous[index] || {
+      ...generateClassyPersona(), id: `bot_${index + 1}`, isBot: true, slotType: 'BOT',
+      avatarId: AVATAR_PRESETS[(index + 1) % AVATAR_PRESETS.length].id,
     }));
-
-    const allSuspects = [userSuspect, ...activeBots];
-    const chosenHiddenIndex = Math.floor(Math.random() * activeBots.length);
-    const chosenHiddenId = activeBots[chosenHiddenIndex].id;
-    setHiddenOneId(chosenHiddenId);
-
-    const targetHidden = allSuspects.find(s => s.id === chosenHiddenId);
-    if (targetHidden) targetHidden.pickScore = Math.floor(Math.random() * 20) + 70;
-
-    setSuspects(allSuspects);
-    setMessages([
-      { id: `msg_sys_start_${Date.now()}`, isSystem: true,
-        content: `🚨 INTERROGATION CELL SECURED [${mode} // ${size} OPERATIVES // ${diff}]. ALL AGENTS MUST OBSERVE CONSTRAINTS.`,
-        timestamp: new Date().toLocaleTimeString(), tier: 1 },
-      { id: `msg_sys_q_${Date.now()}`, isSystem: true, isQuestion: true,
-        content: `📋 TIER 1 BASELINE: "${TIER_QUESTIONS[0].text}"`,
-        timestamp: new Date().toLocaleTimeString(), tier: 1 }
-    ]);
-    sounds.dispatchVoice('Interrogation protocol initiated. Identify the hidden operative.');
-    setGameStatus('IN_PROGRESS');
-  };
-
-  // ── advanceToNextRound ─────────────────────────────────────────────────────
-  const advanceToNextRound = useCallback(async () => {
-    // Try socket first
-    if (socketRef.current?.connected && activeRoomIdRef.current) {
-      socketRef.current.emit('game:advance_round', { roomId: activeRoomIdRef.current });
-      return;
-    }
-
-    // Local fallback — CSP scaling per spec
-    setCurrentRound((prevRound) => {
-      const nextRound = prevRound + 1;
-      const newTime = Math.max(15, startingTimer - 5 * (nextRound - 1));
-      setTimeLeft(newTime);
-      setMinWords(prev => prev + 5); // +5 words per round per spec
-      const nextQIndex = Math.min(nextRound - 1, TIER_QUESTIONS.length - 1);
-      setCurrentQuestionIndex(nextQIndex);
-      const nextQ = TIER_QUESTIONS[nextQIndex];
-      setMessages(prev => [
-        ...prev,
-        { id: `msg_escalate_${Date.now()}`, isSystem: true,
-          content: `⚡ CYCLE ${nextRound} ESCALATION! Timer: ${newTime}s.`,
-          timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier },
-        { id: `msg_q_${Date.now()}`, isSystem: true, isQuestion: true,
-          content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
-          timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier }
-      ]);
-      return nextRound;
+  }, [teamSize]);
+  const createLobby = useCallback(async (mode, diff, size, passcode, code) => {
+    await connect(socketRef.current);
+    const result = await request(socketRef.current, 'room:create', {
+      mode: mode || roomType, difficulty: diff || difficulty, teamSize: size || teamSize,
+      passcode: passcode ?? roomPassword, roomId: code || roomId,
+      hostName: userName, hostTitle: userTitle, hostAvatarId: userAvatarId, customTeammates: teammates,
     });
-  }, [startingTimer]);
-
-  // ── Timer Tick (Only Host triggers round advancement) ─────────────────────
-  useEffect(() => {
-    if (gameStatus !== 'IN_PROGRESS') return;
-    timerRef.current = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          if (isHost) {
-            advanceToNextRound();
-          }
-          return startingTimer || 60;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timerRef.current);
-  }, [gameStatus, isHost, startingTimer, advanceToNextRound]);
-
-  // ── sendMessage ────────────────────────────────────────────────────────────
-  const sendMessage = useCallback((text) => {
-    if (!text.trim()) return;
-
-    // Route through Socket.IO if connected and in a live room
-    if (socketRef.current?.connected && activeRoomIdRef.current) {
-      socketRef.current.emit('chat:send', {
-        roomId: activeRoomIdRef.current,
-        message: {
-          senderId: myPlayerId,
-          senderName: userName,
-          avatarId: userAvatarId,
-          personalityIcon: '🛡️',
-          content: text
-        }
-      });
-      return;
-    }
-
-    // Local fallback (offline mode)
-    sounds.playMessageSent();
-    const randomPickScore = Math.floor(Math.random() * 18) + 8;
-    const newMsg = {
-      id: `msg_user_${Date.now()}`,
-      senderId: myPlayerId, senderName: userName, avatarId: userAvatarId,
-      personalityIcon: '🛡️', isUser: true, isBot: false, content: text,
-      timestamp: new Date().toLocaleTimeString(),
-      responseTimeSec: (Math.random() * 1.5 + 1.2).toFixed(1),
-      pickScore: randomPickScore, broadcastTo: `${suspects.length} Operatives`
-    };
-    setMessages(prev => [...prev, newMsg]);
-
-    // Local bot simulation
-    const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
-    if (activeBots.length === 0) return;
-
-    // Prioritize targeted @mention in local fallback
-    let chosenBot = null;
-    const lowerText = text.toLowerCase();
-    for (const b of activeBots) {
-      if (lowerText.includes(`@${b.name.toLowerCase()}`) || lowerText.includes(b.name.toLowerCase())) {
-        chosenBot = b;
-        break;
-      }
-    }
-    if (!chosenBot) {
-      chosenBot = activeBots[Math.floor(Math.random() * activeBots.length)];
-    }
-
-    setIsBotTyping(true);
-    setTypingBotName(chosenBot.name);
-
-    const delay1 = Math.floor(Math.random() * 1400) + 1500;
-    setTimeout(() => {
-      setIsBotTyping(false);
-      sounds.playMessageReceived();
-      const botScore = chosenBot.id === hiddenOneId
-        ? Math.floor(Math.random() * 25) + 70
-        : Math.floor(Math.random() * 20) + 25;
-      const personalityObj = PERSONALITIES.find(p => p.id === chosenBot.personalityId) || PERSONALITIES[0];
-      const reply = personalityObj.speechSamples[Math.floor(Math.random() * personalityObj.speechSamples.length)];
-      const botReply = {
-        id: `msg_bot_${Date.now()}`, senderId: chosenBot.id, senderName: chosenBot.name,
-        avatarId: chosenBot.avatarId, personalityIcon: chosenBot.personalityIcon || personalityObj.icon,
-        isUser: false, isBot: true, content: reply,
-        timestamp: new Date().toLocaleTimeString(),
-        responseTimeSec: (delay1 / 1000).toFixed(1), pickScore: botScore,
-        broadcastTo: `${suspects.length} Operatives`
-      };
-      setSuspects(prev => prev.map(s => s.id === chosenBot.id ? { ...s, pickScore: botScore } : s));
-      setMessages(prev => [...prev, botReply]);
-    }, delay1);
-  }, [myPlayerId, userName, userAvatarId, suspects, hiddenOneId]);
-
-  // ── executePick ──────────────────────────────────────────────────────────
-  const executePick = useCallback((suspectId) => {
-    const targetSuspect = suspects.find(s => s.id === suspectId);
-    if (!targetSuspect || targetSuspect.isCleared) return;
-
-    setLastAccusedSuspect(targetSuspect);
-    setActiveAccuseModal(null);
-
-    // Route through socket if connected
-    if (socketRef.current?.connected && activeRoomIdRef.current) {
-      socketRef.current.emit('game:pick', { roomId: activeRoomIdRef.current, suspectId });
-      return;
-    }
-
-    // Local fallback pick
-    const activeSuspectsBefore = suspects.filter(s => !s.isCleared && !s.isUser).length;
-
-    if (suspectId === hiddenOneId) {
-      const basePoints  = difficulty === 'HARD' ? 5000 : difficulty === 'MEDIUM' ? 3500 : 2000;
-      const strikeBonus  = strikesRemaining * 400;
-      const msgPenalty   = Math.min(messages.length * 12, 1500);
-      const roundPenalty = (currentRound - 1) * 150;
-      const calculatedScore = Math.max(0, basePoints + strikeBonus - msgPenalty - roundPenalty);
-      setEfficiencyScore(calculatedScore);
-      setGameStatus('VICTORY');
-      sounds.playVictory();
-      sounds.dispatchVoice('Biometric lock confirmed. Disguised human identified. Victory achieved.');
-      confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
-
-      setPickHistory(prev => [...prev, {
-        round: currentRound,
-        suspectId,
-        suspectName: targetSuspect.name,
-        avatarId: targetSuspect.avatarId,
-        isCorrect: true,
-        strikesRemaining,
-        remainingSuspects: 0,
-        searchSpacePruned: `${activeSuspectsBefore} -> 1 (TARGET UNMASKED)`,
-        entropyReduction: '100%',
-        timestamp: new Date().toLocaleTimeString()
-      }]);
-
-      setMessages(prev => [...prev, {
-        id: `msg_vic_${Date.now()}`, isSystem: true,
-        content: `🎉 UNMASKED! ${targetSuspect.name} identified as THE HIDDEN ONE! Score: ${calculatedScore}`,
-        timestamp: new Date().toLocaleTimeString()
-      }]);
-    } else {
-      const newStrikes = strikesRemaining - 1;
-      setStrikesRemaining(newStrikes);
-      setSuspects(prev => prev.map(s => s.id === suspectId ? { ...s, isCleared: true, status: 'CLEARED' } : s));
-      const remainingSuspects = Math.max(1, activeSuspectsBefore - 1);
-
-      setPickHistory(prev => [...prev, {
-        round: currentRound,
-        suspectId,
-        suspectName: targetSuspect.name,
-        avatarId: targetSuspect.avatarId,
-        isCorrect: false,
-        strikesRemaining: newStrikes,
-        remainingSuspects,
-        searchSpacePruned: `${activeSuspectsBefore} -> ${remainingSuspects}`,
-        entropyReduction: `${Math.round((1 / activeSuspectsBefore) * 100)}%`,
-        timestamp: new Date().toLocaleTimeString()
-      }]);
-
-      if (newStrikes <= 0) {
-        const hiddenSuspect = suspects.find(s => s.id === hiddenOneId);
-        setGameStatus('DEFEAT');
-        sounds.playDefeat();
-        sounds.dispatchVoice('All strikes depleted. Chamber compromised. Mission failed.');
-        setMessages(prev => [...prev, {
-          id: `msg_def_${Date.now()}`, isSystem: true,
-          content: `💀 STRIKES EXHAUSTED! Hidden One: ${hiddenSuspect?.name || 'Unknown'}`,
-          timestamp: new Date().toLocaleTimeString()
-        }]);
-      } else {
-        sounds.playStrikeLost();
-        sounds.dispatchVoice(`Incorrect accusation. Suspect cleared. ${newStrikes} strike remaining.`);
-        setMessages(prev => [...prev, {
-          id: `msg_err_${Date.now()}`, isSystem: true,
-          content: `❌ WRONG! ${targetSuspect.name} is INNOCENT. [${newStrikes} Strikes Left]`,
-          timestamp: new Date().toLocaleTimeString()
-        }]);
-      }
-    }
-  }, [suspects, hiddenOneId, strikesRemaining, difficulty, messages.length, currentRound]);
-
-  // ── resetGame ─────────────────────────────────────────────────────────────
+    acceptMembership(result, passcode ?? roomPassword); setChatStatusError(''); return result.room;
+  }, [roomType, difficulty, teamSize, roomPassword, roomId, userName, userTitle, userAvatarId, teammates, acceptMembership]);
+  const joinRoom = useCallback(async (code, passcode) => {
+    await connect(socketRef.current);
+    const result = await request(socketRef.current, 'room:join', {
+      roomId: code, passcode, player: { name: userName, title: userTitle, avatarId: userAvatarId },
+    });
+    acceptMembership(result, passcode); setChatStatusError(''); return result.room;
+  }, [userName, userTitle, userAvatarId, acceptMembership]);
+  const launchGameSession = useCallback(async () => {
+    try {
+      const result = await request(socketRef.current, 'game:start', { roomId: sessionRef.current?.roomId });
+      applyRoom(result.room); return result.room;
+    } catch (error) { setChatStatusError(error.message); throw error; }
+  }, [applyRoom]);
+  const startGame = useCallback(async (...args) => {
+    try { if (!sessionRef.current) await createLobby(...args); await launchGameSession(); }
+    catch (error) { setChatStatusError(error.message); }
+  }, [createLobby, launchGameSession]);
+  const sendMessage = useCallback(async content => {
+    try {
+      const result = await request(socketRef.current, 'chat:send', { roomId: sessionRef.current?.roomId, message: { content } });
+      setChatStatusError(''); return Boolean(result.message);
+    } catch (error) { setChatStatusError(error.message); return false; }
+  }, []);
+  const executePick = useCallback(async suspectId => {
+    if (pendingPick.current) return;
+    pendingPick.current = true;
+    try {
+      const result = await request(socketRef.current, 'game:pick', { roomId: sessionRef.current?.roomId, suspectId });
+      applyRoom(result.room); setActiveAccuseModal(null);
+    } catch (error) { setChatStatusError(error.message); }
+    finally { pendingPick.current = false; }
+  }, [applyRoom]);
   const resetGame = useCallback(() => {
-    activeRoomIdRef.current = null;
-    setHasActiveRoom(false);
-    setGameStatus('LOBBY');
-    setLastAccusedSuspect(null);
-    setEfficiencyScore(0);
-    setInspectingDossierSuspect(null);
-    setPresenceList([]);
-    setChatWordCountError('');
-    setIsBotTyping(false);
-    setTypingBotName('');
-    setCurrentRound(1);
-    setMessages([]);
-    setPerksUsed({ timeDilation: false, deepScan: false, crossExamine: false });
-    setPinnedEvidenceIds([]);
+    if (socketRef.current?.connected) void request(socketRef.current, 'room:leave', {}).catch(() => {});
+    sessionRef.current = null; writeSession(null); setRoom(null); setMessages([]); setPresenceList([]);
+    setActiveAccuseModal(null); setInspectingDossierSuspect(null); setIsBotTyping(false);
+    setChatStatusError(''); setPinnedEvidenceIds([]); setSuspectTags({}); setSuspectNotes({});
+    setRoomId(generateRandomRoomCode('TACTICAL')); setRoomPassword(generateRandomPasscode());
   }, []);
-
-  // ── Tactical Investigation Perks ───────────────────────────────────────────
-  const togglePinEvidence = useCallback((messageId) => {
-    setPinnedEvidenceIds(prev =>
-      prev.includes(messageId) ? prev.filter(id => id !== messageId) : [...prev, messageId]
-    );
+  const randomizeIdentity = useCallback(() => {
+    const persona = generateClassyPersona(); setUserName(persona.name); setUserTitle(persona.title);
+    setUserAvatarId(AVATAR_PRESETS[Math.floor(Math.random() * AVATAR_PRESETS.length)].id);
   }, []);
-
-  const usePerk = useCallback((perkName) => {
-    if (perksUsed[perkName]) return false;
-
-    sounds.playPerkActivated();
-    setPerksUsed(prev => ({ ...prev, [perkName]: true }));
-
-    if (perkName === 'timeDilation') {
-      setTimeLeft(prev => prev + 20);
-      sounds.dispatchVoice('Time dilation protocol active. 20 seconds added.');
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `msg_perk_${Date.now()}`,
-          isSystem: true,
-          content: '⏳ INVESTIGATOR PERK TRIGGERED: Time Dilation granted +20s interrogation window extension!',
-          timestamp: new Date().toLocaleTimeString()
-        }
-      ]);
-      return true;
-    }
-
-    if (perkName === 'deepScan') {
-      const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
-      const target = activeBots.reduce((max, b) => ((b.pickScore || 0) > (max.pickScore || 0) ? b : max), activeBots[0]);
-      if (target) {
-        const isHidden = target.id === hiddenOneId;
-        const reasons = isHidden
-          ? ['High evasion word density (>28%)', 'Response latency jitter anomaly', 'Defensive phrasing cluster']
-          : ['Grounded cadence rhythm', 'Low syntactic deflection', 'Consistent response latency'];
-        sounds.dispatchVoice('Deep forensic scan completed. Diagnostics updated.');
-        setMessages(prev => [
-          ...prev,
-          {
-            id: `msg_scan_${Date.now()}`,
-            isSystem: true,
-            content: `🔬 FORENSIC DEEP SCAN on [${target.name}]: Suspicion Level: ${target.pickScore || 45}% | Diagnostics: ${reasons.join(' • ')}`,
-            timestamp: new Date().toLocaleTimeString()
-          }
-        ]);
-      }
-      return true;
-    }
-
-    if (perkName === 'crossExamine') {
-      const activeBots = suspects.filter(s => s.isBot && !s.isCleared);
-      if (activeBots.length >= 2) {
-        const botA = activeBots[0];
-        const botB = activeBots[1];
-        sounds.dispatchVoice('Cross examination protocol initiated.');
-        setMessages(prev => [
-          ...prev,
-          {
-            id: `msg_cross_${Date.now()}`,
-            isSystem: true,
-            content: `⚔️ CROSS-EXAMINATION COMPELLED: [${botA.name}] vs [${botB.name}] timeline confrontation!`,
-            timestamp: new Date().toLocaleTimeString()
-          }
-        ]);
-        sendMessage(`@${botA.name} and @${botB.name}, your alibis conflict! Explain your whereabouts during the security breach.`);
-      }
-      return true;
-    }
-
-    return false;
-  }, [perksUsed, suspects, hiddenOneId, sendMessage]);
-
-  const activeQuestion = TIER_QUESTIONS[currentQuestionIndex] || TIER_QUESTIONS[0];
-
-  return (
-    <GameContext.Provider value={{
-      // Identity & Multiplayer Roles
-      myPlayerId, hostPlayerId, isHost,
-      // Identity
-      userName, setUserName, userTitle, setUserTitle, userAvatarId, setUserAvatarId, randomizeIdentity,
-      // Teammates
-      teammates, setTeammates, updateTeammate, randomizeSingleTeammate, randomizeTeammates,
-      // Room
-      roomId, setRoomId, roomPassword, setRoomPassword, isPrivateRoom, setIsPrivateRoom,
-      randomizeRoomSecurity, hasActiveRoom, isBackendConnected, isSocketConnected, socketEpoch,
-      // Game State
-      roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize,
-      gameStatus, setGameStatus, startGame, createLobby, launchGameSession, joinRoom, resetGame,
-      // CSP
-      currentRound, timeLeft, startingTimer, minWords, activeQuestion, advanceToNextRound,
-      // Suspects & Strikes
-      suspects, hiddenOneId, strikesRemaining, maxStrikes, executePick,
-      lastAccusedSuspect, efficiencyScore, activeAccuseModal, setActiveAccuseModal,
-      inspectingDossierSuspect, setInspectingDossierSuspect,
-      pickHistory, lastCompletedCase, setLastCompletedCase,
-      // Tactical Perks & Evidence Pinboard
-      perksUsed, usePerk, pinnedEvidenceIds, togglePinEvidence,
-      // Case Dossier Tags & Detective Field Notes
-      suspectTags, setSuspectTag, suspectNotes, setSuspectNote,
-      // Master Audio & Voice Toggles
-      isAudioMuted, isVoiceMuted, toggleAudio, toggleVoice,
-      // Chat
-    messages, sendMessage, isBotTyping, typingBotName, chatWordCountError,
-    chatStatusError,
-      // Presence
-      presenceList,
-    }}>
-      {children}
-    </GameContext.Provider>
-  );
+  const updateTeammate = (id, updates) => setTeammates(list => list.map(t => t.id === id ? { ...t, ...updates } : t));
+  const randomizeSingleTeammate = id => updateTeammate(id, generateClassyPersona());
+  const randomizeTeammates = () => setTeammates(list => list.map(t => ({ ...t, ...generateClassyPersona() })));
+  const randomizeRoomSecurity = style => { setRoomId(generateRandomRoomCode(style)); setRoomPassword(generateRandomPasscode()); };
+  const suspects = (room?.suspects || []).map(s => ({ ...s, isUser: s.id === myPlayerId }));
+  return <GameContext.Provider value={{
+    userName, setUserName, userTitle, setUserTitle, userAvatarId, setUserAvatarId, randomizeIdentity,
+    roomId, setRoomId, roomPassword, setRoomPassword, isPrivateRoom, setIsPrivateRoom, randomizeRoomSecurity,
+    roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize, teammates, setTeammates,
+    updateTeammate, randomizeSingleTeammate, randomizeTeammates,
+    myPlayerId, hostPlayerId: room?.hostPlayerId, isHost: Boolean(room && room.hostPlayerId === myPlayerId),
+    hasActiveRoom: Boolean(room), isRecovering, isSocketConnected, isBackendConnected: isSocketConnected, socketEpoch,
+    gameStatus: room?.status || 'LOBBY', actorMode: room?.actorMode || 'SCRIPTED',
+    createLobby, joinRoom, launchGameSession, startGame, resetGame,
+    currentRound: room?.currentRound || 1, timeLeft, startingTimer: room?.startingTimer || 60,
+    minWords: room?.minWords || 0, activeQuestion: room?.activeQuestion,
+    advanceToNextRound: () => setChatStatusError('Rounds advance automatically on the server.'),
+    suspects, hiddenOneId: room?.hiddenOneId, strikesRemaining: room?.strikesRemaining ?? 2, maxStrikes: room?.maxStrikes || 2,
+    executePick, lastAccusedSuspect: room?.lastAccusedSuspect, efficiencyScore: room?.efficiencyScore || 0,
+    pickHistory: room?.pickHistory || [], activeAccuseModal, setActiveAccuseModal,
+    inspectingDossierSuspect, setInspectingDossierSuspect, lastCompletedCase, setLastCompletedCase,
+    messages, sendMessage, isBotTyping, typingBotName, chatStatusError, chatWordCountError: '', presenceList,
+    pinnedEvidenceIds, togglePinEvidence: id => setPinnedEvidenceIds(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id]),
+    suspectTags, setSuspectTag: (id, tag) => setSuspectTags(tags => ({ ...tags, [id]: tag })),
+    suspectNotes, setSuspectNote: (id, note) => setSuspectNotes(notes => ({ ...notes, [id]: note })),
+    isAudioMuted, isVoiceMuted, toggleAudio: () => setIsAudioMuted(sounds.toggleMute()), toggleVoice: () => setIsVoiceMuted(sounds.toggleVoice()),
+    perksUsed: {}, usePerk: () => false,
+  }}>{children}</GameContext.Provider>;
 };

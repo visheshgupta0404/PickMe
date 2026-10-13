@@ -65,3 +65,16 @@ PickMe/
 - `PickMe_Synopsis.docx`: actual repository pitch, revised for supplied syllabus and honest implementation status; the earlier `pickme_pitch.docx` listing is historical.
 - `docs/learning/07_SYLLABUS_ALIGNMENT_AND_IMPLEMENTATION.md`: all nine units, current code audit, proposed algorithms, PEAS, responsible AI, evaluation and viva evidence.
 - `README.md`: revised project overview, current scope, limitations, proposed coverage and valid ML launch command.
+
+## Release modules — 14 October 2026
+
+- `server/src/services/sessionService.js`: private bearer issuance, hashing, recovery authorization and revocation.
+- `server/src/services/roomStore.js`: versioned atomic single-process room snapshots.
+- `server/src/services/validation.js`: room identity/configuration input limits.
+- `server/src/socketHandlers.js`: sole live mutation protocol, membership, bounded bot work and server clock.
+- `server/tests/release.test.js` and `multiplayer.test.js`: release regressions, restart recovery and four-room isolation.
+- `ml_service/tests/test_release.py`: artifact, feature, request and evaluation-split checks.
+- `client/eslint.config.js` and `ErrorBoundary.jsx`: undefined-reference checks and recoverable render failures.
+- `compose.yaml`, three service Dockerfiles and `client/nginx.conf`: single-instance hosting package.
+- `.github/workflows/release-checks.yml`: build/test/audit/container release gate.
+- `docs/agent_workspace/RELEASE_AUDIT.md`: initial defects, fixes, observed results and outstanding public-release gates.
