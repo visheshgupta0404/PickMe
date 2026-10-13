@@ -78,3 +78,10 @@ PickMe/
 - `compose.yaml`, three service Dockerfiles and `client/nginx.conf`: single-instance hosting package.
 - `.github/workflows/release-checks.yml`: build/test/audit/container release gate.
 - `docs/agent_workspace/RELEASE_AUDIT.md`: initial defects, fixes, observed results and outstanding public-release gates.
+
+## Bundled audio — 14 October 2026
+
+- `Sounds/`: original user WAVs and filename-to-event mapping.
+- `client/src/assets/audio/button-hover.wav`: hover/keyboard-focus feedback.
+- `client/src/assets/audio/match-start.wav`: confirmed match launch cue.
+- `client/src/utils/soundEffects.js`: cached file playback, activation, throttling and shared mute subscriptions alongside synthesized effects.

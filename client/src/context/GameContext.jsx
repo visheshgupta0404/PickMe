@@ -71,6 +71,15 @@ export const GameProvider = ({ children }) => {
   const [isVoiceMuted, setIsVoiceMuted] = useState(() => sounds.getVoiceMuted());
   const socketRef = useRef(null);
   const pendingPick = useRef(false);
+  const startCueRoomRef = useRef(null);
+  useEffect(() => {
+    const unbind = sounds.bindInteractions();
+    const unsubscribe = sounds.subscribe(() => {
+      setIsAudioMuted(sounds.getMuted());
+      setIsVoiceMuted(sounds.getVoiceMuted());
+    });
+    return () => { unbind(); unsubscribe(); };
+  }, []);
   const applyRoom = useCallback(next => {
     if (!next) return;
     setRoom(next); setRoomId(next.id); setRoomType(next.mode); setDifficulty(next.difficulty); setTeamSize(next.teamSize);
@@ -112,6 +121,14 @@ export const GameProvider = ({ children }) => {
       if (message.senderId === identityRef.current) sounds.playMessageSent(); else sounds.playMessageReceived();
       setMessages(previous => previous.some(m => m.id === message.id) ? previous : [...previous, message].slice(-80));
     };
+    const onGameStarted = next => {
+      if (!sessionRef.current || next.id !== sessionRef.current.roomId) return;
+      if (startCueRoomRef.current !== next.id) {
+        startCueRoomRef.current = next.id;
+        sounds.playMatchStart();
+      }
+      onState(next);
+    };
     const onTyping = ({ name }) => { setIsBotTyping(true); setTypingBotName(name); };
     const onStop = () => { setIsBotTyping(false); setTypingBotName(''); };
     const onError = ({ message }) => setChatStatusError(message || 'Request failed.');
@@ -121,14 +138,14 @@ export const GameProvider = ({ children }) => {
       onState(next);
     };
     socket.on('connect', onConnect); socket.on('disconnect', onDisconnect);
-    socket.on('room:state', onState); socket.on('game:started', onState);
+    socket.on('room:state', onState); socket.on('game:started', onGameStarted);
     socket.on('chat:message', onMessage); socket.on('bot:typing', onTyping); socket.on('bot:typing:stop', onStop);
     socket.on('presence:update', setPresenceList); socket.on('error', onError); socket.on('game:pick:result', onPick);
     if (socket.connected) void onConnect();
     return () => {
       cancelled = true;
       socket.off('connect', onConnect); socket.off('disconnect', onDisconnect);
-      socket.off('room:state', onState); socket.off('game:started', onState);
+      socket.off('room:state', onState); socket.off('game:started', onGameStarted);
       socket.off('chat:message', onMessage); socket.off('bot:typing', onTyping); socket.off('bot:typing:stop', onStop);
       socket.off('presence:update', setPresenceList); socket.off('error', onError); socket.off('game:pick:result', onPick);
     };

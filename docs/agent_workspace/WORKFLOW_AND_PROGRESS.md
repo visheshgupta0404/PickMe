@@ -143,3 +143,12 @@ GitHub synchronization validation on 13 October 2026: Frontend production build 
 - [ ] Verify deployed TLS/proxy behavior, sustained load, backups and public-release operating controls.
 
 Work log: Replaced divergent client simulation with an acknowledged shared-state client. Added hashed private room credentials and persistent recovery, membership/host validation, server clock, input/rate limits, bounded bot work and six-hour room retention. Corrected accuracy/algorithm claims in the game UI. Migrated vulnerable build dependencies to Vite 7/Tailwind 4 and removed legacy UUID/nodemon dependency paths. Current status is a hardened beta candidate; previous “production ready” labels and completion percentages are historical, not a release certification. See the audit for observed checks and remaining gates.
+
+## User audio integration — 14 October 2026
+
+- [x] Map the supplied hover and match-start WAVs to their named events.
+- [x] Bundle fingerprinted files in the frontend and retain original source files.
+- [x] Synchronize master mute controls, stop playing clips on mute, handle browser activation and suppress repeated hover/start cues.
+- [x] Verify WAV metadata, identical source/bundle hashes, mocked playback/mute behavior, lint and production asset generation.
+
+Work log: Added the 1.10-second button-hover and 0.83-second match-start sounds from `Sounds/`. All enabled buttons/links receive hover or keyboard-focus feedback after user activation. Confirmed `game:started` events trigger the start cue once per room on participating clients. Other game sounds remain synthesized. Source mapping is documented in `Sounds/README.md`; actual audible output depends on browser permission and device volume.

@@ -1,14 +1,92 @@
 /**
  * soundEffects.js
- * Web Audio API synthesized sound effects for PickMe.
- * 100% self-contained: no external audio files required, zero latency, works offline and in production.
+ * Bundled user-provided hover/start WAVs plus synthesized game effects.
+ * Asset URLs are fingerprinted by Vite and included in Docker/static builds.
  */
 
-class SoundManager {
+const AUDIO_FILES = {
+  hover: new URL('../assets/audio/button-hover.wav', import.meta.url).href,
+  matchStart: new URL('../assets/audio/match-start.wav', import.meta.url).href,
+};
+const readPreference = key => {
+  try { return localStorage.getItem(key) === 'true'; } catch { return false; }
+};
+const savePreference = (key, value) => {
+  try { localStorage.setItem(key, String(value)); } catch { /* Audio still works without persistent storage. */ }
+};
+
+export class SoundManager {
   constructor() {
     this.audioCtx = null;
-    this.isMuted = localStorage.getItem('pickme_sound_muted') === 'true';
-    this.isVoiceMuted = localStorage.getItem('pickme_voice_muted') === 'true';
+    this.isMuted = readPreference('pickme_sound_muted');
+    this.isVoiceMuted = readPreference('pickme_voice_muted');
+    this.clips = new Map();
+    this.lastHoverAt = -Infinity;
+    this.isUnlocked = false;
+    this.listeners = new Set();
+  }
+
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+
+  playFile(key, volume) {
+    if (this.isMuted || !this.isUnlocked || typeof Audio === 'undefined') return;
+    try {
+      let clip = this.clips.get(key);
+      if (!clip) {
+        clip = new Audio(AUDIO_FILES[key]);
+        clip.preload = 'auto';
+        this.clips.set(key, clip);
+      }
+      clip.pause();
+      clip.currentTime = 0;
+      clip.volume = volume;
+      clip.play()?.catch(() => { /* Browsers may deny autoplay; never interrupt the game. */ });
+    } catch { /* Unavailable media does not block gameplay. */ }
+  }
+
+  playHover() {
+    if (this.isMuted || !this.isUnlocked) return;
+    const now = performance.now();
+    if (now - this.lastHoverAt < 100) return;
+    this.lastHoverAt = now;
+    this.playFile('hover', 0.25);
+  }
+
+  playMatchStart() {
+    this.clips.get('hover')?.pause();
+    this.playFile('matchStart', 0.65);
+  }
+
+  bindInteractions(root = document) {
+    const control = target => target?.closest?.('button, a[href], [role="button"]');
+    const enabled = element => element && !element.disabled && element.getAttribute('aria-disabled') !== 'true';
+    const unlock = () => {
+      this.isUnlocked = true;
+      if (!this.isMuted) this.getAudioContext();
+    };
+    const hover = event => {
+      if (event.pointerType === 'touch') return;
+      const element = control(event.target);
+      if (enabled(element) && !element.contains(event.relatedTarget)) this.playHover();
+    };
+    const focus = event => { if (enabled(control(event.target))) this.playHover(); };
+    root.addEventListener('pointerdown', unlock, true);
+    root.addEventListener('keydown', unlock, true);
+    root.addEventListener('pointerover', hover);
+    root.addEventListener('focusin', focus);
+    return () => {
+      root.removeEventListener('pointerdown', unlock, true);
+      root.removeEventListener('keydown', unlock, true);
+      root.removeEventListener('pointerover', hover);
+      root.removeEventListener('focusin', focus);
+    };
   }
 
   getAudioContext() {
@@ -19,14 +97,20 @@ class SoundManager {
       }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+      this.audioCtx.resume().catch(() => {});
     }
     return this.audioCtx;
   }
 
   toggleMute() {
     this.isMuted = !this.isMuted;
-    localStorage.setItem('pickme_sound_muted', this.isMuted ? 'true' : 'false');
+    savePreference('pickme_sound_muted', this.isMuted);
+    if (this.isMuted) {
+      for (const clip of this.clips.values()) { clip.pause(); clip.currentTime = 0; }
+      this.audioCtx?.suspend().catch(() => {});
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+    }
+    this.notify();
     return this.isMuted;
   }
 
@@ -36,10 +120,11 @@ class SoundManager {
 
   toggleVoice() {
     this.isVoiceMuted = !this.isVoiceMuted;
-    localStorage.setItem('pickme_voice_muted', this.isVoiceMuted ? 'true' : 'false');
+    savePreference('pickme_voice_muted', this.isVoiceMuted);
     if (this.isVoiceMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    this.notify();
     return this.isVoiceMuted;
   }
 

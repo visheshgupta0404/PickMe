@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useGame } from '../context/GameContext';
@@ -8,16 +8,15 @@ import { sounds } from '../utils/soundEffects';
 
 export const Navbar = () => {
   const { toggleTheme, isDark } = useTheme();
-  const { gameStatus } = useGame();
-  const [isMuted, setIsMuted] = useState(() => sounds.getMuted());
+  const { gameStatus, isAudioMuted: isMuted, toggleAudio } = useGame();
   const navigate = useNavigate();
 
   const isGameActive = gameStatus === 'IN_PROGRESS';
 
   const handleToggleSound = () => {
-    const muted = sounds.toggleMute();
-    setIsMuted(muted);
-    if (!muted) sounds.playClick();
+    const wasMuted = isMuted;
+    toggleAudio();
+    if (wasMuted) sounds.playClick();
   };
 
   return (
