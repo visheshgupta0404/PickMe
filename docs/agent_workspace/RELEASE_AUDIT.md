@@ -46,9 +46,12 @@ Repair completed locally on 14 October 2026. Final local status: builds successf
 | Browser | Production-bundle create/join, two participants, chamber dispatch, chat sharing, bot replies, refresh recovery and mobile overflow check observed; no console errors in the checked built host tab |
 | Concurrency | Loopback integration test with 16 clients across four rooms: isolation, identity, accepted delivery and reusable lobby seats pass; not a sustained capacity benchmark |
 | Dependencies and build | Both npm audits report zero advisories at verification; Vite build and lint pass; bundle split removes previous size warning |
+| Score reporting | Debrief now uses server human-message counts, elapsed seconds and 250-point strike bonus; removed invented fallback score and obsolete algorithm labels |
 | Deployment | Compose, service Dockerfiles, private ML network, health checks, nginx WebSocket/SPA routes and GitHub release workflow added; local Docker execution unavailable |
 
 The Node release runner currently has five scenario tests containing multiple assertions. Historical Phase 4 pick assertions also pass; historical retired-mode/unauthenticated API scripts are not the release contract. Use `npm test --prefix server`, not old test totals, for current acceptance.
+
+GitHub [release run 38448107269](https://github.com/visheshgupta0404/PickMe/actions/runs/38448107269) succeeded for code commit `d0dfe5b`, including Linux tests, audits, all three Docker image builds, container health/startup and proxied HTTP smoke checks. Final score-reporting adjustments are checked by a subsequent commit's workflow. This verifies container packaging, not a public-domain deployment or sustained-load capacity.
 
 The holdout returned 9/9 correct predictions on authored examples, with Brier score about 0.120. This tiny, stylized sample is not proof of accuracy on real participants, Hinglish, unfamiliar providers or unseen conversational styles. No participant-group validation or real keystroke measurements are claimed. The feature flags are rule-based explanations, not causal proof.
 

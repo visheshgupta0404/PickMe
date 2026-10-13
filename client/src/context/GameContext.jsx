@@ -217,6 +217,7 @@ export const GameProvider = ({ children }) => {
     advanceToNextRound: () => setChatStatusError('Rounds advance automatically on the server.'),
     suspects, hiddenOneId: room?.hiddenOneId, strikesRemaining: room?.strikesRemaining ?? 2, maxStrikes: room?.maxStrikes || 2,
     executePick, lastAccusedSuspect: room?.lastAccusedSuspect, efficiencyScore: room?.efficiencyScore || 0,
+    humanMessageCount: room?.humanMessageCount || 0, elapsedSeconds: room?.elapsedSeconds || 0,
     pickHistory: room?.pickHistory || [], activeAccuseModal, setActiveAccuseModal,
     inspectingDossierSuspect, setInspectingDossierSuspect, lastCompletedCase, setLastCompletedCase,
     messages, sendMessage, isBotTyping, typingBotName, chatStatusError, chatWordCountError: '', presenceList,

@@ -36,6 +36,8 @@ export const DebriefPage = () => {
     roomType,
     difficulty,
     efficiencyScore,
+    humanMessageCount,
+    elapsedSeconds,
     strikesRemaining,
     maxStrikes,
     lastAccusedSuspect,
@@ -140,6 +142,8 @@ export const DebriefPage = () => {
       efficiencyScore,
       strikesRemaining: `${strikesRemaining}/${maxStrikes}`,
       messagesCount: messages.length,
+      humanMessageCount,
+      elapsedSeconds,
       searchSpacePruning: pickHistory,
       suspects: suspectMetrics.map(s => ({
         name: s.name,
@@ -306,10 +310,10 @@ export const DebriefPage = () => {
             Efficiency Score
           </div>
           <div className="text-2xl sm:text-3xl font-black text-amber-500 font-mono">
-            {efficiencyScore || (isVictory ? 3200 : 0)}
+            {efficiencyScore}
           </div>
           <div className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-0.5">
-            Base - Exchanges + Strikes
+            Base - Messages - Time + Strikes
           </div>
         </div>
 
@@ -322,20 +326,20 @@ export const DebriefPage = () => {
             {strikesRemaining} / {maxStrikes}
           </div>
           <div className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-0.5">
-            +{strikesRemaining * 300} bonus pts
+            +{strikesRemaining * 250} bonus pts
           </div>
         </div>
 
         <div className="tactical-panel rounded-2xl p-4 text-center">
           <div className="text-[10px] font-mono dark:text-slate-400 text-slate-600 mb-1 flex items-center justify-center gap-1 uppercase font-bold">
             <Target size={13} className="text-emerald-500" />
-            Interrogations
+            Human Messages
           </div>
           <div className="text-2xl sm:text-3xl font-black text-emerald-500 font-mono">
-            {messages.length}
+            {humanMessageCount}
           </div>
           <div className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-0.5">
-            -{messages.length * 15} penalty pts
+            -{humanMessageCount * 10} message pts · -{elapsedSeconds * 2} time pts
           </div>
         </div>
 
@@ -348,7 +352,7 @@ export const DebriefPage = () => {
             {suspects.filter(s => s.isCleared).length} Cleared
           </div>
           <div className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-0.5">
-            Branch-and-Bound
+            Candidate elimination
           </div>
         </div>
       </div>
@@ -419,7 +423,7 @@ export const DebriefPage = () => {
                   <span>Interactive Suspicion Trajectory</span>
                 </h3>
                 <p className="text-xs font-mono dark:text-slate-400 text-slate-600">
-                  Round-by-round classifier output derived from WPM anomaly, evasiveness, and syntax.
+                  Message-by-message experimental scores from the classifier or labeled rule fallback.
                 </p>
               </div>
 
@@ -510,7 +514,7 @@ export const DebriefPage = () => {
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <span>Baseline Human (&lt;30%)</span>
+                    <span>Low statement suspicion (&lt;30%)</span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>

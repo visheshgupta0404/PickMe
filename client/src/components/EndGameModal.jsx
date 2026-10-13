@@ -15,7 +15,7 @@ export const EndGameModal = () => {
     lastAccusedSuspect,
     suspects,
     hiddenOneId,
-    messages
+    humanMessageCount
   } = useGame();
   const navigate = useNavigate();
 
@@ -141,7 +141,7 @@ export const EndGameModal = () => {
                 <Target size={12} className="text-emerald-500" />
                 Exchanges
               </div>
-              <div className="text-lg font-black text-emerald-500 font-mono">{messages.length}</div>
+              <div className="text-lg font-black text-emerald-500 font-mono">{humanMessageCount}</div>
             </div>
 
             <div className="p-1.5 text-center">

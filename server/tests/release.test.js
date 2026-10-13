@@ -41,6 +41,8 @@ test('engine preserves private roles, strict access and strike invariants', () =
   const won = executeRoomPick(id, { suspectId: secret });
   assert.equal(won.status, 'VICTORY');
   assert.equal(won.hiddenOneId, secret);
+  assert.equal(won.humanMessageCount, 0);
+  assert.equal(won.efficiencyScore, Math.max(0, 3500 - won.elapsedSeconds * 2 + won.strikesRemaining * 250));
   assert.equal(postRoomMessage(id, { content: 'late' }), null);
   assert.throws(() => startGameSession(id), /ended/);
 });

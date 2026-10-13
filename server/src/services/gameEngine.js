@@ -101,7 +101,7 @@ const assignHiddenOne = (room) => {
  */
 const calcEfficiencyScore = (room) => {
   const base = room.difficulty === 'HARD' ? 5000 : room.difficulty === 'MEDIUM' ? 3500 : 2000;
-  const seconds = Math.floor((Date.now() - room.startedAt) / 1000);
+  const seconds = Math.floor(((room.finishedAt || Date.now()) - room.startedAt) / 1000);
   return Math.max(0, base - (room.humanMessageCount || 0) * 10 - seconds * 2 + room.strikesRemaining * 250);
 };
 
@@ -140,6 +140,8 @@ export const sanitizeRoomState = (room) => {
     strikesRemaining:  room.strikesRemaining,
     maxStrikes:        room.maxStrikes,
     efficiencyScore:   room.efficiencyScore,
+    humanMessageCount: room.humanMessageCount || 0,
+    elapsedSeconds:    room.startedAt ? Math.max(0, Math.floor(((room.finishedAt || Date.now()) - room.startedAt) / 1000)) : 0,
     lastAccusedSuspect:room.lastAccusedSuspect,
     hiddenOneId:       isGameOver ? room.hiddenOneId : null,
     suspects: room.suspects.map(s => ({
@@ -519,6 +521,7 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
 
   if (suspectId === room.hiddenOneId) {
     // ── VICTORY ──
+    room.finishedAt = Date.now();
     room.efficiencyScore = calcEfficiencyScore(room);
     room.status          = RoomStatus.VICTORY;
 
@@ -572,5 +575,6 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
   }
 
   room.updatedAt = Date.now();
+  if ((room.status === RoomStatus.VICTORY || room.status === RoomStatus.DEFEAT) && !room.finishedAt) room.finishedAt = Date.now();
   return commitRoom(room);
 };
