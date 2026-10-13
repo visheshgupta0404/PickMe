@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ChatScrollArea } from './ChatScrollArea';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
 import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star, Megaphone, Clock, Search, Coffee, Wifi, Target } from 'lucide-react';
@@ -23,7 +24,6 @@ export const InterrogationChat = () => {
   const [isSending, setIsSending] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
-  const messagesScrollRef = useRef(null);
 
   const hasText = inputText.trim().length > 0 && !isSending;
   const showClassifier = roomType !== 'ALL_HUMAN';
@@ -32,15 +32,6 @@ export const InterrogationChat = () => {
   const displayedMessages = filterPinnedOnly
     ? messages.filter(m => m.isSystem || pinnedEvidenceIds?.includes(m.id))
     : messages;
-
-  // Keep new room activity visible inside the chat pane.  scrollIntoView()
-  // was scrolling the entire document, which could push the composer below
-  // the visible chat card on long chamber pages.
-  useEffect(() => {
-    const stream = messagesScrollRef.current;
-    if (!stream) return;
-    stream.scrollTo({ top: stream.scrollHeight, behavior: 'smooth' });
-  }, [messages, isBotTyping]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,7 +93,7 @@ export const InterrogationChat = () => {
       </div>
 
       {/* Messages Stream */}
-      <div ref={messagesScrollRef} aria-live="polite" className="min-h-0 flex-1 p-4 overflow-y-auto overscroll-contain space-y-4">
+      <ChatScrollArea className="flex-1" feedClassName="p-4 [&>div]:space-y-4">
         {displayedMessages.map((msg) => {
           if (msg.isSystem) {
             return (
@@ -251,7 +242,7 @@ export const InterrogationChat = () => {
           </motion.div>
         )}
 
-      </div>
+      </ChatScrollArea>
 
       {/* Quick Tactical Prompt Chips */}
       <div className="shrink-0 px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { ChatScrollArea } from '../components/ChatScrollArea';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
 import {
@@ -432,9 +433,9 @@ export const LobbyPage = () => {
               </div>
 
               {/* Messages feed */}
-              <div className="space-y-2.5 overflow-y-auto max-h-[200px] pr-1 font-mono text-xs">
+              <ChatScrollArea className="h-[200px]" feedClassName="pr-1 font-mono text-xs [&>div]:space-y-2.5">
                 {messages && messages.length > 0 ? (
-                  messages.slice(-8).map((msg, mIdx) => (
+                  messages.map((msg, mIdx) => (
                     <div
                       key={msg.id || mIdx}
                       className={`p-2.5 rounded-xl border ${
@@ -459,7 +460,7 @@ export const LobbyPage = () => {
                     Say hi or send a quick reaction to fellow players!
                   </div>
                 )}
-              </div>
+              </ChatScrollArea>
             </div>
 
             {/* Input Form */}
