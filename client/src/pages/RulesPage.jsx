@@ -66,7 +66,7 @@ export const RulesPage = () => {
             <Cpu size={18} />
           </div>
           <div className="text-sm dark:text-slate-200 text-slate-800 leading-relaxed font-sans">
-            One AI suspect is assigned the hidden infiltrator role. Other bots are ordinary suspects, and humans investigate together. Dialogue uses the configured language model; local demonstrations may use clearly labelled scripted replies. Ask questions, compare claims and make an accusation before your strikes run out. The server advances rounds automatically; suspicion scores are experimental clues.
+            Every match has exactly one hidden AI and real human players in all other seats. Fill all human seats before starting. Everyone receives fresh anonymous names, IDs and avatars; lobby chat is separated so it cannot reveal match identities. Dialogue uses the configured language model. Ask questions, compare claims and make an accusation before your strikes run out. The server advances rounds automatically; suspicion scores are experimental clues.
           </div>
         </div>
 
@@ -110,7 +110,7 @@ export const RulesPage = () => {
               Chamber Lockdown / Defeat
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
-              If your strikes reach zero, the interrogation fails. The game ends in defeat and reveals the hidden infiltrator.
+              An incorrect accusation clears a human and costs a strike. If your strikes reach zero, the interrogation fails. The game ends in defeat and reveals the hidden infiltrator.
             </p>
           </div>
         </div>
@@ -186,7 +186,7 @@ export const RulesPage = () => {
             <span>Host or Join in Seconds</span>
           </div>
           <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-700 leading-relaxed font-sans">
-            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>CHAI-42</code>. Share the code and passcode with friends. Humans investigate together, and AI suspects fill the remaining seats. Use Chat safety to hide messages or report a participant to the host.
+            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>CHAI-42</code>. Share the code and passcode with friends. A four-seat match requires three connected humans and one hidden AI. Use Chat safety to hide messages or report a participant to the host.
           </p>
         </div>
       </div>

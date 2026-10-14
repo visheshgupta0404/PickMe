@@ -43,7 +43,7 @@ test('16 clients in four rooms keep chat isolated and lobby seats reusable', { t
       const started = await call(group.members[0], 'game:start', { roomId: group.id });
       assert.equal(started.success, true);
       const playerMessages = started.room.messages.filter(m => !m.isSystem);
-      assert.equal(playerMessages.length, 4);
+      assert.equal(playerMessages.length, 0, 'lobby messages cannot expose anonymous match identities');
       assert.equal(playerMessages.every(m => m.content.startsWith(group.id)), true);
     }
   } finally {

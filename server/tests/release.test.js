@@ -1,3 +1,4 @@
+import { publicId } from '../src/services/publicIdentity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -23,24 +24,27 @@ test('engine preserves private roles, strict access and strike invariants', () =
   assert.throws(() => joinRoomSlot(id, { id: 'intruder', passcode: 'wrong' }), /passcode/);
   assert.throws(() => createRoom({ roomId: id, hostId: 'host' }), /already in use/);
   const joined = joinRoomSlot(id, { id: 'guest', passcode: '4321' });
-  assert.equal(joined.room.suspects.filter(s => !s.isBot).length, 2);
+  assert.equal(findActiveRoom(id).suspects.filter(s => s.isHuman).length, 2);
   assert.throws(() => joinRoomSlot(id, { id: 'guest', passcode: '4321' }), /session/);
   const token = issueSession(id, 'guest');
   assert.equal(authorizeSession(id, token).player.id, 'guest');
   assert.throws(() => authorizeSession(id, 'bad'), /session/);
   assert.equal(JSON.stringify(getRoom(id)).includes(token), false);
+  assert.throws(() => startGameSession(id), /humans/);
+  joinRoomSlot(id, { id: 'guest2', passcode: '4321' });
+  joinRoomSlot(id, { id: 'guest3', passcode: '4321' });
   const started = startGameSession(id);
   assert.equal(new Set(started.suspects.map(s => s.pickScore)).size, 1, 'initial score must not reveal role');
   const secret = findActiveRoom(id).hiddenOneId;
   assert.equal(started.hiddenOneId, null);
-  assert.throws(() => executeRoomPick(id, { suspectId: 'guest' }), /cannot be accused/);
-  const innocent = started.suspects.find(s => s.isBot && s.id !== secret);
+  assert.throws(() => executeRoomPick(id, { suspectId: 'unknown' }), /cannot be accused/);
+  const innocent = started.suspects.find(s => s.id === publicId(findActiveRoom(id), 'guest'));
   const wrong = executeRoomPick(id, { suspectId: innocent.id });
   assert.equal(wrong.strikesRemaining, started.strikesRemaining - 1);
   assert.throws(() => executeRoomPick(id, { suspectId: innocent.id }), /cleared/);
-  const won = executeRoomPick(id, { suspectId: secret });
+  const won = executeRoomPick(id, { suspectId: publicId(findActiveRoom(id), secret) });
   assert.equal(won.status, 'VICTORY');
-  assert.equal(won.hiddenOneId, secret);
+  assert.equal(won.hiddenOneId, publicId(findActiveRoom(id), secret));
   assert.equal(won.humanMessageCount, 0);
   assert.equal(won.efficiencyScore, Math.max(0, 3500 - won.elapsedSeconds * 2 + won.strikesRemaining * 250));
   assert.equal(postRoomMessage(id, { content: 'late' }), null);
@@ -54,7 +58,7 @@ test('capacity, constraints, defeat, bounded history and expiry', () => {
   const id = `BOUNDS-${Date.now()}`;
   createRoom({ roomId: id, teamSize: 3, difficulty: 'HARD' });
   joinRoomSlot(id, { id: 'human' });
-  assert.throws(() => joinRoomSlot(id, { id: 'another' }), /AI seat/);
+  assert.throws(() => joinRoomSlot(id, { id: 'another' }), /full/);
   startGameSession(id);
   for (let r = 2; r <= 9; r++) {
     const next = advanceNextRound(id);
@@ -67,9 +71,10 @@ test('capacity, constraints, defeat, bounded history and expiry', () => {
   assert.ok(findActiveRoom(id).archivedMessages.length <= 160);
   assert.throws(() => postRoomMessage(id, { content: 'x'.repeat(2001) }), /2000/);
   const defeatId = `DEFEAT-${Date.now()}`;
-  const started = createRoom({ roomId: defeatId, difficulty: 'HARD', initialStatus: 'IN_PROGRESS' });
-  const hidden = findActiveRoom(defeatId).hiddenOneId;
-  const wrong = started.suspects.find(s => s.isBot && s.id !== hidden);
+  createRoom({ roomId: defeatId, teamSize: 3, difficulty: 'HARD' });
+  joinRoomSlot(defeatId, { id: 'human2' });
+  const started = startGameSession(defeatId);
+  const wrong = started.suspects.find(s => s.id === publicId(findActiveRoom(defeatId), 'human2'));
   assert.equal(executeRoomPick(defeatId, { suspectId: wrong.id }).status, 'DEFEAT');
   findActiveRoom(defeatId).createdAt = Date.now() - 7 * 3600000;
   expireRooms(); assert.equal(getRoom(defeatId), null);
@@ -111,7 +116,7 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     const host = await socketAt(server.url); sockets.push(host);
     const guest = await socketAt(server.url); sockets.push(guest);
     const attacker = await socketAt(server.url); sockets.push(attacker);
-    const created = await call(host, 'room:create', { roomId: 'RELEASE-TEST', hostId: 'spoofed', teamSize: 5, passcode: '1234' });
+    const created = await call(host, 'room:create', { roomId: 'RELEASE-TEST', hostId: 'spoofed', teamSize: 3, passcode: '1234' });
     assert.equal(created.success, true);
     assert.notEqual(created.playerId, 'spoofed');
     assert.equal('passcode' in created.room, false);
@@ -139,7 +144,8 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     assert.equal(game.room.status, 'IN_PROGRESS');
     assert.equal(new Set(game.room.suspects.map(s => s.pickScore)).size <= 2, true);
     assert.equal((await call(host, 'game:advance_round', { roomId })).success, false);
-    const secret = JSON.parse(readFileSync(store, 'utf8')).rooms[0].hiddenOneId;
+    const privateRoom = JSON.parse(readFileSync(store, 'utf8')).rooms[0];
+    const secret = privateRoom.aliases[privateRoom.hiddenOneId].id;
     const target = game.room.suspects.find(s => s.id === secret);
     await call(guest, 'chat:send', { roomId, message: { content: `@${target.name} explain yourself` } });
     const terminal = await call(guest, 'game:pick', { roomId, suspectId: secret });
@@ -153,7 +159,7 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     host.disconnect();
     await wait(100);
     const recovered = await call(guest, 'room:resume', { roomId, sessionToken: joined.sessionToken });
-    assert.equal(recovered.room.hostPlayerId, joined.playerId);
+    assert.equal(recovered.room.hostPlayerId, privateRoom.aliases[joined.playerId].id);
     assert.equal((await call(guest, 'room:resume', { roomId, sessionToken: joined.sessionToken })).success, true, 'same-socket recovery must not disconnect itself');
     for (const socket of sockets) socket.disconnect();
     await stop(server.child);
@@ -162,11 +168,13 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     const afterRestart = await call(refreshed, 'room:resume', { roomId, sessionToken: joined.sessionToken });
     assert.equal(afterRestart.success, true);
     assert.equal(afterRestart.room.status, 'VICTORY');
-    assert.equal(afterRestart.room.messages.some(m => m.content === 'Lobby shared message'), true);
+    assert.equal(afterRestart.room.messages.some(m => m.content === 'Lobby shared message'), false, 'lobby history remains separated');
     assert.equal((await call(refreshed, 'room:leave', {})).success, true);
     assert.equal((await call(refreshed, 'room:resume', { roomId, sessionToken: joined.sessionToken })).success, false);
     // Prove deadlines advance without a browser or host event.
     const clockRoom = await call(refreshed, 'room:create', { roomId: 'CLOCK-TEST', teamSize: 3 });
+    const clockGuest = await socketAt(server.url); sockets.push(clockGuest);
+    await call(clockGuest, 'room:join', { roomId: clockRoom.room.id, player: { name: 'Clock Guest' } });
     await call(refreshed, 'game:start', { roomId: clockRoom.room.id });
     refreshed.disconnect();
     await stop(server.child);

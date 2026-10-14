@@ -20,7 +20,7 @@ export const InterrogationRoom = () => {
   const [strikeAlertMessage, setStrikeAlertMessage] = useState('');
   const prevStrikesRef = useRef(strikesRemaining);
 
-  const activeSuspectsCount = suspects.filter(s => s.isBot && !s.isCleared).length;
+  const activeSuspectsCount = suspects.filter(s => !s.isUser && !s.isCleared).length;
 
   // Detect strike loss: trigger physical screen shake, red vignette flash & audio crunch
   useEffect(() => {

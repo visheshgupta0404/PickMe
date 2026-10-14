@@ -13,14 +13,14 @@ const TAG_BADGES = {
 };
 
 export const SuspectCard = ({ suspect, onPick }) => {
-  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, isBotTyping, typingBotName, messages } = useGame();
+  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, typingPlayers, messages } = useGame();
   const avatar = getAvatarById(suspect.avatarId);
   const isCleared = suspect.isCleared;
   const isUser = suspect.isUser;
   const score = suspect.pickScore || 0;
   const activeTag = suspectTags?.[suspect.id];
   const tagBadge = TAG_BADGES[activeTag];
-  const isCurrentlyComposing = isBotTyping && typingBotName === suspect.name;
+  const isCurrentlyComposing = typingPlayers.some(player => player.playerId === suspect.id);
 
   // Active spotlight: highlight when speaking or composing
   const lastMessage = messages?.[messages.length - 1];
@@ -237,7 +237,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
           <Eye size={14} />
         </button>
 
-        {!isUser && suspect.isBot && (
+        {!isUser && (
           <>
             <motion.button
               type="button"

@@ -31,7 +31,7 @@ export const HomePage = () => {
       icon: Bot,
       badge: 'RECOMMENDED',
       badgeClass: 'bg-amber-500/20 text-amber-500 dark:text-amber-400 border-amber-500/40',
-      desc: 'Play with friends or bots. One secret AI bot is hiding among you, pretending to be human. Can you spot it?',
+      desc: 'Play with friends and one hidden AI. Everyone receives an anonymous identity. Can you spot the bot through conversation?',
       cta: 'Host This Room'
     }
   ];

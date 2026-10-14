@@ -17,7 +17,17 @@ export const loadRooms = async () => {
     database.on('error', () => { failed = true; console.error('Room database connection lost; restart the engine after restoring connectivity.'); });
     await database.connect();
     // A session-level lock requires a direct connection, never a transaction pooler.
-    const lock = await database.query("SELECT pg_try_advisory_lock(708631901) AS acquired");
+    const waitMs = Math.min(180000, Math.max(0, Number(process.env.ENGINE_LOCK_WAIT_MS ?? (process.env.RENDER ? 120000 : 0)) || 0));
+    const deadline = Date.now() + waitMs;
+    const lockKey = process.env.NODE_ENV === 'test' && /^\d{1,10}$/.test(process.env.ROOM_STORE_LOCK_KEY || '') ? process.env.ROOM_STORE_LOCK_KEY : '708631901';
+    let lock, announced = false;
+    do {
+      lock = await database.query('SELECT pg_try_advisory_lock($1::bigint) AS acquired', [lockKey]);
+      if (lock.rows[0].acquired || Date.now() >= deadline) break;
+      if (!announced) console.log('Waiting for the previous game engine to release storage ownership.');
+      announced = true;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    } while (true);
     if (!lock.rows[0].acquired) { await database.end(); throw new Error('Another engine owns this database. Stop it before starting this instance.'); }
     await database.query('CREATE TABLE IF NOT EXISTS pickme_snapshot (id INTEGER PRIMARY KEY CHECK (id = 1), payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
     const result = await database.query('SELECT payload FROM pickme_snapshot WHERE id = 1');

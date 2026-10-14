@@ -14,8 +14,7 @@ export const InterrogationChat = () => {
     sendMessage,
     minWords,
     roomType,
-    isBotTyping,
-    typingBotName, typingBotAvatarId, typingPlayers, updateTyping,
+    typingPlayers, updateTyping,
     suspects,
     chatWordCountError,
     chatStatusError, actorStatusError,
@@ -133,7 +132,6 @@ export const InterrogationChat = () => {
 
           const avatar = getAvatarById(msg.avatarId);
           const isUser = msg.senderId ? msg.senderId === myPlayerId : msg.isUser;
-          const isOtherHuman = !isUser && !msg.isBot;
 
           return (
             <motion.div
@@ -152,8 +150,6 @@ export const InterrogationChat = () => {
                 className={`max-w-[82%] rounded-2xl p-4 text-xs leading-relaxed border ${
                   isUser
                     ? 'dark:bg-slate-900 dark:border-amber-400/60 dark:text-white bg-amber-50 border-amber-300 text-slate-900 rounded-tr-none shadow-sm'
-                    : isOtherHuman
-                    ? 'dark:bg-slate-950 dark:border-emerald-500/50 dark:text-slate-100 bg-emerald-50/50 border-emerald-300 text-slate-900 rounded-tl-none shadow-sm'
                     : 'dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 bg-white border-slate-200 text-slate-900 rounded-tl-none shadow-sm'
                 }`}
               >
@@ -173,16 +169,7 @@ export const InterrogationChat = () => {
                         YOU
                       </span>
                     )}
-                    {isOtherHuman && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 font-bold">
-                        HUMAN
-                      </span>
-                    )}
-                    {msg.isBot && (
-                      <span className="text-[9px] px-1 py-0.2 rounded dark:bg-slate-800 bg-slate-200 dark:text-slate-400 text-slate-600 border dark:border-slate-700 border-slate-300 font-mono">
-                        AI BOT
-                      </span>
-                    )}
+
                   </div>
                   <span className="text-[10px] font-semibold flex-shrink-0">{msg.timestamp}</span>
                 </div>
@@ -222,7 +209,7 @@ export const InterrogationChat = () => {
                           : 'text-emerald-500 dark:text-emerald-400'
                       }`}
                     >
-                      Statement suspicion: {msg.pickScore}% ({msg.scoreSource === 'PYTHON_ML_SERVICE' ? 'ML baseline' : msg.scoreSource === 'HEURISTIC_FALLBACK' ? 'rule fallback' : 'unscored'}) {msg.actorSource && `· ${msg.actorSource === 'LLM' ? 'generated dialogue' : 'scripted dialogue'}`}
+                      Statement suspicion: {msg.pickScore}% ({msg.scoreSource === 'PYTHON_ML_SERVICE' ? 'ML baseline' : msg.scoreSource === 'HEURISTIC_FALLBACK' ? 'rule fallback' : 'unscored'})
                     </span>
                   )}
                 </div>
@@ -233,7 +220,7 @@ export const InterrogationChat = () => {
 
       </ChatScrollArea>
 
-      <TypingAvatars players={isBotTyping ? [...typingPlayers, { playerId: `actor-${typingBotName}`, name: typingBotName, avatarId: typingBotAvatarId }] : typingPlayers} />
+      <TypingAvatars players={typingPlayers} />
       {actorStatusError && <p role="status" className="shrink-0 px-3 py-2 text-xs text-amber-500">{actorStatusError}</p>}
       {/* Quick Tactical Prompt Chips */}
       <div className="shrink-0 px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">

@@ -54,6 +54,7 @@ export const GameProvider = ({ children }) => {
   const [messages, setMessages] = useState([]);
   const [hiddenPlayerIds, setHiddenPlayerIds] = useState([]);
   const [presenceList, setPresenceList] = useState([]);
+  const [isRoomHost, setIsRoomHost] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isRecovering, setIsRecovering] = useState(Boolean(readSession()));
   const [socketEpoch, setSocketEpoch] = useState(0);
@@ -96,6 +97,7 @@ export const GameProvider = ({ children }) => {
     const saved = { roomId: result.room.id, playerId: result.playerId, sessionToken: result.sessionToken, passcode };
     sessionRef.current = saved; writeSession(saved);
     identityRef.current = result.playerId; setMyPlayerId(result.playerId);
+    setIsRoomHost(result.isHost ?? result.room.hostPlayerId === result.playerId);
     setRoomPassword(passcode || '');
     applyRoom(result.room);
   }, [applyRoom]);
@@ -133,11 +135,14 @@ export const GameProvider = ({ children }) => {
       }
       onState(next);
     };
-    const onTyping = ({ name, avatarId }) => { setIsBotTyping(true); setTypingBotName(name); setTypingBotAvatarId(avatarId); };
+    const onIdentity = payload => {
+      if (payload.roomId !== sessionRef.current?.roomId) return;
+      identityRef.current = payload.playerId; setMyPlayerId(payload.playerId); setIsRoomHost(payload.isHost);
+      sessionRef.current.playerId = payload.playerId; writeSession(sessionRef.current);
+    };
     const onHumanTyping = payload => {
       if (payload?.roomId === sessionRef.current?.roomId) setTypingPlayers(payload.players.filter(p => p.playerId !== identityRef.current));
     };
-    const onStop = () => { setIsBotTyping(false); setTypingBotName(''); };
     const onRemoved = ({ message }) => {
       writeSession(null); sessionRef.current = null; setRoom(null); setMessages([]); setTypingPlayers([]); setChatStatusError(message);
     };
@@ -150,7 +155,7 @@ export const GameProvider = ({ children }) => {
     };
     socket.on('connect', onConnect); socket.on('disconnect', onDisconnect);
     socket.on('room:state', onState); socket.on('game:started', onGameStarted);
-    socket.on('chat:message', onMessage); socket.on('bot:typing', onTyping); socket.on('bot:typing:stop', onStop);
+    socket.on('chat:message', onMessage); socket.on('room:identity', onIdentity);
     socket.on('actor:status', onActorStatus);
     socket.on('room:removed', onRemoved);
     socket.on('chat:typing:update', onHumanTyping);
@@ -160,7 +165,7 @@ export const GameProvider = ({ children }) => {
       cancelled = true;
       socket.off('connect', onConnect); socket.off('disconnect', onDisconnect);
       socket.off('room:state', onState); socket.off('game:started', onGameStarted);
-      socket.off('chat:message', onMessage); socket.off('bot:typing', onTyping); socket.off('bot:typing:stop', onStop);
+      socket.off('chat:message', onMessage); socket.off('room:identity', onIdentity);
       socket.off('actor:status', onActorStatus);
       socket.off('room:removed', onRemoved);
       socket.off('chat:typing:update', onHumanTyping);
@@ -248,7 +253,7 @@ export const GameProvider = ({ children }) => {
     roomId, setRoomId, roomPassword, setRoomPassword, isPrivateRoom, setIsPrivateRoom, randomizeRoomSecurity,
     roomType, setRoomType, difficulty, setDifficulty, teamSize, setTeamSize, teammates, setTeammates,
     updateTeammate, randomizeSingleTeammate, randomizeTeammates,
-    myPlayerId, hostPlayerId: room?.hostPlayerId, isHost: Boolean(room && room.hostPlayerId === myPlayerId),
+    myPlayerId, hostPlayerId: room?.hostPlayerId, isHost: Boolean(room && (room.status === 'LOBBY' ? room.hostPlayerId === myPlayerId : isRoomHost)),
     hasActiveRoom: Boolean(room), isRecovering, isSocketConnected, isBackendConnected: isSocketConnected, socketEpoch,
     gameStatus: room?.status || 'LOBBY', actorMode: room?.actorMode || 'SCRIPTED',
     createLobby, joinRoom, launchGameSession, startGame, resetGame,

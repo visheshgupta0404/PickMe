@@ -3,7 +3,9 @@ import { useGame } from '../context/GameContext';
 import { Activity, Radio, Zap, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 export const PolygraphOscilloscope = () => {
-  const { messages, isBotTyping, typingBotName } = useGame();
+  const { messages, typingPlayers } = useGame();
+  const isBotTyping = typingPlayers.length > 0;
+  const typingBotName = typingPlayers[0]?.name;
   const canvasRef = useRef(null);
   const animationFrameId = useRef(null);
 
@@ -134,7 +136,7 @@ export const PolygraphOscilloscope = () => {
           <span className="dark:text-slate-200 text-slate-800">POLYGRAPH CADENCE MONITOR</span>
           {isBotTyping && (
             <span className="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse">
-              LIVE SYNTHESIS // {typingBotName}
+              PLAYER TYPING // {typingBotName}
             </span>
           )}
         </div>

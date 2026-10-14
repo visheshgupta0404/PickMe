@@ -10,6 +10,7 @@ const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABA
 assert.ok(connectionString, 'Neon database environment is missing');
 assert.ok(!new URL(connectionString).hostname.includes('-pooler.'), 'A direct connection is required');
 const schema = `pickme_smoke_${randomBytes(8).toString('hex')}`;
+const lockKey = String(randomBytes(4).readUInt32BE());
 const admin = new pg.Client({ connectionString, connectionTimeoutMillis: 15000, query_timeout: 15000 });
 let child;
 const sockets = [];
@@ -24,7 +25,7 @@ const start = async () => {
   url.searchParams.set('options', `-c search_path=${schema}`);
   child = spawn(process.execPath, ['src/server.js'], {
     cwd: new URL('../', import.meta.url),
-    env: { ...process.env, PORT: '0', HOST: '127.0.0.1', NODE_ENV: 'development',
+    env: { ...process.env, PORT: '0', HOST: '127.0.0.1', NODE_ENV: 'test', ROOM_STORE_LOCK_KEY: lockKey,
       DATABASE_URL: url.href, DATABASE_URL_UNPOOLED: url.href, ROOM_STORE_PATH: '',
       ACTOR_API_KEY: '', ACTOR_REQUIRE_LLM: 'false' },
     stdio: ['ignore', 'pipe', 'pipe'],

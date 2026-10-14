@@ -1,3 +1,5 @@
+import { publicPlayer, publicId, internalId } from './services/publicIdentity.js';
+import { planActorTurn } from './services/actorTurn.js';
 import { flushRoomStore, persistenceHealthy } from './services/roomStore.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -16,21 +18,28 @@ export const registerSocketHandlers = (io) => {
   const jobs = new Set();
   const ipLimits = new Map();
   const typing = new Map();
+  const connectedMembers = roomId => [...memberships.values()].filter(e => e.roomId === roomId);
   const broadcastTyping = roomId => io.to(roomId).emit('chat:typing:update', {
     roomId, players: [...typing.values()].filter(p => p.roomId === roomId)
-      .map(({ playerId, name, avatarId }) => ({ playerId, name, avatarId })),
+      .map(entry => { const room = findActiveRoom(roomId); const identity = publicPlayer(room, room.suspects.find(p => p.id === entry.playerId)); return { playerId: identity.id, name: identity.name, avatarId: identity.avatarId }; }),
   });
   const stopTyping = socketId => {
     const previous = typing.get(socketId);
     if (previous) { typing.delete(socketId); broadcastTyping(previous.roomId); }
   };
-  const presence = roomId => [...memberships].filter(([, e]) => e.roomId === roomId).map(([socketId, e]) => {
+  const stopActorTyping = roomId => stopTyping(`actor:${roomId}`);
+  const presence = roomId => {
     const room = getRoom(roomId);
-    return { socketId, playerId: e.playerId, name: e.name, avatarId: e.avatarId,
-      isHost: room?.hostPlayerId === e.playerId, isBot: false, status: 'ONLINE' };
-  });
+    if (room?.status !== RoomStatus.LOBBY) return (room?.suspects || []).map(player => ({ playerId: player.id, name: player.name, avatarId: player.avatarId, status: 'IDENTITY SEALED' }));
+    return connectedMembers(roomId).map(e => ({ playerId: e.playerId, name: e.name, avatarId: e.avatarId, isHost: room?.hostPlayerId === e.playerId, status: 'ONLINE' }));
+  };
+  const syncIdentities = roomId => {
+    const room = findActiveRoom(roomId);
+    for (const [socketId, e] of memberships) if (e.roomId === roomId) io.sockets.sockets.get(socketId)?.emit('room:identity', { roomId, playerId: publicId(room, e.playerId), isHost: room.hostPlayerId === e.playerId });
+  };
   const broadcast = roomId => {
     const room = getRoom(roomId);
+    if (room) syncIdentities(roomId);
     if (room) io.to(room.id).emit('room:state', room);
     io.to(roomId).emit('presence:update', presence(roomId));
   };
@@ -42,8 +51,8 @@ export const registerSocketHandlers = (io) => {
     socket.leave(e.roomId);
     if (revoke) revokeSession(e.roomId, e.token);
     const room = getRoom(e.roomId);
-    if (room?.hostPlayerId === e.playerId) {
-      const next = presence(e.roomId)[0];
+    if (findActiveRoom(e.roomId)?.hostPlayerId === e.playerId) {
+      const next = connectedMembers(e.roomId)[0];
       if (next) transferRoomHost(e.roomId, next.playerId);
     }
     if (revoke) releaseLobbySeat(e.roomId, e.playerId);
@@ -62,14 +71,14 @@ export const registerSocketHandlers = (io) => {
       name: player.name, avatarId: player.avatarId, busy: false });
     socket.join(room.id);
     broadcastTyping(room.id);
-    if (!presence(room.id).some(p => p.playerId === getRoom(room.id)?.hostPlayerId)) transferRoomHost(room.id, player.id);
+    if (!connectedMembers(room.id).some(p => p.playerId === findActiveRoom(room.id)?.hostPlayerId)) transferRoomHost(room.id, player.id);
   };
   const member = (socket, roomId, host = false) => {
     const e = memberships.get(socket.id);
     const room = getRoom(roomId);
     if (!room || !e || e.roomId !== room.id) throw new Error('Join this room first.');
     authorizeSession(room.id, e.token);
-    if (host && room.hostPlayerId !== e.playerId) throw new Error('Only the room host can perform this action.');
+    if (host && findActiveRoom(roomId).hostPlayerId !== e.playerId) throw new Error('Only the room host can perform this action.');
     return { e, room };
   };
   const defer = (fn, ms) => {
@@ -80,27 +89,32 @@ export const registerSocketHandlers = (io) => {
     const key = roomId;
     if (busyBots.has(key)) return; // at most one generation pipeline per room
     const room = findActiveRoom(roomId);
-    if (room?.status !== RoomStatus.IN_PROGRESS || presence(roomId).length === 0) return;
+    if (room?.status !== RoomStatus.IN_PROGRESS || connectedMembers(roomId).length === 0) return;
     const bots = room.suspects.filter(s => s.isBot && !s.isCleared);
     const lower = trigger.content.toLowerCase();
-    const bot = bots.find(b => lower.includes(b.name.toLowerCase())) || bots[Math.floor(Math.random() * bots.length)];
+    const bot = bots.find(b => lower.includes(publicPlayer(room, b).name.toLowerCase())) || bots[Math.floor(Math.random() * bots.length)];
     if (!bot) return;
+    const identity = publicPlayer(room, bot);
+    const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0 });
+    if (!plan) return;
     busyBots.add(key);
     const round = room.currentRound;
     const valid = () => {
       const current = findActiveRoom(roomId);
       return current === room && current.status === RoomStatus.IN_PROGRESS && current.currentRound === round &&
-        current.suspects.some(s => s.id === bot.id && !s.isCleared) && presence(roomId).length > 0;
+        current.suspects.some(s => s.id === bot.id && !s.isCleared) && connectedMembers(roomId).length > 0;
     };
     try {
-      io.to(roomId).emit('bot:typing', { name: bot.name, avatarId: bot.avatarId });
+      await new Promise(resolve => defer(resolve, plan.readingMs));
+      if (!valid()) { busyBots.delete(key); return; }
       const response = await generateActorResponse({
-        roomId: room.id, botId: bot.id, botName: bot.name, personalityId: bot.personalityId,
+        roomId: room.id, botId: bot.id, botName: identity.name, personalityId: bot.personalityId,
         isTheHiddenOne: bot.id === room.hiddenOneId,
         activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: room.messages, participants: room.suspects,
       });
-      io.to(roomId).emit('actor:status', { available: true });
-      if (!valid()) { busyBots.delete(key); io.to(roomId).emit('bot:typing:stop'); return; }
+      if (!valid()) { busyBots.delete(key); stopActorTyping(roomId); return; }
+      typing.set(`actor:${roomId}`, { roomId, playerId: bot.id, until: Date.now() + 60000 });
+      broadcastTyping(roomId);
       defer(async () => {
         try {
           if (!valid()) return;
@@ -115,15 +129,17 @@ export const registerSocketHandlers = (io) => {
             flagReasons: result.flagReasons, features: result.features,
             scoreSource: result.source, actorSource: response.source,
           });
+          room.actorLastReplyAt = Date.now();
+          persistRooms();
           await flushRoomStore();
           if (updated) { io.to(roomId).emit('chat:message', updated.messages.find(m => m.id === id)); broadcast(roomId); }
         } catch (error) {
           console.error('Bot reply failed:', error.message);
-        } finally { busyBots.delete(key); io.to(roomId).emit('bot:typing:stop'); }
+        } finally { busyBots.delete(key); stopActorTyping(roomId); }
       }, response.delayMs);
     } catch (error) {
       busyBots.delete(key);
-      io.to(roomId).emit('bot:typing:stop');
+      stopActorTyping(roomId);
       io.to(roomId).emit('actor:status', { available: false, message: 'AI dialogue is temporarily unavailable or its free-tier limit was reached. Human chat remains available.' });
       console.error('Actor failed:', error.message);
     }
@@ -207,13 +223,16 @@ export const registerSocketHandlers = (io) => {
       const { room, player } = authorizeSession(text(roomId, 'Room code', 40), sessionToken);
       attach(socket, room, player, sessionToken);
       broadcast(room.id);
-      return { room: getRoom(room.id), playerId: player.id, sessionToken };
+      return { room: getRoom(room.id), playerId: publicId(room, player.id), isHost: room.hostPlayerId === player.id, sessionToken };
     });
     handle('room:leave', () => { detach(socket, true); return {}; });
     handle('game:start', ({ roomId }) => {
       member(socket, roomId, true);
       if (process.env.ACTOR_REQUIRE_LLM === 'true' && !actorConfigured()) throw new Error('Live dialogue must be configured before starting a public match.');
+      const pendingRoom = findActiveRoom(roomId);
+      if (pendingRoom.status === RoomStatus.LOBBY && pendingRoom.suspects.some(p => !p.isBot && !p.isOpenSlot && !connectedMembers(roomId).some(e => e.playerId === p.id))) throw new Error('Every human must be connected before starting.');
       const room = startGameSession(roomId);
+      syncIdentities(roomId);
       io.to(room.id).emit('game:started', room);
       broadcast(room.id);
       return { room };
@@ -226,10 +245,11 @@ export const registerSocketHandlers = (io) => {
       return { room: updated };
     });
     handle('game:pick', ({ roomId, suspectId }) => {
-      member(socket, roomId);
+      const { e } = member(socket, roomId);
+      if (internalId(findActiveRoom(roomId), suspectId) === e.playerId) throw new Error('You cannot accuse yourself.');
       const room = executeRoomPick(roomId, { suspectId: text(suspectId, 'Suspect', 80) });
       if (!room) throw new Error('This match is not active.');
-      io.to(room.id).emit('bot:typing:stop');
+      stopActorTyping(room.id);
       broadcast(room.id);
       io.to(room.id).emit('game:pick:result', room);
       return { room };
@@ -246,8 +266,10 @@ export const registerSocketHandlers = (io) => {
       return {};
     }, 30, 10000);
     handle('chat:report', ({ roomId, playerId, reason }) => {
+      const publicTarget = playerId;
+      playerId = internalId(findActiveRoom(roomId) || {}, playerId);
       const { e, room } = member(socket, roomId);
-      if (!room.suspects.some(s => s.id === playerId) || playerId === e.playerId) throw new Error('Select another participant.');
+      if (!room.suspects.some(s => s.id === publicTarget) || playerId === e.playerId) throw new Error('Select another participant.');
       if (!['HARASSMENT', 'SPAM', 'INAPPROPRIATE', 'OTHER'].includes(reason)) throw new Error('Select a report reason.');
       const storedRoom = findActiveRoom(room.id);
       storedRoom.reports ||= [];
@@ -258,10 +280,13 @@ export const registerSocketHandlers = (io) => {
     }, 3, 60000);
     handle('room:reports', ({ roomId }) => {
       const { room } = member(socket, roomId, true);
-      return { reports: findActiveRoom(room.id).reports || [] };
+      const stored = findActiveRoom(room.id);
+      return { reports: (stored.reports || []).map(report => ({ ...report, playerId: publicId(stored, report.playerId), reporterId: publicId(stored, report.reporterId) })) };
     });
     handle('room:remove_player', ({ roomId, playerId }) => {
-      const { e } = member(socket, roomId, true);
+      playerId = internalId(findActiveRoom(roomId) || {}, playerId);
+      const { e, room } = member(socket, roomId, true);
+      if (room.status !== RoomStatus.LOBBY) throw new Error('During a match use hide/report. Player removal is available in the lobby.');
       if (playerId === e.playerId) throw new Error('Use Leave to leave your room.');
       const target = [...memberships].find(([, entry]) => entry.roomId === roomId && entry.playerId === playerId);
       if (!target) throw new Error('That participant is no longer connected.');
@@ -284,7 +309,7 @@ export const registerSocketHandlers = (io) => {
         // Revalidate after asynchronous inference (leave/end could have happened).
         member(socket, roomId);
         const id = randomUUID();
-        const updated = postRoomMessage(room.id, { senderId: e.playerId, senderName: e.name, avatarId: e.avatarId,
+        const updated = postRoomMessage(room.id, { senderId: e.playerId, senderName: publicPlayer(findActiveRoom(room.id), findActiveRoom(room.id).suspects.find(p => p.id === e.playerId)).name, avatarId: e.avatarId,
           content, responseTimeSec, isBot: false, messageId: id, _skipBotReply: true,
           pickScore: result.suspicionScore, flagReasons: result.flagReasons, features: result.features,
           scoreSource: result.source });

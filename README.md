@@ -4,11 +4,11 @@
 
 **Play the public beta:** [pickme-sand.vercel.app](https://pickme-sand.vercel.app). Hosted on Vercel + free Render services with Neon persistence. Room/chat, live AI/ML and refresh recovery were verified; free-tier cold starts and remaining playtest gates are documented in [hosting status](docs/DEPLOYMENT_STATUS.md).
 
-Humans and persona bots share an interrogation room. One AI bot is secretly assigned the Hidden One role. Players investigate statements and make an accusation before their strikes run out. The goal is to identify the hidden infiltrator among suspects, not simply identify any bot.
+Real humans and exactly one hidden AI share an anonymous interrogation room. Players investigate statements and identify the AI before their strikes run out. At launch everyone receives fresh anonymous IDs, names and avatars; role and model-source data remain private until the result.
 
 ## Gameplay and scope
 
-The current public product direction is **AI Infiltrator**: a host creates a room, friends join, and bots fill remaining seats. All configurations use one room engine. Solo and All-Human are retired from the public UI; they are not separate backends.
+The current public product direction is **AI Infiltrator**: a host creates a room and friends fill the human seats; one seat is reserved for the hidden AI. A four-seat match needs three connected humans before starting. All configurations use one room engine. Solo and All-Human are retired from the public UI; they are not separate backends. New matches do not fill missing friends with extra bots.
 
 - Correct pick: immediate victory and efficiency scoring.
 - Wrong pick: target is cleared, removed from the suspect pool, and one strike is lost.

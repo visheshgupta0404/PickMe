@@ -109,11 +109,6 @@ export const PresenceTracker = () => {
                         <Crown size={8} />HOST
                       </span>
                     )}
-                    {p.isBot && (
-                      <span className="text-[9px] px-1 py-0.5 rounded dark:bg-slate-800 bg-slate-200 dark:text-slate-300 text-slate-600 font-bold flex items-center gap-0.5">
-                        <Bot size={8} />BOT
-                      </span>
-                    )}
                     {isCleared && (
                       <span className="text-[9px] px-1 py-0.5 rounded bg-slate-500/20 text-slate-500 font-bold">CLEARED</span>
                     )}

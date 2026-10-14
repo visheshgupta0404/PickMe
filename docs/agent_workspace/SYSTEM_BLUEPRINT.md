@@ -123,6 +123,8 @@ Authenticated clients emit `chat:typing` with `{ roomId, active: boolean }`. The
 
 ## Public-beta persistence and operator protocol
 
+Current match rules (14 October 2026): new rooms use exactly one hidden AI and real connected humans in all other seats. At match start private aliases rotate IDs/names/avatars and lobby history is separated. Public role/source/persona and host markers are suppressed; private room:identity communicates each authenticated player's own alias and host permission. Human accusations are allowed. Generic chat:typing:update covers every speaker; actor-specific typing events are retired. See ../HIDDEN_AI_MATCH.md for the anonymity and turn policy.
+
 DATABASE_URL enables a direct PostgreSQL snapshot store with a single-engine session advisory lock; it supersedes local ROOM_STORE_PATH. Startup loads the private snapshot; acknowledged mutations await write flush. Storage loss blocks mutations/readiness until restart. Multiple simultaneous engine replicas are intentionally rejected. Actor context now includes stable private cover memory scoped by room and bot, bounded conversational history and provider budgets. Detective receives only observable message features.
 
 New authenticated events: chat:report (playerId/reason), room:reports (host-only), room:remove_player (host-only; revoke token). Private reports are excluded from room state. New server events: room:removed and actor:status. /api/ready exposes readiness; /api/metrics requires an operator bearer token and returns aggregate counters only. Public ML inference optionally requires ML_API_TOKEN. See PUBLIC_LAUNCH.md for actual deployment constraints.

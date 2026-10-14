@@ -35,4 +35,6 @@
 
 ## Avatar typing acceptance
 
+Hidden-AI release acceptance: four seats require three connected humans and one AI; launching early fails. Active snapshots/messages/presence must omit roles, model source, bot identifiers and public host identity. All participants receive new aliases, IDs and avatars at start; lobby history is separated. Every non-self participant has the same accusation controls. Generic typing must not identify the actor. Roles may be revealed only at the outcome. server/tests/hidden-ai.test.js covers private-field boundaries, waiting and picks; actor turn tests cover silence, other-recipient exclusion and cooldown.
+
 Automated multiplayer checks verify membership enforcement, server-derived identity, room isolation, explicit stop, timeout and disconnect cleanup. Manual two-browser acceptance: type in either lobby or interrogation composer; the other player sees the original character and name. Continue typing to keep it visible, pause/blur/send to clear it, and type concurrently to show several characters. Scrollback remains in place and the composer remains inside its card. Reduced-motion preference disables character movement.

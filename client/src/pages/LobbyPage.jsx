@@ -114,8 +114,8 @@ export const LobbyPage = () => {
   // Find host name
   const hostSuspect = suspects.find(player => player.id === hostPlayerId) || null;
   const connectedIds = new Set(presenceList.map(player => player.playerId));
-  const connectedCount = suspects.filter(player => !player.isBot && connectedIds.has(player.id)).length;
-  const botCount = suspects.filter(player => player.isBot).length;
+  const connectedCount = suspects.filter(player => !player.isReserved && !player.isOpenSlot && connectedIds.has(player.id)).length;
+  const botCount = suspects.filter(player => player.isReserved).length;
   const otherSuspects = suspects.filter(player => player.id !== hostPlayerId);
   const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Host');
 
@@ -202,7 +202,7 @@ export const LobbyPage = () => {
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>{connectedCount} PLAYER{connectedCount === 1 ? '' : 'S'} CONNECTED · {botCount} AI FILL-IN{botCount === 1 ? '' : 'S'}</span>
+              <span>{connectedCount} PLAYER{connectedCount === 1 ? '' : 'S'} CONNECTED · {botCount} HIDDEN AI SEAT{botCount === 1 ? '' : 'S'}</span>
             </span>
           </div>
         </div>
@@ -274,7 +274,7 @@ export const LobbyPage = () => {
           {Array.from({ length: teamSize - 1 }).map((_, idx) => {
             const operative = otherSuspects[idx];
             if (!operative) return null;
-            const isConnected = !operative.isBot && connectedIds.has(operative.id);
+            const isConnected = !operative.isReserved && !operative.isOpenSlot && connectedIds.has(operative.id);
             // Empty All-Human seats exist server-side only so a later player
             // can claim them. They are not player cards and should stay hidden.
             if (roomType === 'ALL_HUMAN' && operative.isOpenSlot) return null;
@@ -312,8 +312,8 @@ export const LobbyPage = () => {
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[11px] font-mono dark:text-slate-300 text-slate-700 font-semibold flex items-center justify-between mb-2">
-                    <span className="text-slate-600 dark:text-slate-300 font-medium">{operative.isBot ? 'AI-CONTROLLED SEAT' : 'HUMAN PLAYER'}</span>
-                    <span className={isConnected ? 'text-emerald-500 font-bold' : 'text-slate-500 font-bold'}>{operative.isBot ? 'AI FILL-IN' : isConnected ? 'CONNECTED' : 'DISCONNECTED'}</span>
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">{operative.isReserved ? 'MYSTERY SEAT' : operative.isOpenSlot ? 'WAITING FOR A FRIEND' : 'JOINED PLAYER'}</span>
+                    <span className={isConnected ? 'text-emerald-500 font-bold' : 'text-slate-500 font-bold'}>{operative.isReserved ? 'RESERVED' : operative.isOpenSlot ? 'OPEN' : isConnected ? 'CONNECTED' : 'DISCONNECTED'}</span>
                   </div>
                 </div>
 
@@ -348,7 +348,7 @@ export const LobbyPage = () => {
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600">
-                  AI fills seats until friends join. These are computer-controlled characters, not connected people. One AI is secretly the infiltrator; that role stays hidden.
+                  Wait for all human seats to connect. The match contains exactly one hidden AI. At launch, everyone receives a fresh anonymous identity and lobby chat is hidden.
                 </p>
               </div>
 
@@ -358,7 +358,7 @@ export const LobbyPage = () => {
                 whileHover={{ scale: isStarting ? 1 : 1.03 }}
                 whileTap={{ scale: isStarting ? 1 : 0.97 }}
                 onClick={handleStartGame}
-                disabled={isStarting}
+                disabled={isStarting || connectedCount !== teamSize - 1 || suspects.some(player => player.isOpenSlot)}
                 className="w-full py-5 rounded-2xl font-display font-black text-base sm:text-lg tracking-wider uppercase flex items-center justify-center gap-3 shadow-tactical-gold hover:shadow-2xl transition-all cursor-pointer dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-75 disabled:cursor-not-allowed"
               >
                 {isStarting ? (
