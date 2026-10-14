@@ -24,6 +24,10 @@ Free services have quotas and cold starts. Render free cannot preserve local dis
 6. Test two different browsers: create/join, human chat, actor replies, picks, host removal, reports, refresh, disconnected-host rounds and reconnect after backend restart.
 7. Run a cold-start test after the Render service idles. Room snapshots survive in Postgres, but interrupted sockets must resume.
 
+## Preflight configuration check
+
+From `server`, run `npm run check:deploy -- --render-free` against the deployment settings. It checks exact HTTPS origins, persistent storage, direct Neon/TLS configuration, required live dialogue, metrics protection and public ML authentication. It prints issue descriptions without secret values. A passing check is not a deployment or credential verification. The local-development settings are expected to fail this public preflight until real hosting values are supplied.
+
 ## Operator controls
 
 `ACTOR_MAX_CONCURRENT` (default 4), `ACTOR_REQUESTS_PER_MINUTE` (6), `ACTOR_ESTIMATED_TOKENS_PER_MINUTE` (6000), `ACTOR_REQUESTS_PER_DAY` (200), and `ACTOR_TIMEOUT_MS` (10000) bound actor work. Token accounting is an estimate, not provider billing. Budgets reset on process restart; account-level provider quotas remain authoritative. Three consecutive provider/output failures open a 30-second circuit. Output is capped and exact repeats/private-context phrases are rejected. This is defense in depth, not a guarantee against prompt injection or all abusive outputs.

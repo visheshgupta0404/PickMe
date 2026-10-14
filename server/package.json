@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.js",
     "test:load": "node scripts/load-smoke.js",
     "backup": "node scripts/backup.js",
-    "test:actor-live": "node scripts/evaluate-actor.js"
+    "test:actor-live": "node scripts/evaluate-actor.js",
+    "check:deploy": "node scripts/deployment-check.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

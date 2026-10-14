@@ -106,3 +106,5 @@ PickMe/
 - `server/scripts/`: isolated load smoke, private backup and synthetic live actor evaluation.
 - `server/tests/actor.test.js`, `postgres.test.js`: output controls and real DB CI recovery/lock checks.
 - `docs/PUBLIC_LAUNCH.md`: current rollout/runbook and evidence gates.
+
+Deployment preflight: `server/src/services/deploymentConfig.js`, `server/scripts/deployment-check.js` and `server/tests/deployment.test.js` validate public configuration without disclosing secrets. Run `npm run check:deploy -- --render-free` from server.
