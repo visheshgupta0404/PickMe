@@ -98,10 +98,9 @@ export const registerSocketHandlers = (io) => {
     const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0 });
     if (!plan) return;
     busyBots.add(key);
-    const round = room.currentRound;
     const valid = () => {
       const current = findActiveRoom(roomId);
-      return current === room && current.status === RoomStatus.IN_PROGRESS && current.currentRound === round &&
+      return current === room && current.status === RoomStatus.IN_PROGRESS &&
         current.suspects.some(s => s.id === bot.id && !s.isCleared) && connectedMembers(roomId).length > 0;
     };
     try {

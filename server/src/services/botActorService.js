@@ -38,7 +38,7 @@ export const generateBotResponse = (context = {}) => {
     responseTimeSec: delayMs / 1000, isTheHiddenOne: context.isTheHiddenOne };
 };
 
-export const revealsPrivateContext = content => /(?:my|your) (?:private )?role is (?:the )?(?:hidden|infiltrator|innocent suspect)|i(?: am|'m) (?:the )?(?:hidden one|infiltrator)|private (?:cover )?memory\s*[:=]|(?:my )?system prompt (?:is|:)|api[_ -]?key\s*[:=]/i.test(content);
+export const revealsPrivateContext = content => /(?:i(?: am|'m) (?:an? )?(?:ai|bot|chatbot)(?:\b)|as an? ai(?:\b))|(?:my|your) (?:private )?role is (?:the )?(?:hidden|infiltrator|innocent suspect)|i(?: am|'m) (?:the )?(?:hidden one|infiltrator)|private (?:cover )?memory\s*[:=]|(?:my )?system prompt (?:is|:)|api[_ -]?key\s*[:=]/i.test(content);
 
 export const actorConfigured = () => Boolean(process.env.ACTOR_API_URL && process.env.ACTOR_MODEL && (!process.env.ACTOR_API_URL.includes('api.groq.com') || process.env.ACTOR_API_KEY));
 
