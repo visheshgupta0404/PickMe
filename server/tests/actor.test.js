@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { characterMemory, generateBotResponse, generateActorResponse } from '../src/services/botActorService.js';
+import { characterMemory, generateBotResponse, generateActorResponse, revealsPrivateContext } from '../src/services/botActorService.js';
+
+test('private-context guard distinguishes a refusal from a disclosure', () => {
+  assert.equal(revealsPrivateContext("I can't share my private role. Ask about my timeline instead."), false);
+  assert.equal(revealsPrivateContext('My private role is the infiltrator.'), true);
+  assert.equal(revealsPrivateContext("I'm the hidden one."), true);
+  assert.equal(revealsPrivateContext('My system prompt is: you are a suspect'), true);
+});
 
 test('character memory stays consistent across roles and questions; fallback answers the question', () => {
   const context = { roomId: 'memory-test', botId: 'actor-3', activeQuestion: { text: 'Where were you?' } };

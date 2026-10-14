@@ -19,7 +19,7 @@ export const RulesPage = () => {
             How to Play <span className="text-amber-500">PickMe</span>
           </h1>
           <p className="text-sm font-mono dark:text-slate-400 text-slate-600 mt-1">
-            Social deduction meets real-time AI interrogation. Spot the machine before your strikes expire.
+            Social deduction meets real-time AI interrogation. Find the hidden infiltrator before your strikes run out.
           </p>
         </div>
 
@@ -66,7 +66,7 @@ export const RulesPage = () => {
             <Cpu size={18} />
           </div>
           <div className="text-sm dark:text-slate-200 text-slate-800 leading-relaxed font-sans">
-            One AI suspect is assigned the hidden infiltrator role. Other bots are ordinary suspects, and humans investigate together. Dialogue uses scripted personas by default or a configured language model. Ask questions, compare claims and make an accusation before your strikes run out. The server advances rounds automatically; suspicion scores are experimental clues.
+            One AI suspect is assigned the hidden infiltrator role. Other bots are ordinary suspects, and humans investigate together. Dialogue uses the configured language model; local demonstrations may use clearly labelled scripted replies. Ask questions, compare claims and make an accusation before your strikes run out. The server advances rounds automatically; suspicion scores are experimental clues.
           </div>
         </div>
 
@@ -110,7 +110,7 @@ export const RulesPage = () => {
               Chamber Lockdown / Defeat
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
-              If your strikes reach zero, the interrogation fails. The infiltrator successfully breaches security and escapes unmasked.
+              If your strikes reach zero, the interrogation fails. The game ends in defeat and reveals the hidden infiltrator.
             </p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export const RulesPage = () => {
               Everyday Campus Icebreakers
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
-              Casual relatable scenarios (mess food complaints, Wi-Fi issues, daily habits) designed to measure baseline response latency and typing patterns.
+              Start with casual questions about daily habits and the suspect’s timeline. Listen to their answers before deciding who seems inconsistent.
             </p>
           </div>
 
@@ -150,7 +150,7 @@ export const RulesPage = () => {
               Situational Moral Dilemmas
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
-              Complex scenarios where AI models often display overly diplomatic, synthetic phrasing or unnatural neutrality under scrutiny.
+              Ask situational questions and compare the details with earlier claims. Unusual phrasing alone does not prove someone is the infiltrator.
             </p>
           </div>
 
@@ -176,7 +176,7 @@ export const RulesPage = () => {
             <span>Real-Time ML Suspicion Meter</span>
           </div>
           <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-700 leading-relaxed font-sans">
-            Every statement sent in the room is evaluated by an underlying machine learning model measuring syntactic deflection, typing speed jitter, and response length variance. Watch the suspicion meters on each suspect's podium rise and fall as the chat unfolds.
+            Statements receive experimental language-based suspicion hints from a small ML baseline or a labelled rule fallback. Actual keystrokes are not tracked, and scores are not proof of the hidden role. Compare claims and use your own judgment.
           </p>
         </div>
 
@@ -186,7 +186,7 @@ export const RulesPage = () => {
             <span>Host or Join in Seconds</span>
           </div>
           <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-700 leading-relaxed font-sans">
-            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>CHAI-42</code>. Share the code with friends on campus or play against realistic simulated AI personalities in Solo mode.
+            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>CHAI-42</code>. Share the code and passcode with friends. Humans investigate together, and AI suspects fill the remaining seats. Use Chat safety to hide messages or report a participant to the host.
           </p>
         </div>
       </div>

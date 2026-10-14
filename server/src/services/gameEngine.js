@@ -133,7 +133,7 @@ export const sanitizeRoomState = (room) => {
     timeLeft:          room.status === RoomStatus.IN_PROGRESS ? Math.max(0, Math.ceil((room.roundEndsAt - Date.now()) / 1000)) : room.timeLeft,
     roundEndsAt:       room.roundEndsAt,
     serverTime:        Date.now(),
-    actorMode:         actorConfigured() ? 'LLM_WITH_SCRIPTED_FALLBACK' : 'SCRIPTED',
+    actorMode:         actorConfigured() ? (process.env.ACTOR_REQUIRE_LLM === 'true' ? 'LLM_REQUIRED' : 'LLM_WITH_SCRIPTED_FALLBACK') : 'SCRIPTED',
     startingTimer:     room.startingTimer,
     minWords:          room.minWords,
     startingMinWords:  room.startingMinWords,

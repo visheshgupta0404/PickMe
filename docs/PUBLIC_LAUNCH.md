@@ -44,6 +44,7 @@ Test restoration in a separate database: stop its engine, verify the checksum/sc
 - `npm run test:load` launches an isolated loopback server with 24 clients in six rooms. It checks all broadcast deliveries and acknowledgement p95 under five seconds. It tests lobby chat, not live model concurrency or public infrastructure.
 - Postgres CI uses a real Postgres service to test snapshot recovery and second-writer exclusion.
 - `npm run test:actor-live -- actor-evaluation.json` makes five synthetic provider requests, one per minute, and saves replies for manual review. It requires a configured key and rejects non-live responses. This is not a Turing-test result.
+- Initial live results and grounding corrections are recorded in [AI_DIALOGUE_EVALUATION.md](AI_DIALOGUE_EVALUATION.md); they do not replace independent playtesting.
 - Blind playtest gate: at least 20 independent players across several sessions; mix unlabelled human/bot transcript samples for consenting judges, record accuracy/confidence and agreement, compare relevance, continuity, variety, language quality and failure rates. Label samples after judging. Do not claim human indistinguishability from five authored examples.
 - Classifier gate: collect consented session-level data; hold out whole participants/sessions; report calibration and language breakdowns. Current tiny authored data must remain advisory.
 - Device gate: mobile keyboards, touch, zoom, keyboard navigation, screen reader, reduced motion and unreliable networks on actual devices.

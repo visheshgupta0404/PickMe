@@ -97,7 +97,7 @@ export const registerSocketHandlers = (io) => {
       const response = await generateActorResponse({
         roomId: room.id, botId: bot.id, botName: bot.name, personalityId: bot.personalityId,
         isTheHiddenOne: bot.id === room.hiddenOneId,
-        activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: room.messages,
+        activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: room.messages, participants: room.suspects,
       });
       io.to(roomId).emit('actor:status', { available: true });
       if (!valid()) { busyBots.delete(key); io.to(roomId).emit('bot:typing:stop'); return; }

@@ -13,7 +13,7 @@ import { getRoom, persistRooms } from './services/gameEngine.js';
 
 export const app = express();
 export const httpServer = createServer(app);
-const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:4173')
+const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:4173')
   .split(',').map(s => s.trim()).filter(Boolean);
 if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_ORIGIN) throw new Error('CLIENT_ORIGIN is required in production.');
 if (process.env.NODE_ENV === 'production' && !process.env.ROOM_STORE_PATH && !process.env.DATABASE_URL) throw new Error('DATABASE_URL or a persistent ROOM_STORE_PATH is required in production.');
@@ -34,7 +34,7 @@ app.use(cors(corsConfig));
 app.use(express.json({ limit: '16kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'OK', socketio: true,
   persistence: persistenceMode(),
-  actor: actorConfigured() ? 'LLM_WITH_FALLBACK' : 'SCRIPTED' }));
+  actor: actorConfigured() ? (process.env.ACTOR_REQUIRE_LLM === 'true' ? 'LLM_REQUIRED' : 'LLM_WITH_FALLBACK') : 'SCRIPTED' }));
 app.get('/api/ready', (req, res) => {
   const healthy = persistenceHealthy() && (process.env.ACTOR_REQUIRE_LLM !== 'true' || actorConfigured());
   res.status(healthy ? 200 : 503).json({ ready: healthy });

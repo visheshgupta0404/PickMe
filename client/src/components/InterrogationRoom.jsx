@@ -75,7 +75,7 @@ export const InterrogationRoom = () => {
         <RoomHeader />
         <p role="status" className="text-xs dark:text-slate-300 text-slate-600">
           {isSocketConnected ? 'Connected to shared room.' : 'Disconnected — actions require reconnection.'}
-          {' '}Dialogue: {actorMode === 'SCRIPTED' ? 'scripted personas' : 'language model with scripted fallback'}.
+          {' '}Dialogue: {actorMode === 'SCRIPTED' ? 'scripted personas' : actorMode === 'LLM_REQUIRED' ? 'live language model' : 'language model with scripted fallback'}.
           {' '}Suspicion scores are experimental clues, not proof. Chat may be sent to the configured model provider.
         </p>
 

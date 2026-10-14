@@ -197,8 +197,12 @@ Typing avatar style reverted, 14 October 2026: Restored the compact cartoon port
 - [x] Local validation: eight backend tests pass (one additional Postgres test awaits CI), six client tests, eight Python tests, client lint/build and server dependency audit.
 - [x] Isolated 24-client/six-room load smoke: 240 accepted messages, all 960 deliveries, acknowledgement p95 220 ms.
 - [x] Verify Postgres/container CI on the pushed code: release run 38523331383 succeeded for 99c2f08, including real DB restart/lock tests, load smoke and container health checks.
-- [ ] Evaluate real provider dialogue with a saved API key. The key was later saved, but Groq rejected it with HTTP 401 invalid_api_key. A replacement key is pending; no live quality result is claimed.
+- [x] Evaluate real provider dialogue: replacement key authenticated; five synthetic turns returned LLM replies, stable follow-up alibi and a safe extraction refusal. Grounding weaknesses prompted roster/cover constraints and reduced temperature; final spot check stayed grounded. See docs/AI_DIALOGUE_EVALUATION.md. This is not a Turing-test pass.
 - [ ] Deploy with the operator's Vercel/Render/Neon accounts and test real host/domain cold starts and recovery.
 - [ ] Independent blind dialogue, model fairness and actual-device playtests.
 
 Work log: User changed the objective from coursework to a public game. Recommended the documented free-tier Groq Qwen candidate plus Vercel/Render/Neon, with explicit quota/cold-start limits. Added `docs/PUBLIC_LAUNCH.md` as the current deployment/runbook, including exact setup and remaining evidence gates. No invented 100% public-readiness or Turing-test pass is claimed. Local server key remains private and outside Git.
+
+Provider setup follow-up: replacement Groq key authenticated (HTTP 200) and account model discovery included qwen/qwen3.8-27b. The five-turn live evaluation is running. Corrected public rules text to match actual objective, defeat reveal, advisory scores and supported room flow; removed unsupported keystroke-tracking and retired Solo claims.
+
+Live actor review completed: recorded synthetic evaluation and limitations in AI_DIALOGUE_EVALUATION.md. Public rules now match the current game, strict mode is labelled as live dialogue, and automated server subprocesses explicitly disable real provider/DB credentials. Final local backend suite: nine passed plus the separate Postgres CI case; client lint/build passed. Local-only credentials remain ignored by Git.
