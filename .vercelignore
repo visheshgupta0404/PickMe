@@ -1,0 +1,12 @@
+# Only the frontend and root build metadata belong on Vercel.
+server/
+ml_service/
+.kilo/
+docs/
+Sounds/
+.git/
+.neon
+**/.env
+**/.env.*
+**/node_modules/
+*.docx

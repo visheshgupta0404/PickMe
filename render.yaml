@@ -4,6 +4,9 @@ services:
     runtime: node
     rootDir: server
     plan: free
+    # Single-engine ownership cannot overlap during rolling replacements.
+    autoDeployTrigger: 'off'
+    region: singapore
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/ready
@@ -39,6 +42,7 @@ services:
     runtime: docker
     rootDir: ml_service
     plan: free
+    region: singapore
     healthCheckPath: /health
     envVars:
       - key: PORT

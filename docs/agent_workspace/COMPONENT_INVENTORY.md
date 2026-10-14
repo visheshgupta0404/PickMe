@@ -110,3 +110,5 @@ PickMe/
 Deployment preflight: `server/src/services/deploymentConfig.js`, `server/scripts/deployment-check.js` and `server/tests/deployment.test.js` validate public configuration without disclosing secrets. Run `npm run check:deploy -- --render-free` from server.
 
 Neon integration: root `neon.ts` declares Postgres policy; root package scripts build/start the existing apps. `server/src/config/environment.js` loads private backend/root environment files while preserving injected settings. `server/scripts/neon-smoke.js` verifies live Postgres through multiplayer chat and authenticated backend restart using a disposable schema, with cleanup.
+
+Hosted beta: `.vercelignore` excludes backend, private dotenv and nested worktrees from CLI frontend uploads. `render.yaml` disables backend automatic rolling deploys to preserve single-engine ownership. `docs/DEPLOYMENT_STATUS.md` records actual hosts and observed smoke checks.

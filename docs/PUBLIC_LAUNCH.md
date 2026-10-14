@@ -54,4 +54,12 @@ Test restoration in a separate database: stop its engine, verify the checksum/sc
 - Device gate: mobile keyboards, touch, zoom, keyboard navigation, screen reader, reduced motion and unreliable networks on actual devices.
 - Hosting gate: real HTTPS URLs, free-tier cold starts, DB restart/restore drill, abusive traffic and sustained actor load under provider quotas.
 
-No public domain or provider account is created by these files. The operator's credentials and account access are necessary for actual deployment.
+## Observed public beta deployment — 14 October 2026
+
+The live frontend is https://pickme-sand.vercel.app, backend https://pickme-server-z78k.onrender.com, and ML https://pickme-ml.onrender.com. Render services use the free plan in Singapore. Backend secrets are loaded from /etc/secrets/pickme.env through DOTENV_CONFIG_PATH; ML reads its token file. Vercel receives only public VITE_SERVER_URL, with exact backend CORS origin https://pickme-sand.vercel.app.
+
+The Vercel upload boundary is explicit in .vercelignore. Before a CLI upload, inspect vercel deploy --dry --json and ensure no dotenv/private backend/worktree files are included. Do not remove those exclusions. Neon and Vercel local credentials remain outside Git.
+
+Backend auto-deploy is disabled in the live service. Render starts a replacement before stopping the old instance (https://render.com/docs/deploys), which conflicts with the deliberate single-engine session lock. Keep GitHub updated, but coordinate backend releases without overlapping engine owners; automatic rolling backend upgrades are an open engineering gate. Do not bypass the lock or add replicas to force a deployment. ML can roll independently.
+
+Public smoke passed two-player WebSocket chat, a live LLM reply scored by the trained Python baseline, authenticated state/session recovery, and browser create/send/refresh. This is a controlled-beta deployment. Idle cold-start behavior, real Render process replacement, sustained public capacity and independent playtesting still need evidence. Details and deployment IDs are in DEPLOYMENT_STATUS.md.

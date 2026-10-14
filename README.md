@@ -2,6 +2,8 @@
 
 **A multiplayer social deduction game with conversational AI suspects.**
 
+**Play the public beta:** [pickme-sand.vercel.app](https://pickme-sand.vercel.app). Hosted on Vercel + free Render services with Neon persistence. Room/chat, live AI/ML and refresh recovery were verified; free-tier cold starts and remaining playtest gates are documented in [hosting status](docs/DEPLOYMENT_STATUS.md).
+
 Humans and persona bots share an interrogation room. One AI bot is secretly assigned the Hidden One role. Players investigate statements and make an accusation before their strikes run out. The goal is to identify the hidden infiltrator among suspects, not simply identify any bot.
 
 ## Gameplay and scope
