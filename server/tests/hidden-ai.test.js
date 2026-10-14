@@ -13,10 +13,13 @@ test('one AI among humans: waiting gate, unlinkable aliases, private roles and h
   joinRoomSlot(id, { id: 'private-guest', name: 'Original Guest' });
   const raw = findActiveRoom(id);
   const lobbyIds = raw.suspects.map(p => p.id);
+  raw.suspects.forEach((player, index) => { player.avatarId = `private-lobby-avatar-${index}`; });
   assert.equal(raw.suspects.filter(p => p.isBot).length, 1);
   const started = startGameSession(id);
   assert.equal(started.hostPlayerId, null, 'a public host marker would identify a human');
   assert.equal(started.suspects.some(p => lobbyIds.includes(p.id)), false);
+  assert.ok(started.suspects.every(player => player.avatarId?.startsWith('avatar_')));
+  assert.equal(started.suspects.some(player => player.avatarId.startsWith('private-lobby-avatar')), false);
   const forbidden = ['isBot', 'isHuman', 'isUser', 'personalityId', 'personalityLabel', 'quirk', 'slotType', 'isHost', 'actorSource'];
   for (const player of started.suspects) for (const key of forbidden) assert.equal(key in player, false, key);
   const bot = raw.suspects.find(p => p.isBot);

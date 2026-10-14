@@ -5,17 +5,24 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { generateClassyPersona } from '../data/namesAndPersonas.js';
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { loadRooms, saveRooms } from './roomStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const questionsPath = path.join(__dirname, '../data/questionBank.json');
 const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
+const matchAvatars = ['avatar_noir_fedora', 'avatar_cyber_visor', 'avatar_velvet_mask', 'avatar_chrome_synth', 'avatar_trenchcoat_agent', 'avatar_journalist_mic'];
+const shufflePlayers = players => {
+  for (let i = players.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [players[i], players[j]] = [players[j], players[i]];
+  }
+};
 
 // In-Memory Active Room Store
 const activeRooms = new Map((await loadRooms()).map(room => [room.id, room]));
-for (const room of activeRooms.values()) if (room.status === 'IN_PROGRESS' && room.rulesVersion !== 2) {
+for (const room of activeRooms.values()) if (room.status === 'IN_PROGRESS' && room.rulesVersion !== 3) {
   room.status = 'DEFEAT'; room.finishedAt = Date.now();
   room.messages.push({ id: `rules-${uuidv4()}`, isSystem: true, content: 'Match rules updated: create a new room for anonymous humans versus one hidden AI.' });
 }
@@ -241,7 +248,7 @@ export const createRoom = ({
   const firstQuestion  = questions[0];
 
   const room = {
-    id: roomId, rulesVersion: 2, hostPlayerId: hostId,
+    id: roomId, rulesVersion: 3, hostPlayerId: hostId,
     passcodeSalt: randomBytes(16).toString('hex'), mode, difficulty, teamSize,
     status: isImmediateStart ? RoomStatus.IN_PROGRESS : RoomStatus.LOBBY,
     currentRound: 1, currentQuestionIndex: 0,
@@ -333,17 +340,17 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   if (room.suspects.some(s => s.isOpenSlot) || room.suspects.filter(s => !s.isBot).length < 2 || room.suspects.filter(s => s.isBot).length !== 1) {
     throw new Error(`This match needs ${room.teamSize - 1} humans and exactly one hidden AI. Fill the human seats or create a new room.`);
   }
-  room.suspects.sort(() => Math.random() - .5);
+  shufflePlayers(room.suspects);
   room.aliases = {};
   for (const player of room.suspects) {
     const persona = generateClassyPersona();
     const name = `Agent ${String.fromCharCode(65 + Object.keys(room.aliases).length)} ${persona.name.split(' ')[0]}`;
-    room.aliases[player.id] = { id: `player_${uuidv4()}`, name, avatarId: persona.avatarId };
+    room.aliases[player.id] = { id: `player_${uuidv4()}`, name, avatarId: matchAvatars[randomInt(matchAvatars.length)] };
     player.name = name;
   }
   // Lobby names/IDs and join announcements must not identify match aliases.
   room.messages = [];
-  room.suspects.sort(() => Math.random() - .5);
+  shufflePlayers(room.suspects);
 
   // Single authoritative hidden-one assignment
   assignHiddenOne(room);
