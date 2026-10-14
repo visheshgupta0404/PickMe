@@ -1,4 +1,5 @@
-import 'dotenv/config';
+import '../src/config/environment.js';
+process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 import fs from 'node:fs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';

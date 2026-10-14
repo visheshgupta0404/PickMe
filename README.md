@@ -69,6 +69,10 @@ The server owns private roles and game outcomes. Detective predictions use obser
 
 ## Run locally
 
+Neon Postgres is configured through `neon.ts`. The linked production project is `fancy-smoke-29729196`; local `.neon` and `.env.local` stay ignored. After `neon login`, run `neon deploy` to reconcile Postgres and pull credentials. The backend loads its own `.env`, then root `.env.local`/`.env`, without overwriting injected variables. Room storage and backups prefer `DATABASE_URL_UNPOOLED` because the engine owns a session advisory lock. Database credentials never belong in Vite variables.
+
+From the root, `npm run build` builds the frontend, `npm start` starts the backend, and `npm run test:neon` starts isolated test backends against a temporary Neon schema, checks multiplayer chat and restart recovery, then removes that schema. Install dependencies with `npm ci`, `npm ci --prefix server`, and `npm ci --prefix client` first. The smoke test requires permission to create/drop its own schema and does not modify production room snapshots.
+
 Use Node.js 24 and Python 3.12 or newer supported by the dependency wheels. From the repository root, use separate terminals:
 
 ```powershell

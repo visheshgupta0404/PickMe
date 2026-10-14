@@ -1,5 +1,6 @@
 export const checkDeploymentConfig = (env, { renderFree = false } = {}) => {
   const issues = [];
+  env = { ...env, DATABASE_URL: env.DATABASE_URL_UNPOOLED || env.DATABASE_URL };
   const httpsURL = value => {
     try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; } catch { return false; }
   };

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config/environment.js';
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -16,7 +16,7 @@ export const httpServer = createServer(app);
 const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:4173')
   .split(',').map(s => s.trim()).filter(Boolean);
 if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_ORIGIN) throw new Error('CLIENT_ORIGIN is required in production.');
-if (process.env.NODE_ENV === 'production' && !process.env.ROOM_STORE_PATH && !process.env.DATABASE_URL) throw new Error('DATABASE_URL or a persistent ROOM_STORE_PATH is required in production.');
+if (process.env.NODE_ENV === 'production' && !process.env.ROOM_STORE_PATH && !process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) throw new Error('A database URL or a persistent ROOM_STORE_PATH is required in production.');
 const allowed = origin => !origin || origins.includes(origin);
 const corsConfig = { origin: (origin, done) => done(null, allowed(origin)), methods: ['GET', 'POST'], credentials: false };
 export const io = new Server(httpServer, {

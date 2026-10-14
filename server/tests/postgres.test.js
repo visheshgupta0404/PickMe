@@ -5,7 +5,7 @@ import { once } from 'node:events';
 
 const run = code => new Promise(resolve => {
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], {
-    cwd: new URL('../', import.meta.url), env: { ...process.env, DATABASE_URL: process.env.POSTGRES_TEST_URL, ROOM_STORE_PATH: '' },
+    cwd: new URL('../', import.meta.url), env: { ...process.env, DATABASE_URL: process.env.POSTGRES_TEST_URL, DATABASE_URL_UNPOOLED: '', ROOM_STORE_PATH: '' },
   });
   let output = ''; child.stdout.on('data', chunk => output += chunk);
   child.stderr.resume(); child.on('exit', code => resolve({ code, output }));
@@ -18,7 +18,7 @@ test('Postgres snapshot survives engine restart and rejects a second writer', { 
   assert.equal(loaded.code, 0);
   assert.equal(JSON.parse(loaded.output)[0].hiddenOneId, 'bot1');
   const owner = spawn(process.execPath, ['--input-type=module', '-e', `const s = await import('${module}'); await s.loadRooms(); console.log('READY'); process.stdin.once('data', async () => { await s.closeRoomStore(); process.exit(0); });`],
-    { cwd: new URL('../', import.meta.url), env: { ...process.env, DATABASE_URL: process.env.POSTGRES_TEST_URL, ROOM_STORE_PATH: '' } });
+    { cwd: new URL('../', import.meta.url), env: { ...process.env, DATABASE_URL: process.env.POSTGRES_TEST_URL, DATABASE_URL_UNPOOLED: '', ROOM_STORE_PATH: '' } });
   owner.stderr.resume();
   try {
     await once(owner.stdout, 'data');

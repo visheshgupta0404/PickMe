@@ -83,7 +83,7 @@ const start = (storePath, extra = {}) => new Promise((resolve, reject) => {
   const child = spawn(process.execPath, ['src/server.js'], { cwd: path.resolve(import.meta.dirname, '..'),
     env: { ...process.env, PORT: '0', HOST: '127.0.0.1', ROOM_STORE_PATH: storePath,
       CLIENT_ORIGIN: 'http://localhost:5173', ML_SERVICE_URL: 'http://127.0.0.1:1',
-      DATABASE_URL: '', ACTOR_API_URL: '', ACTOR_MODEL: '', ACTOR_API_KEY: '', ACTOR_REQUIRE_LLM: 'false', ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
+      PICKME_LOAD_LOCAL_ENV: 'false', DATABASE_URL: '', DATABASE_URL_UNPOOLED: '', ACTOR_API_URL: '', ACTOR_MODEL: '', ACTOR_API_KEY: '', ACTOR_REQUIRE_LLM: 'false', ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
   const timer = setTimeout(() => { child.kill(); reject(new Error('Server did not start')); }, 10000);
   let output = '';
   child.stdout.on('data', chunk => {

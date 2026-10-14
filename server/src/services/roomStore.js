@@ -3,7 +3,7 @@ import path from 'node:path';
 import pg from 'pg';
 
 const storePath = process.env.ROOM_STORE_PATH;
-const databaseURL = process.env.DATABASE_URL;
+const databaseURL = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 let database, pending = Promise.resolve(), failed = false;
 export const persistenceHealthy = () => !failed;
 export const persistenceMode = () => databaseURL ? 'POSTGRES_SINGLE_ENGINE' : storePath ? 'SINGLE_INSTANCE_SNAPSHOT' : 'VOLATILE';

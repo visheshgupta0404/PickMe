@@ -64,3 +64,4 @@ server/data/
 actor-evaluation*.json
 rooms-backup*.json
 .vercel/
+.neon

@@ -108,3 +108,5 @@ PickMe/
 - `docs/PUBLIC_LAUNCH.md`: current rollout/runbook and evidence gates.
 
 Deployment preflight: `server/src/services/deploymentConfig.js`, `server/scripts/deployment-check.js` and `server/tests/deployment.test.js` validate public configuration without disclosing secrets. Run `npm run check:deploy -- --render-free` from server.
+
+Neon integration: root `neon.ts` declares Postgres policy; root package scripts build/start the existing apps. `server/src/config/environment.js` loads private backend/root environment files while preserving injected settings. `server/scripts/neon-smoke.js` verifies live Postgres through multiplayer chat and authenticated backend restart using a disposable schema, with cleanup.
