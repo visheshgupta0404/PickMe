@@ -1,3 +1,4 @@
+import { acceptsRoomSnapshot } from '../utils/roomSnapshot';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { AVATAR_PRESETS } from '../data/avatars';
@@ -85,8 +86,10 @@ export const GameProvider = ({ children }) => {
     });
     return () => { unbind(); unsubscribe(); };
   }, []);
+  const roomSnapshotRef = useRef(null);
   const applyRoom = useCallback(next => {
-    if (!next) return;
+    if (!next || !acceptsRoomSnapshot(roomSnapshotRef.current, next)) return;
+    roomSnapshotRef.current = next;
     setRoom(next); setRoomId(next.id); setRoomType(next.mode); setDifficulty(next.difficulty); setTeamSize(next.teamSize);
     setMessages(next.messages || []); // authoritative snapshot, already includes all accepted messages
     setTimeLeft(next.timeLeft);
@@ -114,7 +117,7 @@ export const GameProvider = ({ children }) => {
         const result = await request(socket, 'room:resume', saved);
         if (!cancelled) { acceptMembership(result, saved.passcode); setChatStatusError(''); }
       } catch (error) {
-        if (!cancelled) { setChatStatusError(error.message); writeSession(null); sessionRef.current = null; setRoom(null); }
+        if (!cancelled) { setChatStatusError(error.message); writeSession(null); sessionRef.current = null; roomSnapshotRef.current = null; setRoom(null); }
       } finally { if (!cancelled) setIsRecovering(false); }
     };
     const onDisconnect = () => { setIsSocketConnected(false); setIsBotTyping(false); setTypingPlayers([]); setChatStatusError('Connection lost. Reconnecting to the shared room…'); };
@@ -144,7 +147,7 @@ export const GameProvider = ({ children }) => {
       if (payload?.roomId === sessionRef.current?.roomId) setTypingPlayers(payload.players.filter(p => p.playerId !== identityRef.current));
     };
     const onRemoved = ({ message }) => {
-      writeSession(null); sessionRef.current = null; setRoom(null); setMessages([]); setTypingPlayers([]); setChatStatusError(message);
+      writeSession(null); sessionRef.current = null; roomSnapshotRef.current = null; setRoom(null); setMessages([]); setTypingPlayers([]); setChatStatusError(message);
     };
     const onActorStatus = ({ available, message }) => setActorStatusError(available ? '' : message);
     const onError = ({ message }) => setChatStatusError(message || 'Request failed.');
@@ -234,7 +237,7 @@ export const GameProvider = ({ children }) => {
   }, [applyRoom]);
   const resetGame = useCallback(() => {
     if (socketRef.current?.connected) void request(socketRef.current, 'room:leave', {}).catch(() => {});
-    sessionRef.current = null; writeSession(null); setRoom(null); setMessages([]); setPresenceList([]); setTypingPlayers([]); setHiddenPlayerIds([]);
+    sessionRef.current = null; writeSession(null); roomSnapshotRef.current = null; setRoom(null); setMessages([]); setPresenceList([]); setTypingPlayers([]); setHiddenPlayerIds([]);
     setActiveAccuseModal(null); setInspectingDossierSuspect(null); setIsBotTyping(false);
     setChatStatusError(''); setActorStatusError(''); setPinnedEvidenceIds([]); setSuspectTags({}); setSuspectNotes({});
     setRoomId(generateRandomRoomCode('TACTICAL')); setRoomPassword(generateRandomPasscode());

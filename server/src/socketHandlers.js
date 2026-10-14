@@ -187,6 +187,7 @@ export const registerSocketHandlers = (io) => {
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Invalid request.');
         const result = await fn(payload);
         await flushRoomStore();
+        if (result?.room) result.room = getRoom(result.room.id);
         if (typeof ack === 'function') ack({ success: true, ...result });
       } catch (error) {
         const message = error.message || 'Request failed.';

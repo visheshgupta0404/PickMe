@@ -20,7 +20,7 @@ for (const room of activeRooms.values()) if (room.status === 'IN_PROGRESS' && ro
   room.messages.push({ id: `rules-${uuidv4()}`, isSystem: true, content: 'Match rules updated: create a new room for anonymous humans versus one hidden AI.' });
 }
 export const persistRooms = () => saveRooms(activeRooms);
-const commitRoom = room => { pruneMessages(room); persistRooms(); return sanitizeRoomState(room); };
+const commitRoom = room => { room.revision = (room.revision || 0) + 1; pruneMessages(room); persistRooms(); return sanitizeRoomState(room); };
 export const expireRooms = (now = Date.now()) => {
   let changed = false;
   for (const [id, room] of activeRooms) {
@@ -128,6 +128,7 @@ export const sanitizeRoomState = (room) => {
   const isGameOver = room.status === RoomStatus.VICTORY || room.status === RoomStatus.DEFEAT;
   return {
     id:                room.id,
+    revision:          room.revision || 0,
     hostPlayerId:      room.status === RoomStatus.IN_PROGRESS ? null : publicId(room, room.hostPlayerId),
     mode:              room.mode,
     difficulty:        room.difficulty,
