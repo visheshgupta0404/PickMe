@@ -33,7 +33,6 @@ export const LobbyPage = () => {
     userName,
     userTitle,
     userAvatarId,
-    teammates,
     roomType,
     difficulty,
     teamSize,
@@ -47,6 +46,8 @@ export const LobbyPage = () => {
     launchGameSession,
     isHost,
     myPlayerId,
+    hostPlayerId,
+    presenceList,
     suspects,
     resetGame,
     messages,
@@ -111,7 +112,11 @@ export const LobbyPage = () => {
   };
 
   // Find host name
-  const hostSuspect = suspects && suspects[0] ? suspects[0] : null;
+  const hostSuspect = suspects.find(player => player.id === hostPlayerId) || null;
+  const connectedIds = new Set(presenceList.map(player => player.playerId));
+  const connectedCount = suspects.filter(player => !player.isBot && connectedIds.has(player.id)).length;
+  const botCount = suspects.filter(player => player.isBot).length;
+  const otherSuspects = suspects.filter(player => player.id !== hostPlayerId);
   const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Host');
 
 
@@ -190,14 +195,14 @@ export const LobbyPage = () => {
           <div className="flex items-center gap-2.5">
             <Users size={22} className="text-amber-500" />
             <h2 className="font-display font-black text-2xl dark:text-white text-slate-900">
-              Investigation Room ({teamSize} Participants)
+              Room Capacity: {teamSize} Seats
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>IDENTITIES SEALED UNTIL CASE CLOSES</span>
+              <span>{connectedCount} PLAYER{connectedCount === 1 ? '' : 'S'} CONNECTED · {botCount} AI FILL-IN{botCount === 1 ? '' : 'S'}</span>
             </span>
           </div>
         </div>
@@ -206,7 +211,8 @@ export const LobbyPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {/* Seat 1: Host Pod */}
           {(() => {
-            const hSuspect = suspects && suspects[0] ? suspects[0] : null;
+            const hSuspect = hostSuspect;
+            const hostConnected = hSuspect && connectedIds.has(hSuspect.id);
             const hName = hSuspect?.name || userName;
             const hTitle = hSuspect?.title || userTitle;
             const hAvatar = getAvatarById(hSuspect?.avatarId || userAvatarId);
@@ -227,8 +233,8 @@ export const LobbyPage = () => {
                   <div className="flex items-center gap-3.5 mb-3 pt-2">
                     <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-md dark:bg-slate-900 bg-white border-2 dark:border-amber-400/80 border-amber-500/80 flex-shrink-0 relative">
                       {hAvatar.emoji}
-                      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white flex items-center justify-center">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                      <span className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ${hostConnected ? 'bg-emerald-500' : 'bg-slate-500'} border-2 dark:border-slate-950 border-white flex items-center justify-center`}>
+                        {hostConnected && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>}
                       </span>
                     </div>
 
@@ -246,14 +252,14 @@ export const LobbyPage = () => {
                       </div>
                       <div className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold mt-0.5 flex items-center gap-1">
                         <Wifi size={10} />
-                        <span>HOST CONNECTED</span>
+                        <span>{hostConnected ? 'HOST CONNECTED' : 'HOST DISCONNECTED'}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-500 dark:text-emerald-400 font-bold flex items-center justify-between">
-                    <span>STATUS: ONLINE & READY</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>{hostConnected ? 'STATUS: ONLINE' : 'STATUS: DISCONNECTED'}</span>
+                    <span className={`w-2 h-2 rounded-full ${hostConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-500'}`} />
                   </div>
                 </div>
 
@@ -266,9 +272,9 @@ export const LobbyPage = () => {
 
           {/* Seats 2..N: joined operatives, AI personas, or open human seats */}
           {Array.from({ length: teamSize - 1 }).map((_, idx) => {
-            const serverSuspect = suspects && suspects[idx + 1] ? suspects[idx + 1] : null;
-            const fallbackTeammate = teammates[idx] || {};
-            const operative = serverSuspect || fallbackTeammate;
+            const operative = otherSuspects[idx];
+            if (!operative) return null;
+            const isConnected = !operative.isBot && connectedIds.has(operative.id);
             // Empty All-Human seats exist server-side only so a later player
             // can claim them. They are not player cards and should stay hidden.
             if (roomType === 'ALL_HUMAN' && operative.isOpenSlot) return null;
@@ -287,7 +293,7 @@ export const LobbyPage = () => {
                   <div className="flex items-center gap-3.5 mb-3">
                     <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-inner dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 flex-shrink-0 relative">
                       {avatar.emoji}
-                      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 dark:border-slate-950 border-white"></span>
+                      <span className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-slate-500'} border-2 dark:border-slate-950 border-white`}></span>
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -306,8 +312,8 @@ export const LobbyPage = () => {
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[11px] font-mono dark:text-slate-300 text-slate-700 font-semibold flex items-center justify-between mb-2">
-                    <span className="text-slate-600 dark:text-slate-300 font-medium">OPERATIVE IDENTITY SEALED</span>
-                    <span className="text-emerald-500 font-bold">READY</span>
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">{operative.isBot ? 'AI-CONTROLLED SEAT' : 'HUMAN PLAYER'}</span>
+                    <span className={isConnected ? 'text-emerald-500 font-bold' : 'text-slate-500 font-bold'}>{operative.isBot ? 'AI FILL-IN' : isConnected ? 'CONNECTED' : 'DISCONNECTED'}</span>
                   </div>
                 </div>
 
@@ -342,7 +348,7 @@ export const LobbyPage = () => {
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600">
-                  Identities stay sealed. Use the interrogation evidence—not lobby labels—to identify the AI infiltrator.
+                  AI fills seats until friends join. These are computer-controlled characters, not connected people. One AI is secretly the infiltrator; that role stays hidden.
                 </p>
               </div>
 
@@ -363,7 +369,7 @@ export const LobbyPage = () => {
                 ) : (
                   <>
                     <Play size={22} className="fill-current" />
-                    <span>START GAME — DISPATCH ALL {teamSize} PLAYERS →</span>
+                    <span>START GAME — {connectedCount} HUMAN{connectedCount === 1 ? '' : 'S'} + {botCount} AI →</span>
                   </>
                 )}
               </motion.button>
