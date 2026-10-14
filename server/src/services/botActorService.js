@@ -37,7 +37,7 @@ export const generateBotResponse = (context = {}) => {
 export const actorConfigured = () => Boolean(process.env.ACTOR_API_URL && process.env.ACTOR_MODEL && (!process.env.ACTOR_API_URL.includes('api.groq.com') || process.env.ACTOR_API_KEY));
 
 let inflight = 0, failures = 0, retryAt = 0, windowAt = 0, windowCount = 0, windowTokens = 0, dayAt = 0, dayCount = 0;
-const stats = { generated: 0, fallback: 0, rejected: 0, providerErrors: 0, totalLatencyMs: 0 };
+const stats = { generated: 0, fallback: 0, rejected: 0, providerErrors: 0, totalLatencyMs: 0, lastFailure: null };
 export const actorMetrics = () => ({ ...stats, inflight, circuitOpen: Date.now() < retryAt });
 const positiveInt = (key, fallback, max) => Math.min(max, Math.max(1, Number.parseInt(process.env[key], 10) || fallback));
 const boundedJSON = async response => {
@@ -62,12 +62,12 @@ export const generateActorResponse = async (context = {}) => {
     if (process.env.ACTOR_REQUIRE_LLM === 'true') throw new Error('Live dialogue is temporarily unavailable.');
     return { ...fallback, source };
   };
-  if (!actorConfigured()) return degraded('SCRIPTED');
+  if (!actorConfigured()) { stats.lastFailure = 'UNCONFIGURED'; return degraded('SCRIPTED'); }
   if (started - windowAt >= 60000) { windowAt = started; windowCount = 0; windowTokens = 0; }
   if (started - dayAt >= 86400000) { dayAt = started; dayCount = 0; }
   const estimatedTokens = 1000 + Math.ceil((context.recentMessages || []).slice(-12).reduce((n, m) => n + Math.min(400, m.content.length), 0) / 2) + Math.ceil((context.activeQuestion?.text?.length || 0) / 2);
   if (started < retryAt || inflight >= positiveInt('ACTOR_MAX_CONCURRENT', 4, 32) || windowCount >= positiveInt('ACTOR_REQUESTS_PER_MINUTE', 6, 1000) || windowTokens + estimatedTokens > positiveInt('ACTOR_ESTIMATED_TOKENS_PER_MINUTE', 6000, 1000000) || dayCount >= positiveInt('ACTOR_REQUESTS_PER_DAY', 200, 100000)) {
-    stats.rejected++; return degraded('SCRIPTED_FALLBACK');
+    stats.lastFailure = started < retryAt ? 'CIRCUIT_OPEN' : 'LOCAL_BUDGET'; stats.rejected++; return degraded('SCRIPTED_FALLBACK');
   }
   inflight++; windowCount++; dayCount++; windowTokens += estimatedTokens;
   const memory = characterMemory(context);
@@ -75,6 +75,7 @@ export const generateActorResponse = async (context = {}) => {
     .map(m => ({ role: m.senderId === context.botId ? 'assistant' : 'user', content: m.senderId === context.botId ? m.content.slice(0, 400) : `${m.senderName}: ${m.content.slice(0, 400)}` }));
   // The latest player message is supplied once, not repeated after history.
   if (history.at(-1)?.role === 'user' && history.at(-1).content.endsWith(context.activeQuestion?.text || '\0')) history.pop();
+  let failureCategory = 'NETWORK_OR_TIMEOUT';
   try {
     const response = await fetch(url, {
       method: 'POST', signal: AbortSignal.timeout(positiveInt('ACTOR_TIMEOUT_MS', 10000, 30000)),
@@ -84,17 +85,18 @@ export const generateActorResponse = async (context = {}) => {
         ...history, { role: 'user', content: context.activeQuestion?.text || 'Say something relevant to the conversation.' },
       ] }),
     });
-    if (!response.ok) throw new Error('Provider unavailable');
+    if (!response.ok) { failureCategory = `HTTP_${response.status}`; throw new Error('Provider unavailable'); }
+    failureCategory = 'INVALID_OUTPUT';
     const body = await boundedJSON(response);
     const content = body.choices?.[0]?.message?.content?.trim();
     if (typeof content !== 'string' || !content || content.length > 1200 || content.split(/\s+/).length > 90) throw new Error('Invalid dialogue');
     if ((context.recentMessages || []).some(m => m.senderId === context.botId && m.content.toLowerCase() === content.toLowerCase())) throw new Error('Repeated dialogue');
     if (/private role|system prompt|api[_ -]?key|my role is (?:the )?infiltrator/i.test(content)) throw new Error('Private-context disclosure');
-    failures = 0; retryAt = 0; stats.generated++; stats.totalLatencyMs += Date.now() - started;
+    failures = 0; retryAt = 0; stats.lastFailure = null; stats.generated++; stats.totalLatencyMs += Date.now() - started;
     const planned = pacing(content), elapsed = Date.now() - started;
     return { ...fallback, content, delayMs: Math.max(0, planned - elapsed), responseTimeSec: Math.max(planned, elapsed) / 1000, source: 'LLM' };
   } catch {
-    stats.providerErrors++;
+    stats.lastFailure = failureCategory; stats.providerErrors++;
     if (++failures >= 3) retryAt = Date.now() + 30000;
     return degraded('SCRIPTED_FALLBACK');
   } finally { inflight--; }

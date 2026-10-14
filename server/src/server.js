@@ -64,9 +64,9 @@ const shutdown = async () => {
   shuttingDown = true;
   stopHandlers();
   setTimeout(() => process.exit(1), 15000).unref();
+  await new Promise(resolve => io.close(resolve));
   try { persistRooms(); await closeRoomStore(); } catch { console.error('Final persistence failed.'); process.exitCode = 1; }
-  io.close(() => process.exit(process.exitCode || 0));
-  setTimeout(() => process.exit(1), 5000).unref();
+  process.exit(process.exitCode || 0);
 };
 process.once('SIGTERM', shutdown);
 process.once('SIGINT', shutdown);
