@@ -196,7 +196,7 @@ Typing avatar style reverted, 14 October 2026: Restored the compact cartoon port
 - [x] Prepare Vercel SPA and Render deployment blueprints, protected metrics/readiness, ML service authentication and private backup tool.
 - [x] Local validation: eight backend tests pass (one additional Postgres test awaits CI), six client tests, eight Python tests, client lint/build and server dependency audit.
 - [x] Isolated 24-client/six-room load smoke: 240 accepted messages, all 960 deliveries, acknowledgement p95 220 ms.
-- [ ] Verify Postgres/container CI on the pushed code.
+- [x] Verify Postgres/container CI on the pushed code: release run 38523331383 succeeded for 99c2f08, including real DB restart/lock tests, load smoke and container health checks.
 - [ ] Evaluate real provider dialogue with a saved API key. Key was not present when the first live evaluator ran, despite the user's configured reply; clarification pending.
 - [ ] Deploy with the operator's Vercel/Render/Neon accounts and test real host/domain cold starts and recovery.
 - [ ] Independent blind dialogue, model fairness and actual-device playtests.
