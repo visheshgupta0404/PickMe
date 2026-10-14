@@ -63,3 +63,4 @@ server/data/
 # Private operator exports
 actor-evaluation*.json
 rooms-backup*.json
+.vercel/

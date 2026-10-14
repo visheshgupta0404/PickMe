@@ -9,10 +9,21 @@ import numpy as np
 from pydantic import ValidationError
 from ml_service.src.feature_extractor import extract_features, FEATURE_NAMES
 from ml_service.src.model import DetectiveClassifier
-from ml_service.src.server import EvaluationRequest, evaluate_statement, health_check, protect_inference
+from ml_service.src.server import EvaluationRequest, evaluate_statement, health_check, protect_inference, load_service_token_file
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_secret_file_service_token_requires_a_strong_nonempty_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "service-token")
+            with open(path, "w", encoding="utf-8") as output:
+                output.write("a" * 64 + "\n")
+            self.assertEqual(load_service_token_file(path), "a" * 64)
+            with open(path, "w", encoding="utf-8") as output:
+                output.write(" ")
+            with self.assertRaises(RuntimeError):
+                load_service_token_file(path)
+
     def test_public_ml_authentication(self):
         async def accepted(request):
             return "allowed"

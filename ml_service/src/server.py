@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 import os
 import hmac
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
@@ -16,9 +17,17 @@ app = FastAPI(
     version="1.0.0"
 )
 
+def load_service_token_file(path):
+    token = Path(path).read_text(encoding="utf-8").strip()
+    if len(token) < 32 or len(token) > 4096:
+        raise RuntimeError("ML token file must contain a strong service token")
+    return token
+
+_file_token = load_service_token_file(os.environ["ML_API_TOKEN_FILE"]) if os.environ.get("ML_API_TOKEN_FILE") else None
+
 @app.middleware("http")
 async def protect_inference(request, call_next):
-    token = os.environ.get("ML_API_TOKEN")
+    token = os.environ.get("ML_API_TOKEN") or _file_token
     if token and request.url.path != "/health":
         supplied = request.headers.get("authorization", "")
         if not hmac.compare_digest(supplied.encode("utf-8"), f"Bearer {token}".encode("utf-8")):
