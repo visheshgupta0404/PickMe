@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
@@ -36,6 +37,7 @@ export function AppContent() {
 
             {/* ── Game & results ── */}
             <Route path="/chamber" element={<InterrogationPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/rules" element={<RulesPage />} />
             <Route path="/debrief" element={<DebriefPage />} />
 
@@ -49,7 +51,7 @@ export function AppContent() {
           <span className="hidden sm:inline opacity-40">•</span>
           <span className="text-amber-500 font-bold">Desi Social Deduction Game</span>
           <span className="hidden sm:inline opacity-40">•</span>
-          <span className="opacity-75">Semester-5 AI Capstone</span>
+          <a className="underline" href="/privacy">Privacy &amp; player safety</a>
         </footer>
       </div>
     </Router>

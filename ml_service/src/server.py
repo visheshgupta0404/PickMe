@@ -1,4 +1,7 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+import os
+import hmac
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
@@ -12,6 +15,15 @@ app = FastAPI(
     description="Real-time linguistic feature extraction & suspicion classification for social deduction",
     version="1.0.0"
 )
+
+@app.middleware("http")
+async def protect_inference(request, call_next):
+    token = os.environ.get("ML_API_TOKEN")
+    if token and request.url.path != "/health":
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(supplied.encode("utf-8"), f"Bearer {token}".encode("utf-8")):
+            return JSONResponse(status_code=403, content={"detail": "Service authentication required"})
+    return await call_next(request)
 
 # Enable CORS for local Node backend & frontend
 app.add_middleware(

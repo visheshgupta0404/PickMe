@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: pickme-server
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ACTOR_API_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: ACTOR_MODEL
+        value: qwen/qwen3.8-27b
+      - key: ACTOR_API_KEY
+        sync: false
+      - key: ACTOR_REQUIRE_LLM
+        value: true
+      - key: ACTOR_REQUESTS_PER_MINUTE
+        value: 6
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: ML_SERVICE_URL
+        sync: false
+      - key: ML_API_TOKEN
+        sync: false
+  - type: web
+    name: pickme-ml
+    runtime: docker
+    rootDir: ml_service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: ML_API_TOKEN
+        sync: false

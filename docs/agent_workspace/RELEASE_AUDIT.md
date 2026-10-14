@@ -67,3 +67,9 @@ The holdout returned 9/9 correct predictions on authored examples, with Brier sc
 ## Reference basis
 
 Recovery checks follow [Socket.IO's disconnection guidance](https://socket.io/docs/v4/tutorial/handling-disconnections). Evaluation separates fitting and testing as described in [scikit-learn's leakage guidance](https://scikit-learn.org/stable/common_pitfalls.html). Tailwind migration follows [the official upgrade guide](https://tailwindcss.com/docs/upgrade-guide); supported modern-browser versions apply.
+
+## Public-beta hardening follow-up — 14 October 2026
+
+Added original per-player typing characters, chat containment/follow behavior, predecoded audio, private host moderation, aggregate protected metrics, strict live actor configuration, bounded provider budgets/output, stable actor memory and a contextual fallback. Separate-host configs target Vercel/Render and a direct Neon Postgres snapshot connection. This now includes single-engine lock enforcement, flushed acknowledgements and storage failure gating; it does not implement horizontally distributed room engines. See `docs/PUBLIC_LAUNCH.md`.
+
+Local tests passed: eight backend scenarios plus six client and eight Python checks, frontend lint/build, zero server npm advisories. An additional real Postgres integration scenario is wired into CI and pending remote verification at this entry. The load smoke observed 24 clients/six rooms, 240 accepted messages/960 correct deliveries, p95 acknowledgement 220 ms on loopback. It does not measure production infrastructure or live AI capacity. The first live actor evaluation stopped because ACTOR_API_KEY was missing; no provider-quality or Turing-test result is available.

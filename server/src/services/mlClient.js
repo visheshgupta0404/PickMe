@@ -82,7 +82,7 @@ export const evaluateMessageSuspicion = async ({
 
     const res = await fetch(`${ML_SERVICE_URL}/evaluate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(process.env.ML_API_TOKEN ? { Authorization: `Bearer ${process.env.ML_API_TOKEN}` } : {}) },
       body: JSON.stringify({
         message,
         sender_id: senderId,

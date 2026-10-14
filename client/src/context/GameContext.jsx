@@ -52,10 +52,12 @@ export const GameProvider = ({ children }) => {
   const sessionRef = useRef(readSession());
   const [room, setRoom] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [hiddenPlayerIds, setHiddenPlayerIds] = useState([]);
   const [presenceList, setPresenceList] = useState([]);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isRecovering, setIsRecovering] = useState(Boolean(readSession()));
   const [socketEpoch, setSocketEpoch] = useState(0);
+  const [actorStatusError, setActorStatusError] = useState('');
   const [chatStatusError, setChatStatusError] = useState('');
   const [isBotTyping, setIsBotTyping] = useState(false);
   const [typingBotName, setTypingBotName] = useState('');
@@ -136,6 +138,10 @@ export const GameProvider = ({ children }) => {
       if (payload?.roomId === sessionRef.current?.roomId) setTypingPlayers(payload.players.filter(p => p.playerId !== identityRef.current));
     };
     const onStop = () => { setIsBotTyping(false); setTypingBotName(''); };
+    const onRemoved = ({ message }) => {
+      writeSession(null); sessionRef.current = null; setRoom(null); setMessages([]); setTypingPlayers([]); setChatStatusError(message);
+    };
+    const onActorStatus = ({ available, message }) => setActorStatusError(available ? '' : message);
     const onError = ({ message }) => setChatStatusError(message || 'Request failed.');
     const onPick = next => {
       if (next.status === 'VICTORY') { sounds.playVictory(); confetti({ particleCount: 80, spread: 70 }); }
@@ -145,6 +151,8 @@ export const GameProvider = ({ children }) => {
     socket.on('connect', onConnect); socket.on('disconnect', onDisconnect);
     socket.on('room:state', onState); socket.on('game:started', onGameStarted);
     socket.on('chat:message', onMessage); socket.on('bot:typing', onTyping); socket.on('bot:typing:stop', onStop);
+    socket.on('actor:status', onActorStatus);
+    socket.on('room:removed', onRemoved);
     socket.on('chat:typing:update', onHumanTyping);
     socket.on('presence:update', setPresenceList); socket.on('error', onError); socket.on('game:pick:result', onPick);
     if (socket.connected) void onConnect();
@@ -153,6 +161,8 @@ export const GameProvider = ({ children }) => {
       socket.off('connect', onConnect); socket.off('disconnect', onDisconnect);
       socket.off('room:state', onState); socket.off('game:started', onGameStarted);
       socket.off('chat:message', onMessage); socket.off('bot:typing', onTyping); socket.off('bot:typing:stop', onStop);
+      socket.off('actor:status', onActorStatus);
+      socket.off('room:removed', onRemoved);
       socket.off('chat:typing:update', onHumanTyping);
       socket.off('presence:update', setPresenceList); socket.off('error', onError); socket.off('game:pick:result', onPick);
     };
@@ -196,6 +206,8 @@ export const GameProvider = ({ children }) => {
     try { if (!sessionRef.current) await createLobby(...args); await launchGameSession(); }
     catch (error) { setChatStatusError(error.message); }
   }, [createLobby, launchGameSession]);
+  const roomAction = useCallback((event, payload = {}) => request(socketRef.current, event, { ...payload, roomId: sessionRef.current?.roomId }), []);
+  const hidePlayer = useCallback(playerId => setHiddenPlayerIds(previous => previous.includes(playerId) ? previous.filter(id => id !== playerId) : [...previous, playerId]), []);
   const updateTyping = useCallback(active => {
     const socket = socketRef.current;
     if (socket?.connected && sessionRef.current) socket.emit('chat:typing', { roomId: sessionRef.current.roomId, active });
@@ -217,9 +229,9 @@ export const GameProvider = ({ children }) => {
   }, [applyRoom]);
   const resetGame = useCallback(() => {
     if (socketRef.current?.connected) void request(socketRef.current, 'room:leave', {}).catch(() => {});
-    sessionRef.current = null; writeSession(null); setRoom(null); setMessages([]); setPresenceList([]); setTypingPlayers([]);
+    sessionRef.current = null; writeSession(null); setRoom(null); setMessages([]); setPresenceList([]); setTypingPlayers([]); setHiddenPlayerIds([]);
     setActiveAccuseModal(null); setInspectingDossierSuspect(null); setIsBotTyping(false);
-    setChatStatusError(''); setPinnedEvidenceIds([]); setSuspectTags({}); setSuspectNotes({});
+    setChatStatusError(''); setActorStatusError(''); setPinnedEvidenceIds([]); setSuspectTags({}); setSuspectNotes({});
     setRoomId(generateRandomRoomCode('TACTICAL')); setRoomPassword(generateRandomPasscode());
   }, []);
   const randomizeIdentity = useCallback(() => {
@@ -248,7 +260,7 @@ export const GameProvider = ({ children }) => {
     humanMessageCount: room?.humanMessageCount || 0, elapsedSeconds: room?.elapsedSeconds || 0,
     pickHistory: room?.pickHistory || [], activeAccuseModal, setActiveAccuseModal,
     inspectingDossierSuspect, setInspectingDossierSuspect, lastCompletedCase, setLastCompletedCase,
-    messages, sendMessage, updateTyping, typingPlayers, typingBotAvatarId, isBotTyping, typingBotName, chatStatusError, chatWordCountError: '', presenceList,
+    messages: messages.filter(m => !hiddenPlayerIds.includes(m.senderId)), roomAction, hidePlayer, hiddenPlayerIds, sendMessage, updateTyping, typingPlayers: typingPlayers.filter(p => !hiddenPlayerIds.includes(p.playerId)), typingBotAvatarId, isBotTyping, typingBotName, chatStatusError, actorStatusError, chatWordCountError: '', presenceList,
     pinnedEvidenceIds, togglePinEvidence: id => setPinnedEvidenceIds(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id]),
     suspectTags, setSuspectTag: (id, tag) => setSuspectTags(tags => ({ ...tags, [id]: tag })),
     suspectNotes, setSuspectNote: (id, note) => setSuspectNotes(notes => ({ ...notes, [id]: note })),

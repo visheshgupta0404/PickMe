@@ -12,7 +12,9 @@
 | **Phase 4** | Pick Mechanics, Pruning, Strikes & Victory Engine | `[COMPLETED]` | 100% | Sprint 4 (Verified Production-Ready) |
 | **Phase 5** | Balancing, Polish, Audio & Coursework Demo | `[IN PROGRESS]` | 80% | Sprint 5 |
 
-**Overall Project Completion:** `97%`
+**Historical academic completion estimate:** `97%` (superseded; not a public-launch readiness measure).
+
+**Current public-launch tracker:** See `docs/PUBLIC_LAUNCH.md` and `RELEASE_AUDIT.md`. Public hosting, live actor evaluation and independent player testing remain evidence gates.
 
 ---
 
@@ -183,3 +185,20 @@ Simplified typing avatars, 14 October 2026: Replaced the keyboard/body illustrat
 Forest-spirit typing artwork, 14 October 2026: Replaced gendered human portraits with four original hand-painted, gender-neutral forest creatures (moss, moon-cloud, mushroom and river). Generated a transparent atlas with built-in image_gen, inspected the artwork, and saved it inside the frontend assets with its prompt. Stable identity hashes select a creature; names distinguish shared variants. Gentle bobbing and green typing bubbles respect reduced motion. Frontend lint and production build passed.
 
 Typing avatar style reverted, 14 October 2026: Restored the compact cartoon portraits and three-dot bubbles from 594431a at the user's request. Forest artwork remains retained as an unused asset. Live typing behavior remains intact. Frontend lint and production build passed.
+
+## Public multiplayer hardening — 14 October 2026
+
+- [x] Replace formal actor matrices with contextual fallback and stable per-room character memory.
+- [x] Improve live conversational prompt, bound context/output, reject exact repeats and basic private-context disclosure patterns; avoid stacking model latency and typing delay.
+- [x] Add provider concurrency, minute/day/request estimates, circuit breaker, strict live-only mode and visible actor outage status.
+- [x] Add report/hide controls, private host report review and credential-revoking host removal.
+- [x] Add Postgres snapshot persistence for ephemeral free hosts, single-engine exclusion, storage failure gating and graceful flush.
+- [x] Prepare Vercel SPA and Render deployment blueprints, protected metrics/readiness, ML service authentication and private backup tool.
+- [x] Local validation: eight backend tests pass (one additional Postgres test awaits CI), six client tests, eight Python tests, client lint/build and server dependency audit.
+- [x] Isolated 24-client/six-room load smoke: 240 accepted messages, all 960 deliveries, acknowledgement p95 220 ms.
+- [ ] Verify Postgres/container CI on the pushed code.
+- [ ] Evaluate real provider dialogue with a saved API key. Key was not present when the first live evaluator ran, despite the user's configured reply; clarification pending.
+- [ ] Deploy with the operator's Vercel/Render/Neon accounts and test real host/domain cold starts and recovery.
+- [ ] Independent blind dialogue, model fairness and actual-device playtests.
+
+Work log: User changed the objective from coursework to a public game. Recommended the documented free-tier Groq Qwen candidate plus Vercel/Render/Neon, with explicit quota/cold-start limits. Added `docs/PUBLIC_LAUNCH.md` as the current deployment/runbook, including exact setup and remaining evidence gates. No invented 100% public-readiness or Turing-test pass is claimed. Local server key remains private and outside Git.

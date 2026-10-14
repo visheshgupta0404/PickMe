@@ -70,6 +70,11 @@ test('typing is authenticated, room-scoped, identity-safe and cleaned up', { tim
     let foreignEvents = 0;
     outsider.on('chat:typing:update', () => foreignEvents++);
     assert.equal((await call(outsider, 'chat:typing', { roomId: created.room.id, active: true })).success, false);
+    assert.equal((await call(guest, 'room:remove_player', { roomId: created.room.id, playerId: created.playerId })).success, false);
+    assert.equal((await call(guest, 'chat:report', { roomId: created.room.id, playerId: created.playerId, reason: 'SPAM' })).success, true);
+    assert.equal((await call(guest, 'room:reports', { roomId: created.room.id })).success, false);
+    const reports = await call(host, 'room:reports', { roomId: created.room.id });
+    assert.equal(reports.reports[0].reporterId, joined.playerId);
     const started = once(host, 'chat:typing:update');
     assert.equal((await call(guest, 'chat:typing', { roomId: created.room.id, active: true, name: 'Spoofed', playerId: created.playerId })).success, true);
     const [payload] = await started;
@@ -83,8 +88,10 @@ test('typing is authenticated, room-scoped, identity-safe and cleaned up', { tim
     assert.deepEqual((await expired)[0].players, [], 'missing stop event expires on server');
     await call(guest, 'chat:typing', { roomId: created.room.id, active: true });
     const disconnected = once(host, 'chat:typing:update');
-    guest.disconnect();
+    assert.equal((await call(host, 'room:remove_player', { roomId: created.room.id, playerId: joined.playerId })).success, true);
     assert.deepEqual((await disconnected)[0].players, []);
+    assert.equal((await call(guest, 'room:resume', { roomId: created.room.id, sessionToken: joined.sessionToken })).success, false, 'removed credential cannot resume');
+    guest.disconnect();
   } finally {
     for (const socket of sockets) socket.disconnect();
     stop(); await new Promise(resolve => server.close(resolve));

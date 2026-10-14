@@ -95,3 +95,14 @@ PickMe/
 - `client/src/components/TypingAvatars.jsx`: original inline SVG character variants keyed by player identity, simultaneous typing strip, reduced-motion support.
 - `client/src/hooks/useTypingSignal.js`: first-edit signal, 1.2-second refresh throttle, 1.8-second idle stop and blur/unmount cleanup.
 - `server/src/socketHandlers.js`: authenticated transient room typing state, server identity and 3.5-second expiry.
+
+## Public-beta delivery additions
+
+- `server/src/services/roomStore.js`: local atomic snapshots or Postgres snapshots with single-engine advisory lock, flush and failure state.
+- `server/src/services/botActorService.js`: stable cover memory, contextual fallback, bounded live provider, rate/token/day estimates, circuit and aggregate metrics.
+- `client/src/components/ChatSafetyControls.jsx`: hide/report and host moderation.
+- `client/src/pages/PrivacyPage.jsx`: actual data processing and safety controls.
+- `client/vercel.json`, `render.yaml`: separate-host deployment settings.
+- `server/scripts/`: isolated load smoke, private backup and synthetic live actor evaluation.
+- `server/tests/actor.test.js`, `postgres.test.js`: output controls and real DB CI recovery/lock checks.
+- `docs/PUBLIC_LAUNCH.md`: current rollout/runbook and evidence gates.

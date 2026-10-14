@@ -1,6 +1,6 @@
 # PickMe
 
-**An explainable AI assisted social deduction game for Semester 5 Artificial Intelligence.**
+**A multiplayer social deduction game with conversational AI suspects.**
 
 Humans and persona bots share an interrogation room. One AI bot is secretly assigned the Hidden One role. Players investigate statements and make an accusation before their strikes run out. The goal is to identify the hidden infiltrator among suspects, not simply identify any bot.
 
@@ -32,7 +32,11 @@ The server now issues private room recovery credentials, validates membership an
 
 Use the [deployment guide](docs/DEPLOYMENT_GUIDE.md) and [release audit](docs/agent_workspace/RELEASE_AUDIT.md). Docker Compose packages the frontend, room server and private ML service. This is a candidate for a controlled beta, not a claim of proven commercial scale or completed syllabus implementation. Live model evaluation, external load testing and real-group/mobile playtests remain release gates.
 
-## AI syllabus alignment
+## Public multiplayer rollout
+
+See [PUBLIC_LAUNCH.md](docs/PUBLIC_LAUNCH.md) for Vercel + Render + Neon + Groq setup, operator controls, player safety, load checks and launch gates. The actor keeps consistent character memory, varies conversational responses and has bounded provider work. Public matches can require live dialogue rather than silently falling back. Postgres persistence supports free-host restart recovery while enforcing one engine. These are launch improvements, not proof of human-indistinguishable dialogue or unlimited free hosting.
+
+## Historical AI syllabus alignment
 
 Implement selected topics deeply and explain the rest honestly. Your instructor's rubric determines compulsory coverage.
 

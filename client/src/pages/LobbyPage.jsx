@@ -1,3 +1,4 @@
+import { ChatSafetyControls } from '../components/ChatSafetyControls';
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -420,6 +421,7 @@ export const LobbyPage = () => {
                   </h3>
                 </div>
                 <span className="text-[10px] font-mono text-emerald-500 font-bold">LIVE CHAT</span>
+          <ChatSafetyControls />
               </div>
 
               {/* Quick Reactions Bar */}
@@ -468,6 +470,7 @@ export const LobbyPage = () => {
             </div>
 
             <TypingAvatars players={typingPlayers} />
+            <p className="shrink-0 text-[10px] dark:text-slate-400 text-slate-600">AI participants are fictional. Chat may reach the AI provider. <a className="underline" href="/privacy" target="_blank" rel="noreferrer">Privacy &amp; safety</a></p>
             {/* Input Form */}
             {chatStatusError && <p role="alert" className="shrink-0 max-h-16 overflow-y-auto text-rose-500 text-sm [overflow-wrap:anywhere]">{chatStatusError}</p>}
             <form onSubmit={handleSendLobbyMessage} className="shrink-0 flex min-w-0 gap-2 pt-2 border-t dark:border-slate-800 border-slate-200">

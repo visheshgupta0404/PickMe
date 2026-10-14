@@ -1,4 +1,7 @@
 import unittest
+import asyncio
+from unittest.mock import patch
+from starlette.requests import Request
 import json
 import os
 import tempfile
@@ -6,10 +9,21 @@ import numpy as np
 from pydantic import ValidationError
 from ml_service.src.feature_extractor import extract_features, FEATURE_NAMES
 from ml_service.src.model import DetectiveClassifier
-from ml_service.src.server import EvaluationRequest, evaluate_statement, health_check
+from ml_service.src.server import EvaluationRequest, evaluate_statement, health_check, protect_inference
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_public_ml_authentication(self):
+        async def accepted(request):
+            return "allowed"
+        def request(path, value=""):
+            return Request({"type": "http", "method": "GET", "path": path, "headers": [(b"authorization", value.encode("utf-8"))]})
+        with patch.dict(os.environ, {"ML_API_TOKEN": "service-secret"}):
+            self.assertEqual(asyncio.run(protect_inference(request("/evaluate"), accepted)).status_code, 403)
+            self.assertEqual(asyncio.run(protect_inference(request("/evaluate", "Bearer wrong"), accepted)).status_code, 403)
+            self.assertEqual(asyncio.run(protect_inference(request("/evaluate", "Bearer service-secret"), accepted)), "allowed")
+            self.assertEqual(asyncio.run(protect_inference(request("/health"), accepted)), "allowed")
+
     def test_role_and_bot_metadata_do_not_change_features(self):
         text = 'Maybe I was in the canteen at nine, ask the others.'
         features1, vector1 = extract_features(text, 3, False)

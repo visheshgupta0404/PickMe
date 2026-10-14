@@ -119,6 +119,8 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     assert.equal((await call(attacker, 'room:resume', { roomId, sessionToken: 'bad' })).success, false);
     assert.equal((await call(attacker, 'game:start', { roomId })).success, false);
     assert.equal((await call(attacker, 'chat:send', { roomId, message: { content: 'intrusion' } })).success, false);
+    assert.equal((await fetch(`${server.url}/api/ready`)).status, 200);
+    assert.equal((await fetch(`${server.url}/api/metrics`)).status, 403);
     assert.equal((await fetch(`${server.url}/api/rooms/${roomId}/pick`, { method: 'POST' })).status, 410);
     assert.equal((await fetch(`${server.url}/api/rooms/${roomId}/state`)).status, 403);
     assert.equal((await fetch(`${server.url}/api/rooms/${roomId}/state`, { headers: { Authorization: `Bearer ${created.sessionToken}` } })).status, 200);

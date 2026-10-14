@@ -120,3 +120,9 @@ interface ChatMessage {
 ## Transient typing protocol
 
 Authenticated clients emit `chat:typing` with `{ roomId, active: boolean }`. The server uses the socket membership identity and broadcasts `chat:typing:update` with `{ roomId, players: [{ playerId, name, avatarId }] }` only inside that room. No draft text or key values are transmitted. Active state expires after 3.5 seconds (checked each second), and is cleared on send, disconnect, leave or connection replacement. Typing is not persisted to the room store. Existing actor typing events retain their selected-avatar identity.
+
+## Public-beta persistence and operator protocol
+
+DATABASE_URL enables a direct PostgreSQL snapshot store with a single-engine session advisory lock; it supersedes local ROOM_STORE_PATH. Startup loads the private snapshot; acknowledged mutations await write flush. Storage loss blocks mutations/readiness until restart. Multiple simultaneous engine replicas are intentionally rejected. Actor context now includes stable private cover memory scoped by room and bot, bounded conversational history and provider budgets. Detective receives only observable message features.
+
+New authenticated events: chat:report (playerId/reason), room:reports (host-only), room:remove_player (host-only; revoke token). Private reports are excluded from room state. New server events: room:removed and actor:status. /api/ready exposes readiness; /api/metrics requires an operator bearer token and returns aggregate counters only. Public ML inference optionally requires ML_API_TOKEN. See PUBLIC_LAUNCH.md for actual deployment constraints.

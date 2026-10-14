@@ -1,3 +1,4 @@
+import { actorConfigured } from './botActorService.js';
 import { randomUUID as uuidv4 } from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
@@ -12,7 +13,7 @@ const questionsPath = path.join(__dirname, '../data/questionBank.json');
 const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
 
 // In-Memory Active Room Store
-const activeRooms = new Map(loadRooms().map(room => [room.id, room]));
+const activeRooms = new Map((await loadRooms()).map(room => [room.id, room]));
 export const persistRooms = () => saveRooms(activeRooms);
 const commitRoom = room => { pruneMessages(room); persistRooms(); return sanitizeRoomState(room); };
 export const expireRooms = (now = Date.now()) => {
@@ -132,7 +133,7 @@ export const sanitizeRoomState = (room) => {
     timeLeft:          room.status === RoomStatus.IN_PROGRESS ? Math.max(0, Math.ceil((room.roundEndsAt - Date.now()) / 1000)) : room.timeLeft,
     roundEndsAt:       room.roundEndsAt,
     serverTime:        Date.now(),
-    actorMode:         process.env.ACTOR_API_URL && process.env.ACTOR_MODEL ? 'LLM_WITH_SCRIPTED_FALLBACK' : 'SCRIPTED',
+    actorMode:         actorConfigured() ? 'LLM_WITH_SCRIPTED_FALLBACK' : 'SCRIPTED',
     startingTimer:     room.startingTimer,
     minWords:          room.minWords,
     startingMinWords:  room.startingMinWords,
