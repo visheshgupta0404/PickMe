@@ -1,5 +1,9 @@
 # Hosting status — 14 October 2026
 
+**Release classification: controlled beta, not a completed public game.** The initial launch missed role-revealing chat presentation and predictable actor participation. Builds and synthetic socket checks do not establish gameplay quality. Independent real-player sessions, blind dialogue evaluation, mobile/accessibility/unreliable-network checks, sustained free-tier capacity, backup restore, operator moderation/support and reliable release monitoring remain required. Do not describe the project as 100% complete.
+
+Latest verified release: backend `62c6d6e`, Render `dep-db7r7e3bc2fs73874qu0`, live with HTTP readiness 200 after guarded single-owner handoff; frontend `dpl_cgrcCxhTrWe6dTQDM6XwuUrUkKdR`, production READY and promoted. CI `38602015981` passed. Actor prompting, memory and turn-policy improvements are not foundation-model retraining or a demonstrated Turing-test pass. Earlier release records below are historical.
+
 | Resource | Observed status |
 | --- | --- |
 | Vercel frontend project | Created as `pickme` in the user's Hobby workspace, linked to PickMe/main, root `client`, Vite, Node 24 |
