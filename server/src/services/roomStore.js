@@ -13,7 +13,7 @@ const validate = snapshot => {
 };
 export const loadRooms = async () => {
   if (databaseURL) {
-    database = new pg.Client({ connectionString: databaseURL, connectionTimeoutMillis: 10000, query_timeout: 10000 });
+    database = new pg.Client({ connectionString: databaseURL, application_name: `pickme-engine:${process.env.RENDER_GIT_COMMIT || 'local'}`, connectionTimeoutMillis: 10000, query_timeout: 10000 });
     database.on('error', () => { failed = true; console.error('Room database connection lost; restart the engine after restoring connectivity.'); });
     await database.connect();
     // A session-level lock requires a direct connection, never a transaction pooler.

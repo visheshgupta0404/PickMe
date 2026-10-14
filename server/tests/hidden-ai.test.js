@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRoom, joinRoomSlot, startGameSession, findActiveRoom, postRoomMessage, executeRoomPick } from '../src/services/gameEngine.js';
 import { publicId } from '../src/services/publicIdentity.js';
 import { planActorTurn } from '../src/services/actorTurn.js';
+import { characterMemory, generateBotResponse } from '../src/services/botActorService.js';
 
 test('one AI among humans: waiting gate, unlinkable aliases, private roles and human accusations', () => {
   const id = `PRIVACY-${Date.now()}`;
@@ -47,4 +48,9 @@ test('actor can stay silent, respects directed conversations and has reading del
   assert.equal(planActorTurn({ ...base, content: '@Agent Blue answer me', lastReplyAt: 99000 }), null);
   const plan = planActorTurn({ ...base, content: '@Agent Blue where were you?', random: () => .5 });
   assert.ok(plan.readingMs >= 1800 && plan.readingMs <= 8000);
+});
+
+test('ordinary breakfast questions get a consistent personal answer instead of an alibi', () => {
+  const context = { roomId: 'breakfast', botId: 'profile', activeQuestion: { text: 'What did you eat for breakfast?' } };
+  assert.ok(generateBotResponse(context).content.includes(characterMemory(context).breakfast));
 });
