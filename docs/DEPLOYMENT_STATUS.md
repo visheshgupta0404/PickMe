@@ -1,4 +1,15 @@
-# Hosting status — 14 October 2026
+# Hosting status — 2 November 2026
+
+## Verified application release — 2 November 2026
+
+- Application source: `ae2e68e7bdad5d38e022b399d3d763744b38aa1b` on GitHub main; includes the English UI, clean routes, anonymous multiplayer and reliability changes. The follow-up dependency patch fixed the initial CI audit failure without disabling checks.
+- Vercel production: `dpl_9UTXC9NKKn1HqYGaLQfo6fiJwgjz`, READY. The stable domain remains https://pickme-sand.vercel.app. Browser refresh confirmed the new English homepage; Hinglish and “desi” branding are absent from it.
+- Render backend: `dep-dbk94hon74is73bpo8s0`, LIVE at application commit `ae2e68e`, readiness HTTP 200. Verified a connected replacement before releasing only the previous engine's advisory-lock session. No schema migration or database reset was performed.
+- Render ML: `dep-dbk90m15efls73eqod4g`, LIVE at `29db797`; its ML source is identical in `ae2e68e` (the later commit changes Node dependency locks and release notes).
+- GitHub release checks: [41454206340](https://github.com/visheshgupta0404/PickMe/actions/runs/41454206340), SUCCESS, including Postgres, dependency audits, load, Python and container checks.
+- Live synthetic release smoke: room creation/waiting gate, sealed roles, chat, real required-LLM reply in 8,771 ms with PYTHON_ML_SERVICE scoring, wrong-human strike, correct-AI victory, saved Postgres outcome and unauthenticated state denial (403) all passed. QA sessions left and credentials were revoked afterward.
+
+This release supersedes the earlier deployment freeze at the user's explicit request. It remains a controlled beta; independent player/device/fairness tests and full backup-restore/hosting monitoring arrangements are separate readiness gates. The records below are historical.
 
 **Release classification: controlled beta, not a completed public game.** The initial launch missed role-revealing chat presentation and predictable actor participation. Builds and synthetic socket checks do not establish gameplay quality. Independent real-player sessions, blind dialogue evaluation, mobile/accessibility/unreliable-network checks, sustained free-tier capacity, backup restore, operator moderation/support and reliable release monitoring remain required. Do not describe the project as 100% complete.
 

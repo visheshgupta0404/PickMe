@@ -1,5 +1,15 @@
 # WORKFLOW_AND_PROGRESS.md — Project Tracking & Work Log
 
+## Deployment completed — 2 November 2026
+
+- [x] Pushed accumulated application changes (`29db797`) and dependency patches (`ae2e68e`) to GitHub main, excluding private snapshots, dotenv files, temporary material and coursework PDFs.
+- [x] Repaired CI audit failures (body-parser, qs, minimatch); both audits clean. Full run 41454206340 passed, including Postgres recovery, Docker and load checks.
+- [x] Vercel READY; public homepage refresh displays the new English copy. ML LIVE on unchanged ML source at 29db797.
+- [x] Render backend ae2e68e LIVE through dep-dbk94hon74is73bpo8s0, guarded single-engine handoff, readiness 200.
+- [x] Public live-actor/Python-scoring/chat/pick/persistence/auth smoke passed; reply observed in 8,771 ms. Synthetic QA sessions left afterward.
+
+See DEPLOYMENT_STATUS.md for verified deployment IDs. No paid plan changes, schema resets or production-data restores. Documentation-only release records may be pushed with skip markers to avoid another backend/ML rollout; application code remains ae2e68e.
+
 ## Release preparation — 2 November 2026
 
 Release CI found newly reported dependency advisories in body-parser, qs and the ESLint minimatch dependency. Updated the two backend patches and overrode minimatch to the patched 11.0.1-compatible release; retained ESLint 10 and the full audit gate. Both npm audits report zero vulnerabilities, and client lint/tests/build pass. The backend release waits for the repaired CI result. Frontend and ML Git integrations already built 29db797; no duplicate manual deployment was requested for them.
