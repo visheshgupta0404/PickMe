@@ -16,7 +16,6 @@ input, textarea, select { max-width: 100%; }
 .site-header-inner { max-width: 1280px; margin: auto; padding: 0 24px; min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ui-text); text-decoration: none; flex-shrink: 0; }
 .brand-icon { display: grid; place-items: center; width: 38px; height: 42px; color: var(--ui-accent); }
-.beta-label { margin-left: 8px; padding: 3px 5px; border-radius: 4px; font-size: 9px; letter-spacing: .08em; font-weight: 700; vertical-align: middle; color: var(--ui-muted); border: 1px solid var(--ui-line); }
 .nav-item { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ui-muted); text-decoration: none; }
 .nav-item:hover, .nav-item-active { background: var(--ui-raised); color: var(--ui-text); }
 .icon-button { width: 44px; height: 44px; display: inline-flex; justify-content: center; align-items: center; border: 1px solid transparent; color: var(--ui-muted); border-radius: 10px; cursor: pointer; flex-shrink: 0; }
@@ -67,14 +66,14 @@ input, textarea, select { max-width: 100%; }
 .guide-card-top > span { font-size: 12px; color: var(--ui-muted); }
 .guide-card h3 { font-size: 16px; font-weight: 700; margin: 23px 0 8px; }
 .guide-card p { font-size: 13px; line-height: 1.8; color: var(--ui-muted); }
-.beta-note { color: var(--ui-muted); font-size: 11px; line-height: 1.8; margin-top: 24px; text-align: center; }
+.play-note { color: var(--ui-muted); font-size: 11px; line-height: 1.8; margin-top: 24px; text-align: center; }
 .resume-banner { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; border: 1px solid var(--ui-line); border-radius: 12px; padding: 12px 18px; font-size: 13px; background: var(--ui-surface); }
 .resume-banner > a { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-accent); font-weight: 600; }
 .route-state { display: flex; justify-content: center; align-items: center; gap: 20px; min-height: 55vh; padding: 40px 24px; }
 @media (max-width: 850px) { .landing-hero { gap: 30px; } .hero-actions .game-button { padding-inline: 16px; } }
 @media (max-width: 767px) {
   .site-header-inner { padding: 0 14px; min-height: 66px; gap: 6px; }
-  .brand { gap: 2px; } .brand-icon { width: 28px; } .beta-label { display: none; }
+  .brand { gap: 2px; } .brand-icon { width: 28px; }
   .icon-button { width: 40px; height: 44px; }
   .landing-shell { padding: 24px 20px 40px; }
   .landing-hero { grid-template-columns: 1fr; min-height: 0; padding: 26px 0 40px; gap: 36px; }

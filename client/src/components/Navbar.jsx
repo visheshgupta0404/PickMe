@@ -18,7 +18,7 @@ export const Navbar = () => {
     <div className="site-header-inner">
       <Link to="/" className="brand" aria-label="PickMe home" onClick={closeMenu}>
         <span className="brand-icon"><Shield size={21} /></span>
-        <span className="text-xl font-black tracking-tight">Pick<span className="text-amber-500">Me</span><span className="beta-label">BETA</span></span>
+        <span className="text-xl font-black tracking-tight">Pick<span className="text-amber-500">Me</span></span>
       </Link>
       <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
         {links.map(link => <NavLink key={link.to} to={link.to} className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}>{link.label}</NavLink>)}

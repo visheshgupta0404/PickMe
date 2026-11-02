@@ -48,7 +48,7 @@ export function AppContent() {
         </main>
 
         <footer className="py-5 border-t transition-colors duration-200 dark:border-game-border/80 dark:bg-game-dark/95 bg-white border-slate-200 text-center text-sm font-mono dark:text-slate-500 text-slate-400 flex flex-wrap items-center justify-center gap-4 px-4">
-          <span>PICKME · BETA</span>
+          <span>PICKME</span>
           <span className="hidden sm:inline opacity-40">•</span>
           <span className="text-amber-500 font-bold">Find the hidden AI</span>
           <span className="hidden sm:inline opacity-40">•</span>

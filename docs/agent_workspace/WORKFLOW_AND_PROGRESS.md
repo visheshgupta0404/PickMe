@@ -1,5 +1,9 @@
 # WORKFLOW_AND_PROGRESS.md — Project Tracking & Work Log
 
+## Public branding update — 2 November 2026
+
+Removed the Beta badge from navigation, Beta footer wording and the Public beta homepage prefix at the user's request. Removed unused badge styling and renamed the homepage note class. Source search confirms no Beta text remains in the frontend. Client lint and production build passed. This frontend-only release uses the existing Vercel Git integration; no backend or ML redeployment is needed.
+
 ## Deployment completed — 2 November 2026
 
 - [x] Pushed accumulated application changes (`29db797`) and dependency patches (`ae2e68e`) to GitHub main, excluding private snapshots, dotenv files, temporary material and coursework PDFs.

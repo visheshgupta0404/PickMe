@@ -35,7 +35,7 @@ export const HomePage = () => {
     <section className="landing-guide" aria-labelledby="guide-heading">
       <div className="guide-heading"><div><span className="eyebrow">Simple to learn. Hard to trust.</span><h2 id="guide-heading">Three steps. One hidden AI.</h2></div><Link to="/rules" className="text-link">Read the rules<ArrowRight size={16} /></Link></div>
       <div className="guide-grid">{steps.map(({ icon: Icon, title, text }, index) => <article key={title} className="guide-card"><div className="guide-card-top"><Icon size={23} /><span>0{index + 1}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
-      <p className="beta-note">Public beta · Best played with friends. A four-seat room needs three people and one AI.</p>
+      <p className="play-note">Best played with friends. A four-seat room needs three people and one AI.</p>
     </section>
   </div>;
 };
