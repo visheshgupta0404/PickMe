@@ -2,6 +2,8 @@
 
 ## Release preparation — 2 November 2026
 
+Release CI found newly reported dependency advisories in body-parser, qs and the ESLint minimatch dependency. Updated the two backend patches and overrode minimatch to the patched 11.0.1-compatible release; retained ESLint 10 and the full audit gate. Both npm audits report zero vulnerabilities, and client lint/tests/build pass. The backend release waits for the repaired CI result. Frontend and ML Git integrations already built 29db797; no duplicate manual deployment was requested for them.
+
 The user explicitly requested a GitHub push and deployment of the latest local version, superseding the deployment freeze for this release. Local verification: 22 backend tests passed with one Postgres test skipped; eight client tests, lint and nine Python tests passed. Production build passed after the wording review. Release includes the accumulated UI, English copy, anonymous match flow, recovery and scoring fixes. Coursework PDFs, temporary files, local room snapshots and environment files are excluded from publication. Hosting deployment and live verification follow; beta limitations still apply.
 
 ## Plain English wording review — 2 November 2026
