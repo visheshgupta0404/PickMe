@@ -38,7 +38,7 @@ export const CreateRoomPage = () => {
 
   const GAME_MODES = [{
     id: 'AI_INFILTRATOR',
-    name: 'AI Infiltrator Protocol',
+    name: 'Find the hidden AI',
     icon: Bot,
     tag: 'CORE MODE',
     desc: 'A secret AI bot blends into your room. Use chat evidence and the Pick Score to expose it.'
@@ -52,7 +52,9 @@ export const CreateRoomPage = () => {
 
   const TEAM_SIZES = [3, 4, 5, 6, 7, 8];
 
-  const handleCreateRoom = async () => {
+  const handleCreateRoom = async (event) => {
+    event?.preventDefault();
+    if (isCreating) return;
     setIsCreating(true);
     setCreateError('');
     try {
@@ -73,7 +75,7 @@ export const CreateRoomPage = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <form onSubmit={handleCreateRoom} aria-busy={isCreating} className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -93,7 +95,7 @@ export const CreateRoomPage = () => {
             Host a New Room
           </h1>
           <p className="text-xs font-mono dark:text-slate-400 text-slate-600">
-            Set up your room in seconds and dispatch to the lobby.
+            Choose your name and settings, then invite your friends.
           </p>
         </div>
 
@@ -117,14 +119,14 @@ export const CreateRoomPage = () => {
           <div className="flex items-center gap-2 pb-3 border-b dark:border-slate-800 border-slate-300">
             <Fingerprint size={16} className="text-amber-500" />
             <h2 className="font-display font-black text-sm uppercase tracking-wider dark:text-white text-slate-900">
-              Host Dossier & Room Code
+              Your name and room
             </h2>
           </div>
 
           {/* Detective Name */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-mono font-bold">
-              <span className="dark:text-slate-200 text-slate-700">Your Detective Name</span>
+              <span className="dark:text-slate-200 text-slate-700">Your name</span>
               <button
                 type="button"
                 onClick={randomizeIdentity}
@@ -136,6 +138,7 @@ export const CreateRoomPage = () => {
             </div>
             <input
               type="text"
+              aria-label="Your name" maxLength={40}
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
               placeholder="e.g. Julian Sterling"
@@ -146,7 +149,7 @@ export const CreateRoomPage = () => {
           {/* Room Code */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-mono font-bold">
-              <span className="dark:text-slate-200 text-slate-700">Room Code (Share with Squad)</span>
+              <span className="dark:text-slate-200 text-slate-700">Room Code (Share with friends)</span>
               <button
                 type="button"
                 onClick={handleRollNewCode}
@@ -158,6 +161,7 @@ export const CreateRoomPage = () => {
             </div>
             <input
               type="text"
+              aria-label="Room code" maxLength={32} spellCheck={false}
               value={roomId}
               onChange={(e) => setRoomId(e.target.value.toUpperCase().replace(/\s+/g, '-'))}
               placeholder="e.g. VIPER-42"
@@ -176,6 +180,7 @@ export const CreateRoomPage = () => {
             </div>
             <input
               type="text"
+              aria-label="Room passcode" maxLength={64}
               value={roomPassword}
               onChange={(e) => setRoomPassword(e.target.value)}
               placeholder="Leave empty for public join"
@@ -193,14 +198,14 @@ export const CreateRoomPage = () => {
           <div className="flex items-center gap-2 pb-3 border-b dark:border-slate-800 border-slate-300">
             <Crosshair size={16} className="text-amber-500" />
             <h2 className="font-display font-black text-sm uppercase tracking-wider dark:text-white text-slate-900">
-              Match Protocol & Pacing
+              Game settings
             </h2>
           </div>
 
           {/* Game Mode Radios */}
           <div className="space-y-2">
             <label className="text-xs font-mono font-bold dark:text-slate-200 text-slate-700 block">
-              Interrogation Mode
+              Game mode
             </label>
             <div className="space-y-2">
               {GAME_MODES.map((mode) => {
@@ -246,6 +251,7 @@ export const CreateRoomPage = () => {
                   <button
                     key={size}
                     type="button"
+                    aria-pressed={teamSize === size}
                     onClick={() => setTeamSize(size)}
                     className={`py-2 rounded-lg font-mono text-center font-black text-xs transition-all border cursor-pointer ${
                       teamSize === size
@@ -259,10 +265,10 @@ export const CreateRoomPage = () => {
               </div>
             </div>
 
-            {/* Timer Pacing */}
+            {/* Round length */}
             <div>
               <div className="flex items-center justify-between mb-1.5 text-xs font-mono font-bold">
-                <span className="dark:text-slate-200 text-slate-700">Timer Pacing</span>
+                <span className="dark:text-slate-200 text-slate-700">Round length</span>
                 <span className="text-amber-500 text-[10px]">{difficulty}</span>
               </div>
               <div className="grid grid-cols-3 gap-1">
@@ -270,6 +276,7 @@ export const CreateRoomPage = () => {
                   <button
                     key={diff.id}
                     type="button"
+                    aria-pressed={difficulty === diff.id}
                     onClick={() => setDifficulty(diff.id)}
                     className={`py-1.5 px-1 rounded-lg text-center transition-all border font-mono text-xs font-bold cursor-pointer ${
                       difficulty === diff.id
@@ -295,25 +302,24 @@ export const CreateRoomPage = () => {
 
       {/* Full-width Big Launch Button */}
       <motion.button
-        type="button"
+        type="submit"
         whileHover={{ scale: isCreating ? 1 : 1.01 }}
         whileTap={{ scale: isCreating ? 1 : 0.99 }}
-        onClick={handleCreateRoom}
         disabled={isCreating}
         className="w-full py-4 rounded-2xl font-display font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold hover:shadow-xl transition-all cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 disabled:opacity-70 disabled:cursor-not-allowed"
       >
         {isCreating ? (
           <>
             <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-            <span>DISPATCHING TO LOBBY...</span>
+            <span>CREATING YOUR ROOM...</span>
           </>
         ) : (
           <>
             <Play size={18} className="fill-current" />
-            <span>CREATE ROOM & ENTER LOBBY →</span>
+            <span>CREATE ROOM →</span>
           </>
         )}
       </motion.button>
-    </div>
+    </form>
   );
 };

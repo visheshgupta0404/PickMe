@@ -133,7 +133,7 @@ export const PolygraphOscilloscope = () => {
             size={15}
             className={displayScore >= 60 ? 'text-rose-500 animate-pulse' : displayScore >= 35 ? 'text-amber-500' : 'text-emerald-500'}
           />
-          <span className="dark:text-slate-200 text-slate-800">POLYGRAPH CADENCE MONITOR</span>
+          <span className="dark:text-slate-200 text-slate-800">CHAT ACTIVITY</span>
           {isBotTyping && (
             <span className="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse">
               PLAYER TYPING // {typingBotName}
@@ -146,7 +146,7 @@ export const PolygraphOscilloscope = () => {
             Stress Index: <strong className={displayScore >= 60 ? 'text-rose-400 font-black' : displayScore >= 35 ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'}>{displayScore}%</strong>
           </span>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded font-black dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-300">
-            {displayScore >= 60 ? '🔴 ELEVATED JITTER' : displayScore >= 35 ? '🟡 TENSION DRIFT' : '🟢 STEADY CADENCE'}
+            {displayScore >= 60 ? '🔴 HIGH ACTIVITY' : displayScore >= 35 ? '🟡 SOME ACTIVITY' : '🟢 STEADY ACTIVITY'}
           </span>
         </div>
       </div>

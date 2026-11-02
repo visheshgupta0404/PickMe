@@ -2,14 +2,14 @@
 
 ## Product decision
 
-PickMe exposes one public game: **AI Infiltrator**. A host creates a room, real people join with its code, AI bots fill unoccupied seats, and one AI bot is secretly chosen as The Hidden One.
+PickMe exposes one public game: **AI Infiltrator**. A host creates a room, the required friends join with its code, and the server reserves exactly one AI participant as The Hidden One. The room cannot start until every human seat is filled.
 
 Solo and All-Human modes are retired from the public UI because they did not provide a reliable, meaningful distinction between an ordinary participant and The Hidden One.
 
 ## Player-facing loop
 
 1. Host creates a room and shares the room code/passcode.
-2. Friends join; remaining seats are filled by AI personas.
+2. Friends join until the room is full; the final participant is the hidden AI.
 3. Players answer the same prompts in the shared chat.
 4. Players compare chat consistency, response behaviour, and the ML Pick Score.
 5. A player accuses one AI suspect. A wrong accusation clears that suspect and costs one strike; a correct accusation wins.

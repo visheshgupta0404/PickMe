@@ -6,14 +6,14 @@ import { useTypingSignal } from '../hooks/useTypingSignal';
 import { ChatScrollArea } from './ChatScrollArea';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
-import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star, Megaphone, Clock, Search, Coffee, Wifi, Target } from 'lucide-react';
+import { Send, Bot, AlertCircle, MessageSquare, Shield, Activity, Sparkles, Radio, Users, AtSign, Star, Megaphone, Clock, Search, Wifi, Target } from 'lucide-react';
 
 export const InterrogationChat = () => {
   const {
     messages,
+    gameStatus,
     sendMessage,
     minWords,
-    roomType,
     typingPlayers, updateTyping,
     suspects,
     chatWordCountError,
@@ -28,8 +28,9 @@ export const InterrogationChat = () => {
   const [selectedTag, setSelectedTag] = useState('');
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
 
-  const hasText = inputText.trim().length > 0 && !isSending;
-  const showClassifier = roomType !== 'ALL_HUMAN';
+  const canChat = gameStatus === 'IN_PROGRESS';
+  const hasText = canChat && inputText.trim().length > 0 && !isSending;
+  const showClassifier = true;
 
   // Filter messages if "Pinned Evidence Only" is active
   const displayedMessages = filterPinnedOnly
@@ -48,16 +49,17 @@ export const InterrogationChat = () => {
   };
 
   const handleQuickPrompt = (promptText) => {
+    if (!canChat) return;
     setInputText(promptText);
   };
 
   const QUICK_PROMPTS = [
-    { label: 'LATENCY GRILL', icon: Clock, text: 'Why did you take so long to reply to the question? That hesitation looks very suspicious!' },
-    { label: 'CONTRADICTION', icon: Search, text: 'Check the security logs carefully, that alibi does not match the access records at all!' },
-    { label: 'BOT SYNTAX', icon: Bot, text: 'You sound way too formal and robotic! Explain what you were doing in simple words like a human.' },
-    { label: 'CANTEEN ALIBI', icon: Coffee, text: 'Bhai mai toh canteen tapri pe chai aur samosa kha raha tha pure time sabke saath!' },
-    { label: 'WI-FI LOGS', icon: Wifi, text: 'Mera phone log dekh lo bhai, campus Wi-Fi band tha toh mai library me assignment kar raha tha.' },
-    { label: 'ACCUSATION', icon: Target, text: 'Dosto mujhe pura shaq hai yehi hidden bot hai, ispe formal warrant issue karo abhi!' }
+    { label: 'ASK FOR DETAIL', icon: Search, text: 'Can you give one specific detail?' },
+    { label: 'CHECK ANSWER', icon: Bot, text: 'Can you answer the question directly?' },
+    { label: 'COMPARE CLAIMS', icon: MessageSquare, text: 'Which earlier answer should we compare this with?' },
+    { label: 'UNCERTAIN DETAIL', icon: Clock, text: 'What detail are you least sure about?' },
+    { label: 'CHANGE OF MIND', icon: Wifi, text: 'What could change your mind about this?' },
+    { label: 'WAIT FOR EVIDENCE', icon: Target, text: 'I need more context before making a pick.' }
   ];
 
   return (
@@ -66,7 +68,7 @@ export const InterrogationChat = () => {
       <div className="shrink-0 p-3.5 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 text-xs font-mono text-amber-500 font-bold">
           <MessageSquare size={16} />
-          <span className="uppercase tracking-widest font-black">ROOM INTERROGATION CHAT</span>
+          <span className="uppercase tracking-widest font-black">ROOM CHAT</span>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -115,11 +117,11 @@ export const InterrogationChat = () => {
                 <div className="flex items-center justify-between mb-2 text-xs font-mono font-bold tracking-wide text-amber-600 dark:text-amber-400">
                   <span className="flex items-center gap-1.5">
                     <Megaphone size={14} className="text-amber-500 animate-pulse" />
-                    <span>CURRENT TOPIC TO DISCUSS</span>
+                    <span>{msg.isQuestion ? 'ROUND QUESTION' : 'ROOM UPDATE'}</span>
                   </span>
                   {msg.tier && (
                     <span className="px-2.5 py-0.5 rounded-full dark:bg-amber-500/20 bg-amber-200/80 border border-amber-400/40 text-[11px] font-black uppercase">
-                      ROUND {msg.tier}
+                      LEVEL {msg.tier}
                     </span>
                   )}
                 </div>
@@ -159,7 +161,7 @@ export const InterrogationChat = () => {
                       {msg.senderName}
                     </span>
                     <span className="text-amber-500 dark:text-amber-400 font-semibold">
-                      ({avatar.callsign || 'OPERATIVE'})
+                      ({avatar.callsign || 'PLAYER'})
                     </span>
                     {msg.personalityIcon && (
                       <span className="text-xs" title="Persona Archetype">{msg.personalityIcon}</span>
@@ -209,7 +211,7 @@ export const InterrogationChat = () => {
                           : 'text-emerald-500 dark:text-emerald-400'
                       }`}
                     >
-                      Statement suspicion: {msg.pickScore}% ({msg.scoreSource === 'PYTHON_ML_SERVICE' ? 'ML baseline' : msg.scoreSource === 'HEURISTIC_FALLBACK' ? 'rule fallback' : 'unscored'})
+                      Statement pattern: {msg.pickScore}% ({msg.scoreSource === 'PYTHON_ML_SERVICE' ? 'ML baseline' : msg.scoreSource === 'HEURISTIC_FALLBACK' ? 'rule fallback' : 'unscored'})
                     </span>
                   )}
                 </div>
@@ -226,7 +228,7 @@ export const InterrogationChat = () => {
       <div className="shrink-0 px-3.5 py-2 border-t dark:border-slate-800/80 border-slate-200 dark:bg-slate-950/80 bg-slate-100 flex items-center gap-1.5 overflow-x-auto">
         <span className="text-[10px] font-mono dark:text-slate-300 text-slate-600 font-bold uppercase flex-shrink-0 flex items-center gap-1">
           <Sparkles size={11} className="text-amber-500" />
-          <span>Quick Alibis:</span>
+          <span>Quick messages:</span>
         </span>
         {QUICK_PROMPTS.map((qp, idx) => {
           const Icon = qp.icon;
@@ -257,10 +259,11 @@ export const InterrogationChat = () => {
             type="text"
             maxLength={2000}
             aria-label="Room message"
+            disabled={!canChat}
             value={inputText}
             onChange={(e) => { setInputText(e.target.value); typing.change(e.target.value); }}
             onBlur={typing.stop}
-            placeholder="Type your statement or question to the room (Press Enter to send)..."
+            placeholder={canChat ? 'Ask a question or send a message…' : 'Match ended. View the results.'}
             className="min-w-0 w-0 flex-1 px-3 sm:px-4 py-3 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm font-sans font-medium transition-all"
           />
           <motion.button

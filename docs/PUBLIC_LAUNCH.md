@@ -56,6 +56,8 @@ Test restoration in a separate database: stop its engine, verify the checksum/sc
 
 ## Observed public beta deployment — 14 October 2026
 
+Local verification update (15 October 2026): see [Technical playtest check](TECHNICAL_PLAYTEST_CHECK.md). Added `npm run restore:file -- BACKUP SHA256 NEW_STORE_PATH` for exclusive offline file restoration and `npm run check:health -- SERVER_ORIGIN` for an on-demand readiness probe. The former does not restore Postgres, and the latter does not install a recurring monitor. Deployment remains frozen at the user's request; the local changes are not yet hosted.
+
 The live frontend is https://pickme-sand.vercel.app, backend https://pickme-server-z78k.onrender.com, and ML https://pickme-ml.onrender.com. Render services use the free plan in Singapore. Backend secrets are loaded from /etc/secrets/pickme.env through DOTENV_CONFIG_PATH; ML reads its token file. Vercel receives only public VITE_SERVER_URL, with exact backend CORS origin https://pickme-sand.vercel.app.
 
 The Vercel upload boundary is explicit in .vercelignore. Before a CLI upload, inspect vercel deploy --dry --json and ensure no dotenv/private backend/worktree files are included. Do not remove those exclusions. Neon and Vercel local credentials remain outside Git.

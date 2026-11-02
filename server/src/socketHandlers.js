@@ -21,7 +21,11 @@ export const registerSocketHandlers = (io) => {
   const connectedMembers = roomId => [...memberships.values()].filter(e => e.roomId === roomId);
   const broadcastTyping = roomId => io.to(roomId).emit('chat:typing:update', {
     roomId, players: [...typing.values()].filter(p => p.roomId === roomId)
-      .map(entry => { const room = findActiveRoom(roomId); const identity = publicPlayer(room, room.suspects.find(p => p.id === entry.playerId)); return { playerId: identity.id, name: identity.name, avatarId: identity.avatarId }; }),
+      .flatMap(entry => {
+        const room = findActiveRoom(roomId);
+        const identity = room && publicPlayer(room, room.suspects.find(p => p.id === entry.playerId));
+        return identity ? [{ playerId: identity.id, name: identity.name, avatarId: identity.avatarId }] : [];
+      }),
   });
   const stopTyping = socketId => {
     const previous = typing.get(socketId);
@@ -98,6 +102,7 @@ export const registerSocketHandlers = (io) => {
     const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0 });
     if (!plan) return;
     busyBots.add(key);
+    const turnStartedAt = Date.now();
     const valid = () => {
       const current = findActiveRoom(roomId);
       return current === room && current.status === RoomStatus.IN_PROGRESS &&
@@ -107,9 +112,10 @@ export const registerSocketHandlers = (io) => {
       await new Promise(resolve => defer(resolve, plan.readingMs));
       if (!valid()) { busyBots.delete(key); return; }
       const response = await generateActorResponse({
-        roomId: room.id, botId: bot.id, botName: identity.name, personalityId: bot.personalityId,
+        roomId: room.id, botId: identity.id, botName: identity.name, personalityId: bot.personalityId,
         isTheHiddenOne: bot.id === room.hiddenOneId,
-        activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: room.messages, participants: room.suspects,
+        activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: getRoom(roomId).messages,
+        participants: room.suspects.map(player => publicPlayer(room, player)),
       });
       if (!valid()) { busyBots.delete(key); stopActorTyping(roomId); return; }
       typing.set(`actor:${roomId}`, { roomId, playerId: bot.id, until: Date.now() + 60000 });
@@ -117,13 +123,14 @@ export const registerSocketHandlers = (io) => {
       defer(async () => {
         try {
           if (!valid()) return;
+          const responseTimeSec = Math.max(.4, Math.min(300, (Date.now() - turnStartedAt) / 1000));
           const result = await evaluateMessageSuspicion({ message: response.content,
-            responseTimeSec: response.responseTimeSec, senderId: bot.id, senderName: bot.name });
+            responseTimeSec, senderId: identity.id, senderName: identity.name });
           if (!valid()) return;
           const id = randomUUID();
           const updated = postRoomMessage(roomId, {
             senderId: bot.id, senderName: bot.name, avatarId: bot.avatarId, isBot: true,
-            content: response.content, responseTimeSec: response.responseTimeSec,
+            content: response.content, responseTimeSec,
             pickScore: result.suspicionScore, messageId: id, _skipBotReply: true,
             flagReasons: result.flagReasons, features: result.features,
             scoreSource: result.source, actorSource: response.source,
@@ -232,6 +239,9 @@ export const registerSocketHandlers = (io) => {
       const pendingRoom = findActiveRoom(roomId);
       if (pendingRoom.status === RoomStatus.LOBBY && pendingRoom.suspects.some(p => !p.isBot && !p.isOpenSlot && !connectedMembers(roomId).some(e => e.playerId === p.id))) throw new Error('Every human must be connected before starting.');
       const room = startGameSession(roomId);
+      // Do not carry lobby typing into the anonymous match.
+      for (const [key, entry] of typing) if (entry.roomId === room.id) typing.delete(key);
+      broadcastTyping(room.id);
       syncIdentities(roomId);
       io.to(room.id).emit('game:started', room);
       broadcast(room.id);
@@ -304,7 +314,10 @@ export const registerSocketHandlers = (io) => {
       if (e.busy) throw new Error('Wait for your previous message to be delivered.');
       e.busy = true;
       try {
-        const responseTimeSec = Math.max(.4, Math.min(300, Number(message?.responseTimeSec) || 2.4));
+        // Observable reply delay, never a client-provided score input or a
+        // fixed human-only constant. It is not a keystroke-speed measurement.
+        const current = findActiveRoom(room.id);
+        const responseTimeSec = Math.max(.4, Math.min(300, (Date.now() - (current.lastChatAt || current.startedAt || current.createdAt)) / 1000));
         const result = await evaluateMessageSuspicion({ message: content, responseTimeSec });
         // Revalidate after asynchronous inference (leave/end could have happened).
         member(socket, roomId);

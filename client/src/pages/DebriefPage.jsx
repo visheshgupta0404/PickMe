@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, startTransition } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
@@ -61,9 +61,9 @@ export const DebriefPage = () => {
   const getInvestigatorRank = (score, victory) => {
     if (!victory) {
       return {
-        rank: 'Rookie Operative',
+        rank: 'New Detective',
         stars: '🎖️',
-        desc: 'Investigation compromised — strikes exhausted before target isolation.'
+        desc: 'You ran out of strikes before finding the AI.'
       };
     }
     if (score >= 3500) {
@@ -77,7 +77,7 @@ export const DebriefPage = () => {
       return {
         rank: 'Senior Investigator',
         stars: '⭐⭐',
-        desc: 'Sharp analytical precision. Dissected linguistic deception effectively.'
+        desc: 'You checked the answers and found the hidden AI.'
       };
     }
     if (score >= 1500) {
@@ -193,7 +193,7 @@ export const DebriefPage = () => {
             NO COMPLETED CASE FILE
           </h2>
           <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600 max-w-md mx-auto font-semibold">
-            A comprehensive case debrief & ML timeline is compiled once an interrogation session reaches Victory or Defeat.
+            Your match summary will appear here when the game ends.
           </p>
         </div>
 
@@ -220,15 +220,15 @@ export const DebriefPage = () => {
         <div>
           <div className="flex items-center gap-2 mb-2 font-mono text-xs font-bold text-amber-500 uppercase tracking-widest">
             <Award size={14} />
-            <span>CASE RESOLUTION DEBRIEF // {roomId || 'DESI-SQUAD'}</span>
+            <span>MATCH RESULTS // {roomId || 'YOUR-ROOM'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900 flex items-center gap-2.5">
-            <span>{isVictory ? '🎉 TACTICAL VICTORY' : '💀 INVESTIGATION COMPROMISED'}</span>
+            <span>{isVictory ? '🎉 YOUR TEAM WINS' : 'THE AI WINS THIS TIME'}</span>
           </h1>
           <p className="text-xs sm:text-sm font-mono dark:text-slate-300 text-slate-600 mt-1">
             {isVictory
-              ? `Target Infiltrator unmasked with ${strikesRemaining} strikes in reserve.`
-              : 'All investigative strikes depleted. Target successfully evaded unmasking.'}
+              ? `Hidden AI found with ${strikesRemaining} strikes in reserve.`
+              : 'No strikes left. The hidden AI is revealed below.'}
           </p>
         </div>
 
@@ -246,8 +246,7 @@ export const DebriefPage = () => {
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             onClick={() => {
-              resetGame();
-              navigate('/create');
+              startTransition(() => { resetGame(); navigate('/create'); });
             }}
             className="px-5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center gap-2 shadow-tactical-gold cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white"
           >
@@ -262,11 +261,11 @@ export const DebriefPage = () => {
         {/* Investigator Rank Card */}
         <div className="md:col-span-6 tactical-panel rounded-2xl p-5 border dark:border-slate-800 border-slate-300 flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl dark:bg-slate-900 bg-amber-100 border dark:border-amber-500/30 border-amber-300 shadow-inner">
-            {rank.stars.split('')[0] || '⭐'}
+            {Array.from(rank.stars)[0] || '⭐'}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-[10px] font-mono uppercase tracking-wider text-amber-500 font-extrabold flex items-center gap-1">
-              <span>OFFICIAL INVESTIGATOR RATING</span>
+              <span>YOUR MATCH RANK</span>
             </div>
             <div className="text-xl sm:text-2xl font-black font-display dark:text-white text-slate-900 flex items-center gap-2">
               <span>{rank.rank}</span>
@@ -291,7 +290,7 @@ export const DebriefPage = () => {
               {hiddenSuspect?.name || 'Unknown Suspect'}
             </div>
             <div className="text-xs font-mono dark:text-slate-300 text-slate-600 truncate">
-              {hiddenSuspect?.title} • {hiddenSuspect?.personalityLabel || 'Synthesized Bot'}
+              {hiddenSuspect?.title} • {hiddenSuspect?.personalityLabel || 'AI player'}
             </div>
           </div>
           <div>
@@ -369,7 +368,7 @@ export const DebriefPage = () => {
           }`}
         >
           <TrendingUp size={15} />
-          <span>ML SUSPICION TIMELINE</span>
+          <span>SUSPICION OVER TIME</span>
         </button>
 
         <button
@@ -382,7 +381,7 @@ export const DebriefPage = () => {
           }`}
         >
           <GitFork size={15} />
-          <span>SEARCH SPACE PRUNING</span>
+          <span>YOUR PICKS</span>
         </button>
 
         <button
@@ -395,7 +394,7 @@ export const DebriefPage = () => {
           }`}
         >
           <Activity size={15} />
-          <span>STATEMENT TELEMETRY</span>
+          <span>CHAT DETAILS</span>
         </button>
 
         <button
@@ -408,11 +407,11 @@ export const DebriefPage = () => {
           }`}
         >
           <BookOpen size={15} />
-          <span>SEM-5 AI CONCEPTS</span>
+          <span>HOW SCORES WORK</span>
         </button>
       </div>
 
-      {/* TAB 1: INTERACTIVE ML SUSPICION TIMELINE */}
+      {/* TAB 1: INTERACTIVE SUSPICION OVER TIME */}
       {activeTab === 'TIMELINE' && (
         <div className="space-y-6">
           <div className="tactical-panel rounded-2xl p-6 space-y-5">
@@ -420,7 +419,7 @@ export const DebriefPage = () => {
               <div>
                 <h3 className="font-display font-extrabold text-lg dark:text-white text-slate-900 flex items-center gap-2">
                   <TrendingUp size={18} className="text-amber-500" />
-                  <span>Interactive Suspicion Trajectory</span>
+                  <span>Suspicion over time</span>
                 </h3>
                 <p className="text-xs font-mono dark:text-slate-400 text-slate-600">
                   Message-by-message experimental scores from the classifier or labeled rule fallback.
@@ -438,7 +437,7 @@ export const DebriefPage = () => {
                       : 'dark:bg-slate-900 bg-slate-100 dark:text-slate-300 text-slate-700 border dark:border-slate-800 border-slate-300'
                   }`}
                 >
-                  ALL OPERATIVES
+                  ALL PLAYERS
                 </button>
                 {suspects.map(s => (
                   <button
@@ -463,7 +462,7 @@ export const DebriefPage = () => {
               <div className="h-44 sm:h-52 w-full dark:bg-slate-950/90 bg-slate-50 rounded-2xl p-4 border dark:border-slate-800 border-slate-200 flex items-end gap-2 sm:gap-3 overflow-x-auto">
                 {filteredMessages.length === 0 ? (
                   <div className="m-auto text-xs font-mono text-slate-500">
-                    No statements recorded for selected operative.
+                    This player has not sent any messages.
                   </div>
                 ) : (
                   filteredMessages.map((m, idx) => {
@@ -518,14 +517,14 @@ export const DebriefPage = () => {
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                    <span>Elevated Evasion (30-59%)</span>
+                    <span>Medium suspicion (30–59%)</span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                     <span>High Statement Suspicion (≥60%)</span>
                   </span>
                 </div>
-                <div>Click any bar to inspect linguistic vector</div>
+                <div>Choose a bar to see the message and its score</div>
               </div>
             </div>
 
@@ -589,7 +588,7 @@ export const DebriefPage = () => {
         </div>
       )}
 
-      {/* TAB 2: SEARCH SPACE PRUNING FLOW (BRANCH-AND-BOUND) */}
+      {/* TAB 2: YOUR PICKS FLOW (BRANCH-AND-BOUND) */}
       {activeTab === 'PRUNING' && (
         <div className="tactical-panel rounded-2xl p-6 space-y-6">
           <div className="space-y-1">
@@ -720,7 +719,7 @@ export const DebriefPage = () => {
         </div>
       )}
 
-      {/* TAB 3: STATEMENT TELEMETRY LOG */}
+      {/* TAB 3: CHAT DETAILS LOG */}
       {activeTab === 'TELEMETRY' && (
         <div className="tactical-panel rounded-2xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -799,61 +798,14 @@ export const DebriefPage = () => {
         </div>
       )}
 
-      {/* TAB 4: SEM-5 AI COURSEWORK CONCEPTS */}
       {activeTab === 'AI_THEORY' && (
-        <div className="tactical-panel rounded-2xl p-6 space-y-6">
-          <div>
-            <h3 className="font-display font-extrabold text-lg dark:text-white text-slate-900 flex items-center gap-2">
-              <BookOpen size={18} className="text-amber-500" />
-              <span>Sem-5 AI Coursework Topic Mapping</span>
-            </h3>
-            <p className="text-xs font-mono dark:text-slate-400 text-slate-600">
-              How PickMe's game loop implements key concepts from Academic AI Syllabus.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
-              <div className="flex items-center gap-2 text-amber-400 font-display font-bold text-sm">
-                <Cpu size={16} />
-                <span>1. State-Space Search & Tree Pruning</span>
-              </div>
-              <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                An incorrect accusation marks one suspect CLEARED and removes it from the candidate pool. This illustrates candidate reduction; it does not itself implement a search-tree algorithm or update a Bayesian posterior.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
-              <div className="flex items-center gap-2 text-emerald-400 font-display font-bold text-sm">
-                <TrendingUp size={16} />
-                <span>2. Advisory Heuristics</span>
-              </div>
-              <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                A suspicion score may guide a player's next question. It is not an admissible remaining-cost heuristic for A*, and the game does not claim an optimal interrogation plan.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
-              <div className="flex items-center gap-2 text-blue-400 font-display font-bold text-sm">
-                <Layers size={16} />
-                <span>3. Dynamic Round Parameters</span>
-              </div>
-              <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                Timer decreases by five seconds per round to a 15-second floor. Minimum-word metadata grows by five; natural chat is not blocked by it. A finite-domain CSP solver remains a coursework extension.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl dark:bg-slate-950 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
-              <div className="flex items-center gap-2 text-rose-400 font-display font-bold text-sm">
-                <Activity size={16} />
-                <span>4. Supervised ML Classification</span>
-              </div>
-              <p className="text-xs font-mono dark:text-slate-300 text-slate-700 leading-relaxed">
-                Eight text and timing features feed a Logistic Regression baseline trained on curated innocent/infiltrator statement styles. The separate holdout contains only nine statements. Outputs are experimental and are not validated probabilities of authorship or guilt; unavailable ML uses a labeled rule fallback.
-              </p>
-            </div>
-          </div>
-        </div>
+        <section className="tactical-panel rounded-2xl p-6 space-y-4 text-sm">
+          <h3 className="text-lg font-bold">How suspicion scores work</h3>
+          <p>Scores look at the words in a message and its reply delay. They are clues, not proof that someone is an AI.</p>
+          <p>The trained model uses a small set of example messages. It has not been proven fair across real players. A high score can be wrong, and a low score does not clear anyone.</p>
+          <p>If the model service is unavailable, simple rules give a fallback score. Each message shows which source was used. Your questions and the answers matter more than the score.</p>
+          <p>A correct pick ends the match. A wrong pick clears that player and costs one strike. The game reveals the AI when the match ends.</p>
+        </section>
       )}
     </div>
   );

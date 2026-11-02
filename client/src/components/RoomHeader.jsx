@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
-import { Shield, Bot, User, Users, RefreshCw, Activity, UserPlus, KeyRound, Copy, Check, Volume2, VolumeX, Radio, FileText } from 'lucide-react';
+import { Bot, RefreshCw, Activity, UserPlus, KeyRound, Copy, Check, Volume2, VolumeX, Radio, FileText } from 'lucide-react';
 
 export const RoomHeader = () => {
   const {
     roomId,
     roomPassword,
-    roomType,
     difficulty,
     currentRound,
     teamSize,
@@ -21,21 +20,16 @@ export const RoomHeader = () => {
     setInspectingDossierSuspect
   } = useGame();
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
 
-  const getModeDetails = () => {
-    switch (roomType) {
-      case 'SOLO':
-        return { label: 'Solo Cell', icon: User, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30' };
-      case 'ALL_HUMAN':
-        return { label: 'All-Human Chamber', icon: Users, color: 'text-rose-500 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/30' };
-      default:
-        return { label: 'AI Infiltrator Protocol', icon: Bot, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30' };
-    }
-  };
+  const mode = { label: 'Find the hidden AI', icon: Bot, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30' };
 
-  const handleCopyInvite = () => {
-    navigator.clipboard.writeText(`Join PickMe Chamber: ${roomId} | Passcode: ${roomPassword}`);
-    setCopied(true);
+  const handleCopyInvite = async () => {
+    setCopyError('');
+    try {
+      await navigator.clipboard.writeText(`Room: ${roomId} | Passcode: ${roomPassword}`);
+      setCopied(true);
+    } catch { setCopyError('Could not copy. Share the room code shown above.'); }
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -44,7 +38,6 @@ export const RoomHeader = () => {
     if (target) setInspectingDossierSuspect(target);
   };
 
-  const mode = getModeDetails();
   const ModeIcon = mode.icon;
   const activeCount = suspects.filter(s => !s.isCleared).length;
 
@@ -80,7 +73,7 @@ export const RoomHeader = () => {
           </div>
           <div className="text-[10px] dark:text-slate-300 text-slate-600 font-mono flex items-center gap-1.5 mt-0.5 font-semibold">
             <span className={`w-1.5 h-1.5 rounded-full ${isSocketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-pulse'}`} />
-            <span>{isSocketConnected ? 'LIVE SOCKET FEED // REAL-TIME SYNC' : 'LOCAL ENGINE // OFFLINE MODE'}</span>
+            <span>{isSocketConnected ? 'Connected to room' : 'Disconnected. Trying to reconnect…'}</span>
           </div>
         </div>
       </div>
@@ -94,15 +87,15 @@ export const RoomHeader = () => {
 
         <div className="px-3 py-1.5 rounded-xl dark:bg-slate-950 dark:border-slate-800 bg-slate-100 border border-slate-200 text-xs font-mono dark:text-slate-200 text-slate-800 flex items-center gap-1.5 font-bold">
           <UserPlus size={13} className="text-amber-500" />
-          <span>CAPACITY: <strong className="text-amber-500 dark:text-amber-400">{activeCount}/{teamSize} Operatives</strong></span>
+          <span>STILL IN PLAY: <strong className="text-amber-500 dark:text-amber-400">{activeCount}/{teamSize} players</strong></span>
         </div>
 
         <div className="px-3 py-1.5 rounded-xl dark:bg-slate-950 dark:border-slate-800 bg-slate-100 border border-slate-200 text-xs font-mono dark:text-slate-200 text-slate-800 font-semibold">
-          PRESSURE: <span className="text-amber-500 dark:text-amber-400 font-bold">{difficulty}</span>
+          DIFFICULTY: <span className="text-amber-500 dark:text-amber-400 font-bold">{difficulty}</span>
         </div>
 
         <div className="px-3 py-1.5 rounded-xl dark:bg-slate-950 dark:border-slate-800 bg-slate-100 border border-slate-200 text-xs font-mono dark:text-slate-200 text-slate-800 font-semibold">
-          CYCLE: <span className="text-amber-500 dark:text-amber-400 font-bold">ROUND {currentRound}</span>
+          ROUND: <span className="text-amber-500 dark:text-amber-400 font-bold">{currentRound}</span>
         </div>
       </div>
 
@@ -117,7 +110,7 @@ export const RoomHeader = () => {
           title="Open Classified Case Dossier"
         >
           <FileText size={13} />
-          <span>DOSSIER</span>
+          <span>DETAILS</span>
         </motion.button>
 
         {/* SFX Audio Master Toggle */}
@@ -145,6 +138,8 @@ export const RoomHeader = () => {
               ? 'dark:bg-slate-900 bg-slate-100 text-slate-500 border-slate-300 dark:border-slate-800'
               : 'dark:bg-sky-500/15 bg-sky-50 text-sky-600 dark:text-sky-400 border-sky-300 dark:border-sky-500/40'
           }`}
+          aria-label={isVoiceMuted ? 'Turn voice on' : 'Turn voice off'}
+          aria-pressed={!isVoiceMuted}
           title={isVoiceMuted ? 'Enable Voice Dispatcher' : 'Mute Voice Dispatcher'}
         >
           <Radio size={14} />
@@ -158,9 +153,10 @@ export const RoomHeader = () => {
           className="px-3.5 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:border-rose-500/40 bg-white border-slate-300 text-slate-700 hover:text-rose-600 hover:border-rose-300"
         >
           <RefreshCw size={13} />
-          <span>Abort</span>
+          <span>Leave room</span>
         </motion.button>
       </div>
+      {copyError && <p role="status" className="w-full text-sm text-rose-500">{copyError}</p>}
     </header>
   );
 };

@@ -69,19 +69,19 @@ class DetectiveClassifier:
         # Generate Explainable Deduction Flags
         flag_reasons = []
         if feature_dict.get("evasiveness_index", 0) >= 0.35:
-            flag_reasons.append("High Evasive & Deflective Phrasing")
+            flag_reasons.append("Possible evasion pattern — check the surrounding context")
         if feature_dict.get("defensive_pattern_count", 0) >= 0.4:
-            flag_reasons.append("Defensive Alibi Pattern Detected")
+            flag_reasons.append("Defensive wording pattern — not proof of a role")
         if feature_dict.get("wpm_anomaly", 0) >= 0.75:
-            flag_reasons.append("Unnaturally Rapid Response Cadence")
+            flag_reasons.append("Fast message delivery — timing is only a weak clue")
         if feature_dict.get("punctuation_anomaly", 0) >= 0.35:
-            flag_reasons.append("Hesitation / Punctuation Irregularity")
+            flag_reasons.append("Repeated punctuation pattern — check the actual message")
         if feature_dict.get("all_caps_ratio", 0) >= 0.25:
-            flag_reasons.append("Agitated Capitalization Burst")
+            flag_reasons.append("Capitalization pattern — could be normal emphasis")
 
         if not flag_reasons:
             if suspicion_score >= 50:
-                flag_reasons.append("Subtle Semantic Divergence")
+                flag_reasons.append("Weak language pattern only — compare statements before picking")
             else:
                 flag_reasons.append("Calm & Grounded Statement Profile")
 

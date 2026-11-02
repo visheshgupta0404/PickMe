@@ -1,192 +1,41 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { ArrowRight, KeyRound, MessageCircle, Search, Target, Users } from 'lucide-react';
 import { useGame } from '../context/GameContext';
-import {
-  Shield,
-  Bot,
-  Play,
-  Crosshair,
-  Sparkles,
-  BookOpen,
-  ChevronRight,
-  PlusCircle,
-  KeyRound,
-  MessageSquare,
-  HelpCircle,
-  Award
-} from 'lucide-react';
+
+const steps = [
+  { icon: MessageCircle, title: 'Start a conversation', text: 'Ask about everyday life. Everyone answers under a new name.' },
+  { icon: Search, title: 'Look for clues', text: 'Compare answers. Ask a follow-up when something feels wrong.' },
+  { icon: Target, title: 'Make your pick', text: 'Find the AI to win. A wrong pick costs your team one strike.' }
+];
 
 export const HomePage = () => {
-  const navigate = useNavigate();
-  const { setRoomType } = useGame();
-
-  const handlePlayNow = () => navigate('/play');
-
-  const GAME_MODES = [
-    {
-      id: 'AI_INFILTRATOR',
-      name: 'AI Impostor Mode',
-      subtitle: 'Most Popular ⭐',
-      icon: Bot,
-      badge: 'RECOMMENDED',
-      badgeClass: 'bg-amber-500/20 text-amber-500 dark:text-amber-400 border-amber-500/40',
-      desc: 'Play with friends and one hidden AI. Everyone receives an anonymous identity. Can you spot the bot through conversation?',
-      cta: 'Host This Room'
-    }
-  ];
-
-  const HOW_IT_WORKS = [
-    {
-      step: '1',
-      title: 'Ask Questions & Check Alibis',
-      desc: 'Take turns questioning each other about what you were doing, college stories, or funny alibis.'
-    },
-    {
-      step: '2',
-      title: 'Spot the Suspicious Bot',
-      desc: 'Watch out for robotic answers, weird deflections, or unnaturally fast typing speeds.'
-    },
-    {
-      step: '3',
-      title: 'Vote & Accuse the Liar',
-      desc: 'Use your warrant to pick the hidden bot! Wrong picks cost strikes, so discuss before you vote.'
-    }
-  ];
-
-  return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
-      {/* ── 1. Hero Section (Clean, Big, Punchy) ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center max-w-3xl mx-auto space-y-6 pt-4"
-      >
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-wide border dark:bg-game-panel dark:border-amber-500/40 dark:text-amber-400 bg-amber-50 border-amber-300 text-amber-800 shadow-sm">
-          <span>🇮🇳</span>
-          <span>DESI SOCIAL DEDUCTION GAME • SPOT THE AI IMPOSTOR</span>
+  const { hasActiveRoom, gameStatus } = useGame();
+  const resume = gameStatus === 'LOBBY' ? '/lobby' : gameStatus === 'IN_PROGRESS' ? '/chamber' : '/debrief';
+  return <div className="landing-shell">
+    {hasActiveRoom && <div className="resume-banner"><span><span className="status-dot" />Your {gameStatus === 'LOBBY' ? 'room is waiting' : gameStatus === 'IN_PROGRESS' ? 'match is still running' : 'match results are ready'}.</span><Link to={resume}>Back to {gameStatus === 'LOBBY' ? 'room' : gameStatus === 'IN_PROGRESS' ? 'match' : 'results'}<ArrowRight size={16} /></Link></div>}
+    <section className="landing-hero" aria-labelledby="hero-heading">
+      <div className="hero-copy">
+        <span className="eyebrow"><span className="status-dot" />A game of trust and good questions</span>
+        <h1 id="hero-heading">Someone here<br />is <span>not human.</span></h1>
+        <p>Bring your friends. One hidden AI joins the chat.<br className="hidden sm:block" /> Can you find it before your strikes run out?</p>
+        <div className="hero-actions">
+          <Link className="game-button game-button-primary" to="/create">Create a room<ArrowRight size={18} /></Link>
+          <Link className="game-button game-button-secondary" to="/join"><KeyRound size={18} />Join with a code</Link>
         </div>
-
-        <h1 className="text-4xl sm:text-6xl font-black tracking-tight dark:text-white text-slate-900 font-display leading-[1.15]">
-          Chor-Police meets AI! 🇮🇳<br />
-          <span className="text-amber-500 dark:text-amber-400">Pakad lo bot, bachao squad!</span>
-        </h1>
-
-        <p className="text-lg sm:text-xl dark:text-slate-300 text-slate-700 max-w-2xl mx-auto leading-relaxed font-sans font-medium">
-          Dosto ke saath ek interrogation room mein ghuso. Sawaal karo, suspicious log pakdo — aur AI bot ko dhundh ke nikaalo!
-        </p>
-
-        {/* Big Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={handlePlayNow}
-            className="px-10 py-5 rounded-2xl font-display font-black text-base tracking-wide uppercase flex items-center gap-3 shadow-tactical-gold cursor-pointer transition-all dark:bg-gradient-to-r dark:from-amber-500 dark:via-amber-400 dark:to-amber-500 dark:text-slate-950 bg-amber-600 hover:bg-amber-500 text-white"
-          >
-            <Play size={22} className="stroke-[2.5]" />
-            <span>ABHI KHELNA SHURU KARO</span>
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => navigate('/join')}
-            className="px-8 py-5 rounded-2xl font-display font-black text-base tracking-wide uppercase flex items-center gap-3 border-2 dark:border-amber-400/80 border-amber-500 dark:bg-game-panel bg-white text-amber-500 dark:text-amber-400 hover:bg-amber-500/10 transition-all cursor-pointer shadow-sm"
-          >
-            <KeyRound size={20} />
-            <span>CODE SE JOIN KARO</span>
-          </motion.button>
-        </div>
-      </motion.div>
-
-      {/* ── 2. PickMe Game Mode ── */}
-      <div className="space-y-6">
-        <div className="text-center max-w-xl mx-auto space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900">
-            One Clear Mission
-          </h2>
-          <p className="text-xs sm:text-sm font-mono dark:text-slate-400 text-slate-600">
-            Invite players, interrogate the room, and identify the AI infiltrator.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 max-w-xl mx-auto gap-6">
-          {GAME_MODES.map((mode) => {
-            const Icon = mode.icon;
-            return (
-              <motion.div
-                key={mode.id}
-                whileHover={{ y: -4 }}
-                className="tactical-panel rounded-2xl p-6 flex flex-col justify-between space-y-5 border dark:border-slate-800 border-slate-200 shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center dark:bg-slate-900 dark:border dark:border-amber-500/30 dark:text-amber-400 bg-amber-50 border border-amber-200 text-amber-700">
-                      <Icon size={22} />
-                    </div>
-                    <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${mode.badgeClass}`}>
-                      {mode.badge}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1 mb-2.5">
-                    <h3 className="font-display font-black text-xl dark:text-white text-slate-900">
-                      {mode.name}
-                    </h3>
-                    <div className="text-sm font-mono font-bold text-amber-500 dark:text-amber-400">
-                      {mode.subtitle}
-                    </div>
-                  </div>
-
-                  <p className="text-sm dark:text-slate-300 text-slate-600 leading-relaxed font-sans font-medium">
-                    {mode.desc}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setRoomType(mode.id);
-                    navigate('/play/ai');
-                  }}
-                  className="w-full py-3.5 rounded-xl font-mono text-sm font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-400 dark:hover:bg-amber-500/25 bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
-                >
-                  <span>{mode.cta}</span>
-                  <ChevronRight size={15} />
-                </button>
-              </motion.div>
-            );
-          })}
-        </div>
+        <div className="hero-details"><span><Users size={16} />Play with friends</span><span>One hidden AI</span><span>New names each match</span></div>
       </div>
-
-      {/* ── 3. How It Works (Clean 3 Steps) ── */}
-      <div className="tactical-panel rounded-3xl p-8 sm:p-10 space-y-6 border dark:border-slate-800 border-slate-200">
-        <div className="text-center max-w-xl mx-auto space-y-1">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">
-            SIMPLE 3-STEP GAMEPLAY
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black font-display dark:text-white text-slate-900">
-            How to Play PickMe
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-          {HOW_IT_WORKS.map((item, idx) => (
-            <div key={idx} className="p-5 rounded-2xl dark:bg-slate-900/80 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-2">
-              <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 font-display font-black text-sm flex items-center justify-center shadow-sm">
-                {item.step}
-              </div>
-              <h3 className="font-display font-bold text-base dark:text-white text-slate-900">
-                {item.title}
-              </h3>
-              <p className="text-xs dark:text-slate-300 text-slate-600 leading-relaxed font-sans">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
+      <div className="room-preview" aria-label="Example game preview. These are sample players, not a live room.">
+        <div className="preview-heading"><span><span className="status-dot" />The room</span><span className="preview-tag">PREVIEW</span></div>
+        <div className="preview-players">{['A', 'B', 'C', '?'].map((letter, index) => <div key={letter} className={`preview-player preview-player-${index}`}><span>{letter}</span><small>Agent {index + 1}</small></div>)}</div>
+        <div className="preview-message"><span className="preview-speaker">Agent 2</span><p>What did you do last weekend?</p></div>
+        <div className="preview-message preview-message-reply"><span className="preview-speaker">Agent 4</span><p>Stayed in. Said I would clean my room. Did not.</p></div>
+        <div className="preview-question"><Search size={17} /><span>Sounds human. But is it?</span></div>
       </div>
-    </div>
-  );
+    </section>
+    <section className="landing-guide" aria-labelledby="guide-heading">
+      <div className="guide-heading"><div><span className="eyebrow">Simple to learn. Hard to trust.</span><h2 id="guide-heading">Three steps. One hidden AI.</h2></div><Link to="/rules" className="text-link">Read the rules<ArrowRight size={16} /></Link></div>
+      <div className="guide-grid">{steps.map(({ icon: Icon, title, text }, index) => <article key={title} className="guide-card"><div className="guide-card-top"><Icon size={23} /><span>0{index + 1}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
+      <p className="beta-note">Public beta · Best played with friends. A four-seat room needs three people and one AI.</p>
+    </section>
+  </div>;
 };

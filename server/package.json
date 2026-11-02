@@ -10,6 +10,8 @@
     "test": "node --test tests/*.test.js",
     "test:load": "node scripts/load-smoke.js",
     "backup": "node scripts/backup.js",
+    "restore:file": "node scripts/restore-file.js",
+    "check:health": "node scripts/check-health.js",
     "test:actor-live": "node scripts/evaluate-actor.js",
     "check:deploy": "node scripts/deployment-check.js"
   },

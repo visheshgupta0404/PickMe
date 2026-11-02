@@ -60,11 +60,14 @@ test('capacity, constraints, defeat, bounded history and expiry', () => {
   joinRoomSlot(id, { id: 'human' });
   assert.throws(() => joinRoomSlot(id, { id: 'another' }), /full/);
   startGameSession(id);
+  const seenQuestionIds = new Set([findActiveRoom(id).activeQuestion.id]);
   for (let r = 2; r <= 9; r++) {
     const next = advanceNextRound(id);
     assert.equal(next.timeLeft, Math.max(15, 45 - 5 * (r - 1)));
     assert.equal(next.minWords, 6 + 5 * (r - 1));
     assert.equal(next.activeQuestion.tier, Math.min(3, 1 + Math.floor((r - 1) / 3)));
+    assert.equal(seenQuestionIds.has(next.activeQuestion.id), false, 'a question should not repeat in a match before its tier deck is exhausted');
+    seenQuestionIds.add(next.activeQuestion.id);
   }
   for (let i = 0; i < 300; i++) postRoomMessage(id, { content: `statement ${i}`, _skipBotReply: true });
   assert.equal(getRoom(id).messages.length, 80);
@@ -100,7 +103,10 @@ const start = (storePath, extra = {}) => new Promise((resolve, reject) => {
   child.stderr.on('data', chunk => { output += chunk; });
   child.on('exit', code => { clearTimeout(timer); if (code) reject(new Error(output)); });
 });
-const stop = async child => { const closed = once(child, 'exit'); child.kill(); await closed; };
+const stop = async child => {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const closed = once(child, 'exit'); child.kill(); await closed;
+};
 const socketAt = async url => {
   const socket = io(url, { transports: ['websocket'], reconnection: false });
   await Promise.race([once(socket, 'connect'), once(socket, 'connect_error').then(([error]) => { throw error; })]);
@@ -188,6 +194,48 @@ test('real multiplayer security, recovery, server clock and restart persistence'
     const nextRound = await call(clockSocket, 'room:resume', { roomId: 'CLOCK-TEST', sessionToken: clockRoom.sessionToken });
     assert.equal(nextRound.room.currentRound, 2);
   } finally { for (const socket of sockets) socket.disconnect(); if (server.child.exitCode === null) await stop(server.child); }
+});
+
+test('offline backup restores an active match, session and chat; rejects tampering and overwrites', { timeout: 30000 }, async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  const directory = mkdtempSync(path.join(tmpdir(), 'pickme-restore-'));
+  const store = path.join(directory, 'source.json'), backup = path.join(directory, 'backup.json'), restored = path.join(directory, 'restored.json');
+  const cwd = path.resolve(import.meta.dirname, '..');
+  const env = { ...process.env, PICKME_LOAD_LOCAL_ENV: 'false', DATABASE_URL: '', DATABASE_URL_UNPOOLED: '', ROOM_STORE_PATH: store };
+  let server = await start(store);
+  const sockets = [];
+  try {
+    const host = await socketAt(server.url), guest = await socketAt(server.url); sockets.push(host, guest);
+    const created = await call(host, 'room:create', { roomId: 'RESTORE-DRILL', teamSize: 3 });
+    const joined = await call(guest, 'room:join', { roomId: created.room.id, player: { name: 'Restore Guest' } });
+    await call(host, 'game:start', { roomId: created.room.id });
+    const sent = await call(guest, 'chat:send', { roomId: created.room.id, message: { content: 'This message must survive the backup.' } });
+    assert.equal(sent.success, true);
+    const saved = JSON.parse((await run(process.execPath, ['scripts/backup.js', backup], { cwd, env })).stdout);
+    assert.equal(saved.rooms, 1);
+    await assert.rejects(run(process.execPath, ['scripts/restore-file.js', backup, '0'.repeat(64), restored], { cwd, env }));
+    const result = JSON.parse((await run(process.execPath, ['scripts/restore-file.js', backup, saved.sha256, restored], { cwd, env })).stdout);
+    assert.equal(result.restored, true);
+    await assert.rejects(run(process.execPath, ['scripts/restore-file.js', backup, saved.sha256, restored], { cwd, env }), 'existing store cannot be overwritten');
+    await stop(server.child);
+    server = await start(restored);
+    const recovered = await socketAt(server.url); sockets.push(recovered);
+    const resumed = await call(recovered, 'room:resume', { roomId: created.room.id, sessionToken: joined.sessionToken });
+    assert.equal(resumed.success, true);
+    assert.equal(resumed.room.status, 'IN_PROGRESS');
+    assert.ok(resumed.room.messages.some(m => m.content === 'This message must survive the backup.'));
+    const raw = JSON.parse(readFileSync(restored, 'utf8')).rooms[0];
+    assert.equal((await call(recovered, 'game:pick', { roomId: created.room.id, suspectId: raw.aliases[raw.hiddenOneId].id })).room.status, 'VICTORY');
+    const health = JSON.parse((await run(process.execPath, ['scripts/check-health.js', server.url], { cwd, env })).stdout);
+    assert.equal(health.healthy, true);
+    await stop(server.child);
+    await assert.rejects(run(process.execPath, ['scripts/check-health.js', server.url], { cwd, env }), 'an offline backend must fail the readiness check');
+  } finally {
+    sockets.forEach(socket => socket.disconnect());
+    if (server.child.exitCode === null) await stop(server.child);
+  }
 });
 
 test('actor provider and fallback are honest and role context is server only', async () => {

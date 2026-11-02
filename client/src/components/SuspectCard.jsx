@@ -7,13 +7,13 @@ import { sounds } from '../utils/soundEffects';
 
 const TAG_BADGES = {
   PRIME_SUSPECT: { label: 'PRIME SUSPECT', Icon: AlertTriangle, color: 'bg-rose-500/20 text-rose-400 border-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.3)]' },
-  ALIBI_VERIFIED: { label: 'ALIBI VERIFIED', Icon: Shield, color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]' },
-  GLITCHING_BOT: { label: 'GLITCHING BOT', Icon: Bot, color: 'bg-violet-500/20 text-violet-400 border-violet-500/60 shadow-[0_0_8px_rgba(139,92,246,0.3)]' },
-  LIKELY_HUMAN: { label: 'LIKELY HUMAN', Icon: CheckCircle2, color: 'bg-sky-500/20 text-sky-400 border-sky-500/60 shadow-[0_0_8px_rgba(14,165,233,0.3)]' }
+  ALIBI_VERIFIED: { label: 'STORY CHECKED', Icon: Shield, color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]' },
+  GLITCHING_BOT: { label: 'PATTERN CONCERN', Icon: Bot, color: 'bg-violet-500/20 text-violet-400 border-violet-500/60 shadow-[0_0_8px_rgba(139,92,246,0.3)]' },
+  LIKELY_HUMAN: { label: 'MORE EVIDENCE NEEDED', Icon: CheckCircle2, color: 'bg-sky-500/20 text-sky-400 border-sky-500/60 shadow-[0_0_8px_rgba(14,165,233,0.3)]' }
 };
 
 export const SuspectCard = ({ suspect, onPick }) => {
-  const { roomType, setInspectingDossierSuspect, sendMessage, suspectTags, typingPlayers, messages } = useGame();
+  const { setInspectingDossierSuspect, sendMessage, suspectTags, typingPlayers, messages } = useGame();
   const avatar = getAvatarById(suspect.avatarId);
   const isCleared = suspect.isCleared;
   const isUser = suspect.isUser;
@@ -65,19 +65,19 @@ export const SuspectCard = ({ suspect, onPick }) => {
       text: 'text-emerald-500 dark:text-emerald-400',
       bg: 'bg-emerald-500',
       barGlow: 'shadow-tactical-emerald',
-      label: '🟢 Normal Cadence',
+      label: '🟢 Normal Reply time',
       border: 'border-emerald-500/50'
     };
   };
 
   const theme = getScoreTheme(score);
-  const showClassifier = roomType !== 'ALL_HUMAN';
+  const showClassifier = true;
   const isHighSuspicionAnomaly = score >= 65 && !isCleared && showClassifier;
 
   const handleGrillSuspect = () => {
     if (isCleared) return;
     sounds.playGrillWhoosh();
-    sendMessage(`@${suspect.name}, state your exact alibi and account for your whereabouts during the breach!`);
+    sendMessage(`@${suspect.name}, where were you, and what were you doing?`);
   };
 
   return (
@@ -226,7 +226,7 @@ export const SuspectCard = ({ suspect, onPick }) => {
         )}
       </div>
 
-      {/* Card Action Controls: Inspect Dossier, Grill Alibi & Accuse */}
+      {/* Card Action Controls: Inspect Dossier, Ask a question & Accuse */}
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
@@ -250,10 +250,10 @@ export const SuspectCard = ({ suspect, onPick }) => {
                   ? 'opacity-30 cursor-not-allowed border-transparent'
                   : 'dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/40 bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 shadow-sm'
               }`}
-              title="Demand Alibi in Chat"
+              title="Ask a question in chat"
             >
               <Mic size={13} />
-              <span>GRILL</span>
+              <span>ASK</span>
             </motion.button>
 
             <motion.button

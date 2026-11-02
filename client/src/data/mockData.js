@@ -1,13 +1,13 @@
 export const TIER_QUESTIONS = [
   {
     tier: 1,
-    category: "Icebreaker Alibi",
+    category: "First question",
     text: "Where were you between 8 PM and 10 PM yesterday, and what were you eating or doing?"
   },
   {
     tier: 1,
     category: "Quick Check",
-    text: "Quick alibi check: What was the last street food or snack you had, and where did you get it?"
+    text: "Quick question: What was the last street food or snack you had, and where did you get it?"
   },
   {
     tier: 2,
@@ -63,7 +63,7 @@ export const INITIAL_SUSPECTS = [
   {
     id: 'bot_vikram',
     name: 'Agent Vikram',
-    title: 'Field Sleuth',
+    title: 'Detective',
     avatarId: 'avatar_trenchcoat_agent',
     isUser: false,
     isBot: true,

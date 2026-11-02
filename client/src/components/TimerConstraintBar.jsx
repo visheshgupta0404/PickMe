@@ -34,7 +34,7 @@ export const TimerConstraintBar = () => {
           </div>
           <div>
             <div className="text-[10px] font-mono dark:text-slate-300 text-slate-600 uppercase tracking-widest flex items-center gap-1.5 font-bold">
-              <span>INTERROGATION WINDOW</span>
+              <span>TIME LEFT</span>
               {isUrgent && <span className="text-rose-500 dark:text-rose-400 font-bold animate-pulse">// CRITICAL BLITZ</span>}
             </div>
             <div
@@ -50,7 +50,7 @@ export const TimerConstraintBar = () => {
 
         {/* Center: Current Cycle */}
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl dark:bg-slate-950 bg-slate-100 border dark:border-slate-800 border-slate-200 text-xs font-mono">
-          <span className="dark:text-slate-400 text-slate-600 font-semibold">CYCLE / ROUND:</span>
+          <span className="dark:text-slate-400 text-slate-600 font-semibold">ROUND:</span>
           <span className="text-amber-500 dark:text-amber-400 font-black text-sm">{currentRound}</span>
         </div>
 

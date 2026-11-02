@@ -10,3 +10,6 @@ Sounds/
 **/.env.*
 **/node_modules/
 *.docx
+*.pdf
+endterm content/
+tmp/

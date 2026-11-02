@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { startTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
+import { pickAccuracy } from '../utils/matchResults';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getAvatarById } from '../data/avatars';
 import { Trophy, Skull, RefreshCw, Award, Target, Zap, BarChart3, ArrowRight, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
@@ -15,9 +17,11 @@ export const EndGameModal = () => {
     lastAccusedSuspect,
     suspects,
     hiddenOneId,
-    humanMessageCount
+    humanMessageCount, pickHistory
   } = useGame();
   const navigate = useNavigate();
+
+  const dialogRef = useDialogFocus(['VICTORY', 'DEFEAT'].includes(gameStatus), () => {});
 
   if (gameStatus !== 'VICTORY' && gameStatus !== 'DEFEAT') return null;
 
@@ -26,7 +30,7 @@ export const EndGameModal = () => {
   const avatar = hiddenSuspect ? getAvatarById(hiddenSuspect.avatarId) : null;
 
   const getInvestigatorRank = (score, victory) => {
-    if (!victory) return { rank: 'Rookie Operative', stars: '🎖️', desc: 'All Strikes Exhausted' };
+    if (!victory) return { rank: 'New Detective', stars: '🎖️', desc: 'All Strikes Exhausted' };
     if (score >= 3500) return { rank: 'Grand Detective', stars: '⭐⭐⭐', desc: 'Master of AI Deduction' };
     if (score >= 2500) return { rank: 'Senior Investigator', stars: '⭐⭐', desc: 'Sharp Analytical Precision' };
     if (score >= 1500) return { rank: 'Field Detective', stars: '⭐', desc: 'Target Apprehended Under Pressure' };
@@ -38,7 +42,7 @@ export const EndGameModal = () => {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md overflow-y-auto">
-        <motion.div
+        <motion.div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="match-result-title" tabIndex={-1}
           initial={{ opacity: 0, scale: 0.88, y: 30 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           className={`rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center space-y-5 border my-8 ${
@@ -66,15 +70,15 @@ export const EndGameModal = () => {
                 isVictory ? 'text-amber-500 dark:text-amber-400' : 'text-rose-500 dark:text-rose-400'
               }`}
             >
-              {isVictory ? 'CASE RESOLVED // INFILTRATOR UNMASKED' : 'SYSTEM OVERRUN // TARGET ESCAPED'}
+              {isVictory ? 'HIDDEN AI FOUND' : 'MATCH OVER'}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black dark:text-white text-slate-900 font-display">
-              {isVictory ? 'TACTICAL VICTORY!' : 'INVESTIGATION COMPROMISED'}
+            <h2 id="match-result-title" className="text-2xl sm:text-3xl font-black dark:text-white text-slate-900 font-display">
+              {isVictory ? 'Your team wins!' : 'The AI won this time'}
             </h2>
             <p className="dark:text-slate-200 text-slate-700 text-xs sm:text-sm mt-2 max-w-sm mx-auto leading-relaxed font-semibold">
               {isVictory
-                ? `You accurately isolated and accused ${lastAccusedSuspect?.name || 'the suspect'} under rigorous interrogation constraints.`
-                : 'All operational strikes exhausted. The Hidden One successfully evaded detection and escaped.'}
+                ? `You found and picked ${lastAccusedSuspect?.name || 'the suspect'} before the game ended.`
+                : 'You ran out of strikes. The hidden AI is shown below.'}
             </p>
           </div>
 
@@ -97,7 +101,7 @@ export const EndGameModal = () => {
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded font-black bg-rose-500/20 text-rose-400 border border-rose-500/40">
-                  BOT 100%
+                  AI PLAYER
                 </span>
               </div>
             </div>
@@ -150,7 +154,7 @@ export const EndGameModal = () => {
                 Accuracy
               </div>
               <div className="text-lg font-black text-amber-500 font-mono">
-                {isVictory ? '100%' : '0%'}
+                {pickAccuracy(pickHistory || []) === null ? '—' : `${pickAccuracy(pickHistory)}%`}
               </div>
             </div>
           </div>
@@ -164,7 +168,7 @@ export const EndGameModal = () => {
               className="w-full py-3.5 rounded-xl font-display font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-tactical-gold cursor-pointer dark:bg-amber-500 dark:text-slate-950 bg-amber-600 text-white"
             >
               <BarChart3 size={16} />
-              <span>VIEW FULL CASE DEBRIEF & ML TIMELINE</span>
+              <span>VIEW MATCH RESULTS</span>
               <ArrowRight size={15} />
             </motion.button>
 
@@ -172,13 +176,12 @@ export const EndGameModal = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => {
-                resetGame();
-                navigate('/create');
+                startTransition(() => { resetGame(); navigate('/create'); });
               }}
               className="w-full py-3 rounded-xl font-mono font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 border transition-all cursor-pointer dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300 hover:border-amber-500 bg-white border-slate-300 text-slate-700"
             >
               <RefreshCw size={14} />
-              <span>DISPATCH NEW MISSION</span>
+              <span>CREATE ANOTHER ROOM</span>
             </motion.button>
           </div>
         </motion.div>

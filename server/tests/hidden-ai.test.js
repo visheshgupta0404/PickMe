@@ -19,6 +19,8 @@ test('one AI among humans: waiting gate, unlinkable aliases, private roles and h
   const started = startGameSession(id);
   assert.equal(started.hostPlayerId, null, 'a public host marker would identify a human');
   assert.equal(started.suspects.some(p => lobbyIds.includes(p.id)), false);
+  assert.equal(new Set(started.suspects.map(player => player.name)).size, started.suspects.length, 'match aliases must be distinct');
+  assert.equal(started.suspects.some(player => /^Agent [A-Z]\b/.test(player.name)), false, 'fixed Agent A/B labels make matches feel repeated');
   assert.ok(started.suspects.every(player => player.avatarId?.startsWith('avatar_')));
   assert.equal(started.suspects.some(player => player.avatarId.startsWith('private-lobby-avatar')), false);
   const forbidden = ['isBot', 'isHuman', 'isUser', 'personalityId', 'personalityLabel', 'quirk', 'slotType', 'isHost', 'actorSource'];

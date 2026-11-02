@@ -26,7 +26,7 @@ export const JoinRoomPage = () => {
     let cleanedId = joinRoomId.trim();
     let cleanedPass = joinPasscode.trim();
 
-    // Support pasted invite string: "Room: CHAI-42 | Passcode: 4821"
+    // Support pasted invite string: "Room: HAWK-42 | Passcode: 4821"
     if (cleanedId.includes('|')) {
       const parts = cleanedId.split('|');
       cleanedId = parts[0].replace(/^(?:Room|Cell(?:\s*ID)?|Frequency)[:\s]*/i, '').trim();
@@ -37,7 +37,7 @@ export const JoinRoomPage = () => {
     }
 
     if (!cleanedId) {
-      setJoinError('Please enter a Room Code (e.g. CHAI-42, VIPER-88, or 7842).');
+      setJoinError('Please enter a Room Code (e.g. HAWK-42, VIPER-88, or 7842).');
       return;
     }
 
@@ -86,7 +86,7 @@ export const JoinRoomPage = () => {
             <span>Back to Home</span>
           </button>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight dark:text-white text-slate-900 font-display">
-            Join Friend's Room
+            Join a room
           </h1>
           <p className="text-xs font-mono dark:text-slate-400 text-slate-600 mt-0.5">
             Enter the room code shared by your host to jump straight into the lobby.
@@ -122,7 +122,7 @@ export const JoinRoomPage = () => {
                 </p>
               </div>
               <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold">
-                PLAYER DOSSIER
+                PLAYER DETAILS
               </span>
             </div>
 
@@ -149,18 +149,19 @@ export const JoinRoomPage = () => {
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1">
-                  Room Codename <span className="text-amber-500">*</span>
+                  Room code <span className="text-amber-500">*</span>
                 </label>
                 <input
                   type="text"
+                  id="join-room-code" aria-label="Room code" autoComplete="off" spellCheck={false}
                   value={joinRoomId}
                   onChange={handleJoinRoomIdChange}
-                  placeholder="e.g. CHAI-42 or VIPER-88 or 7842"
+                  placeholder="e.g. HAWK-42 or VIPER-88 or 7842"
                   required
                   className="w-full px-4 py-3 rounded-xl dark:bg-game-dark bg-slate-100 border-2 dark:border-amber-500/50 border-amber-500/60 font-mono text-sm font-black text-amber-500 dark:text-amber-400 uppercase focus:outline-none focus:border-amber-400"
                 />
                 <span className="text-[10px] font-mono dark:text-slate-400 text-slate-500 mt-1 block">
-                  Tip: You can enter full codename (e.g. CHAI-42), PIN (7842), or paste invite message.
+                  Enter a room code, a PIN, or paste an invite.
                 </span>
               </div>
 
@@ -170,6 +171,7 @@ export const JoinRoomPage = () => {
                 </label>
                 <input
                   type="text"
+                  id="join-room-passcode" aria-label="Room passcode" autoComplete="off"
                   value={joinPasscode}
                   onChange={(e) => setJoinPasscode(e.target.value)}
                   placeholder="e.g. 4821 or leave empty"

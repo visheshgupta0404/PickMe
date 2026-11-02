@@ -45,10 +45,16 @@ export const saveRooms = rooms => {
     return;
   }
   if (!storePath) return;
-  fs.mkdirSync(path.dirname(path.resolve(storePath)), { recursive: true });
-  const temporary = `${storePath}.tmp`;
-  fs.writeFileSync(temporary, snapshot, { mode: 0o600 });
-  fs.renameSync(temporary, storePath);
+  try {
+    fs.mkdirSync(path.dirname(path.resolve(storePath)), { recursive: true });
+    const temporary = `${storePath}.tmp`;
+    fs.writeFileSync(temporary, snapshot, { mode: 0o600 });
+    fs.renameSync(temporary, storePath);
+  } catch {
+    failed = true;
+    console.error('Room snapshot write failed; gameplay is blocked until recovery and restart.');
+    throw new Error('Room storage is unavailable.');
+  }
 };
 export const flushRoomStore = async () => {
   await pending;

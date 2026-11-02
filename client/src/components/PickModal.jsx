@@ -3,41 +3,31 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getAvatarById } from '../data/avatars';
 import { useGame } from '../context/GameContext';
 import { Crosshair, AlertTriangle, X, ShieldAlert, Cpu, Activity, Radio } from 'lucide-react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { sounds } from '../utils/soundEffects';
 
 export const PickModal = () => {
   const { activeAccuseModal, setActiveAccuseModal, executePick, strikesRemaining } = useGame();
   const [isScanning, setIsScanning] = useState(false);
-  const [scanStepText, setScanStepText] = useState('');
+  const scanStepText = 'Waiting for the room to confirm…';
+  const dialogRef = useDialogFocus(Boolean(activeAccuseModal), () => setActiveAccuseModal(null), isScanning);
 
   if (!activeAccuseModal) return null;
 
   const avatar = getAvatarById(activeAccuseModal.avatarId);
 
-  const handleCommitPick = () => {
+  const handleCommitPick = async () => {
     if (isScanning) return;
     setIsScanning(true);
     sounds.playScanRiser();
-
-    setScanStepText('LOCKING DEDUCTION WARRANT...');
-    setTimeout(() => {
-      setScanStepText('CROSS-REFERENCING LINGUISTIC CADENCE...');
-    }, 300);
-
-    setTimeout(() => {
-      setScanStepText('EXTRACTING VERDICT...');
-    }, 600);
-
-    setTimeout(() => {
-      executePick(activeAccuseModal.id);
-      setIsScanning(false);
-    }, 850);
+    try { await executePick(activeAccuseModal.id); }
+    finally { setIsScanning(false); }
   };
 
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-        <motion.div
+        <motion.div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="pick-dialog-title" tabIndex={-1}
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -57,14 +47,15 @@ export const PickModal = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-rose-500 font-mono text-xs uppercase tracking-widest font-extrabold">
               <ShieldAlert size={18} />
-              <span>FORMAL ACCUSATION WARRANT</span>
+              <span id="pick-dialog-title">CONFIRM YOUR PICK</span>
             </div>
             {!isScanning && (
               <button
+                aria-label="Close pick confirmation"
                 onClick={() => setActiveAccuseModal(null)}
                 className="p-1.5 rounded-lg dark:text-slate-300 text-slate-700 hover:text-white dark:hover:bg-slate-800 hover:bg-slate-200 transition-colors cursor-pointer"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -82,11 +73,11 @@ export const PickModal = () => {
                 {activeAccuseModal.name}
               </div>
               <div className="text-xs text-amber-500 dark:text-amber-400 font-mono font-bold">
-                {avatar.callsign || 'OPERATIVE'} // {activeAccuseModal.title}
+                {avatar.callsign || 'PLAYER'} // {activeAccuseModal.title}
               </div>
               <div className="text-[11px] dark:text-slate-200 text-slate-700 font-mono font-bold mt-1 flex items-center gap-1.5">
                 <Activity size={13} className="text-rose-500" />
-                <span>Detected Cadence Score: </span>
+                <span>Suspicion score: </span>
                 <strong className="text-rose-500 dark:text-rose-400 font-black">{activeAccuseModal.pickScore}%</strong>
               </div>
             </div>
@@ -97,7 +88,7 @@ export const PickModal = () => {
             <div className="dark:bg-rose-950/80 bg-rose-100 border-2 border-rose-500 rounded-xl p-4 text-center space-y-2 animate-pulse">
               <div className="flex items-center justify-center gap-2 text-rose-500 font-mono text-xs font-black tracking-widest uppercase">
                 <Radio size={16} className="animate-spin" />
-                <span>BIOMETRIC SCAN IN PROGRESS</span>
+                <span>CHECKING YOUR PICK</span>
               </div>
               <div className="text-xs font-mono dark:text-rose-200 text-rose-900 font-bold">
                 {scanStepText}
@@ -107,7 +98,7 @@ export const PickModal = () => {
             <div className="dark:bg-rose-950/60 bg-rose-50 border border-rose-500/50 rounded-xl p-4 text-xs dark:text-rose-100 text-rose-900 leading-relaxed font-mono flex items-start gap-2.5">
               <AlertTriangle size={18} className="text-rose-500 flex-shrink-0 mt-0.5" />
               <div>
-                <strong className="tracking-wide">TACTICAL CONSEQUENCE:</strong> If this suspect is innocent, they will receive an irrevocable <span className="text-emerald-500 dark:text-emerald-400 font-black">CLEARED INNOCENT</span> badge and your team will lose <strong>1 Strike</strong> ({strikesRemaining} remaining).
+                <strong className="tracking-wide">IF YOU ARE WRONG:</strong> If this player is human, they will be marked <span className="text-emerald-500 dark:text-emerald-400 font-black">CLEARED INNOCENT</span> and your team will lose <strong>1 Strike</strong> ({strikesRemaining} remaining).
               </div>
             </div>
           )}
@@ -138,7 +129,7 @@ export const PickModal = () => {
               }`}
             >
               <Crosshair size={16} className={isScanning ? 'animate-spin' : ''} />
-              <span>{isScanning ? 'VERIFYING...' : 'EXECUTE INDICTMENT [PICK]'}</span>
+              <span>{isScanning ? 'VERIFYING...' : 'CONFIRM PICK'}</span>
             </motion.button>
           </div>
         </motion.div>

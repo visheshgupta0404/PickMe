@@ -3,14 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getAvatarById } from '../data/avatars';
 import { useGame } from '../context/GameContext';
 import { X, ShieldAlert, Crosshair, Sparkles, User, Activity, CheckCircle2, Mic, Star, FileText, Tag, MessageSquare } from 'lucide-react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { sounds } from '../utils/soundEffects';
 
 const INVESTIGATOR_TAGS = [
   { id: 'UNVERIFIED', label: 'Unverified', icon: '❓', color: 'border-slate-600 text-slate-400 bg-slate-800/30' },
   { id: 'PRIME_SUSPECT', label: 'Prime Suspect', icon: '⚠️', color: 'border-rose-500 text-rose-400 bg-rose-500/15 shadow-[0_0_10px_rgba(244,63,94,0.3)]' },
-  { id: 'ALIBI_VERIFIED', label: 'Alibi Verified', icon: '🛡️', color: 'border-emerald-500 text-emerald-400 bg-emerald-500/15 shadow-[0_0_10px_rgba(16,185,129,0.3)]' },
-  { id: 'GLITCHING_BOT', label: 'Glitching Bot', icon: '🤖', color: 'border-violet-500 text-violet-400 bg-violet-500/15 shadow-[0_0_10px_rgba(139,92,246,0.3)]' },
-  { id: 'LIKELY_HUMAN', label: 'Likely Human', icon: '👤', color: 'border-sky-500 text-sky-400 bg-sky-500/15 shadow-[0_0_10px_rgba(14,165,233,0.3)]' }
+  { id: 'ALIBI_VERIFIED', label: 'Story checked', icon: '🛡️', color: 'border-emerald-500 text-emerald-400 bg-emerald-500/15 shadow-[0_0_10px_rgba(16,185,129,0.3)]' },
+  { id: 'GLITCHING_BOT', label: 'Pattern concern', icon: '🔎', color: 'border-violet-500 text-violet-400 bg-violet-500/15 shadow-[0_0_10px_rgba(139,92,246,0.3)]' },
+  { id: 'LIKELY_HUMAN', label: 'More evidence needed', icon: '📝', color: 'border-sky-500 text-sky-400 bg-sky-500/15 shadow-[0_0_10px_rgba(14,165,233,0.3)]' }
 ];
 
 export const DossierInspectorModal = () => {
@@ -18,7 +19,6 @@ export const DossierInspectorModal = () => {
     inspectingDossierSuspect,
     setInspectingDossierSuspect,
     setActiveAccuseModal,
-    roomType,
     messages,
     sendMessage,
     suspectTags,
@@ -29,11 +29,12 @@ export const DossierInspectorModal = () => {
     togglePinEvidence
   } = useGame();
 
+  const dialogRef = useDialogFocus(Boolean(inspectingDossierSuspect), () => setInspectingDossierSuspect(null));
   if (!inspectingDossierSuspect) return null;
 
   const suspect = inspectingDossierSuspect;
   const avatar = getAvatarById(suspect.avatarId);
-  const showClassifier = roomType !== 'ALL_HUMAN';
+  const showClassifier = true;
   const currentTag = suspectTags[suspect.id] || 'UNVERIFIED';
   const currentNote = suspectNotes[suspect.id] || '';
 
@@ -54,14 +55,14 @@ export const DossierInspectorModal = () => {
 
   const handleGrillFromDossier = () => {
     sounds.playGrillWhoosh();
-    sendMessage(`@${suspect.name}, state your exact alibi and account for your whereabouts during the breach!`);
+    sendMessage(`@${suspect.name}, where were you, and what were you doing?`);
     setInspectingDossierSuspect(null);
   };
 
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-        <motion.div
+        <motion.div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Player details" tabIndex={-1}
           initial={{ opacity: 0, scale: 0.94, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 15 }}
@@ -71,7 +72,7 @@ export const DossierInspectorModal = () => {
           <div className="flex items-center justify-between border-b dark:border-slate-800 border-slate-200 pb-3 shrink-0">
             <div className="flex items-center gap-2 font-mono text-xs font-black text-amber-500 uppercase tracking-widest">
               <Sparkles size={16} />
-              <span>CLASSIFIED FIELD DOSSIER // CASE #{suspect.id.toUpperCase()}</span>
+              <span>PLAYER DETAILS // #{suspect.id.toUpperCase()}</span>
             </div>
             <button
               onClick={() => setInspectingDossierSuspect(null)}
@@ -105,7 +106,7 @@ export const DossierInspectorModal = () => {
                   )}
                 </div>
                 <div className="text-xs font-mono text-amber-500 dark:text-amber-400 font-bold">
-                  {avatar.callsign || 'OPERATIVE'} // {suspect.title}
+                  {avatar.callsign || 'PLAYER'} // {suspect.title}
                 </div>
                 <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 mt-1 flex items-center gap-2">
                   <span>Status:</span>
@@ -121,7 +122,7 @@ export const DossierInspectorModal = () => {
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-black flex items-center gap-1.5">
                   <Tag size={12} />
-                  <span>Detective Hypothesis Stamp</span>
+                  <span>Your player notes</span>
                 </label>
                 <span className="text-[10px] font-mono dark:text-slate-400 text-slate-500">
                   Tag visible on chamber roster
@@ -155,7 +156,7 @@ export const DossierInspectorModal = () => {
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="dark:text-slate-300 text-slate-700 font-bold flex items-center gap-1.5">
                     <Activity size={14} className="text-amber-500" />
-                    <span>ML Infiltrator Probability Index</span>
+                    <span>Suspicion score</span>
                   </span>
                   <span className="font-black text-sm text-amber-500">{suspect.pickScore || 0}%</span>
                 </div>
@@ -181,7 +182,7 @@ export const DossierInspectorModal = () => {
                     <div className="font-bold text-slate-200 text-xs mt-0.5">{avgWords} w/msg</div>
                   </div>
                   <div className="p-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200">
-                    <div className="text-slate-400 font-semibold">Cadence</div>
+                    <div className="text-slate-400 font-semibold">Reply time</div>
                     <div className="font-bold text-slate-200 text-xs mt-0.5">
                       {(suspect.pickScore || 0) > 55 ? 'Deflective' : 'Natural'}
                     </div>
@@ -219,7 +220,7 @@ export const DossierInspectorModal = () => {
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-mono uppercase tracking-widest text-amber-500 font-black flex items-center gap-1.5">
                   <MessageSquare size={12} />
-                  <span>Recorded Interrogation Statements ({suspectMessages.length})</span>
+                  <span>Chat messages ({suspectMessages.length})</span>
                 </label>
                 <span className="text-[10px] font-mono dark:text-slate-400 text-slate-500">
                   Click ⭐ to pin to evidence
@@ -228,7 +229,7 @@ export const DossierInspectorModal = () => {
               <div className="max-h-36 overflow-y-auto space-y-2 p-2 rounded-2xl dark:bg-slate-950/60 bg-slate-100 border dark:border-slate-800 border-slate-200">
                 {suspectMessages.length === 0 ? (
                   <div className="text-center py-4 text-xs font-mono dark:text-slate-400 text-slate-600">
-                    No statements on file yet. Use <strong>'GRILL'</strong> below to demand an alibi.
+                    No messages yet. Use <strong>'ASK'</strong> below to ask a question.
                   </div>
                 ) : (
                   suspectMessages.map((msg) => {
@@ -273,13 +274,13 @@ export const DossierInspectorModal = () => {
             <div className="space-y-1.5">
               <label className="text-[10px] font-mono uppercase tracking-widest text-amber-500 font-black flex items-center gap-1.5">
                 <FileText size={12} />
-                <span>Investigator Field Notes & Deductions</span>
+                <span>Your notes</span>
               </label>
               <textarea
                 rows={2}
                 value={currentNote}
                 onChange={(e) => setSuspectNote(suspect.id, e.target.value)}
-                placeholder="Log contradictions, suspicious alibis, or semantic deflection here..."
+                placeholder="Write down answers that do not match or details you want to check..."
                 className="w-full px-3 py-2 rounded-xl text-xs font-mono dark:bg-slate-950 dark:border-slate-800 border-slate-300 border focus:border-amber-500 dark:text-slate-100 text-slate-900 outline-none resize-none transition-colors"
               />
             </div>
@@ -303,7 +304,7 @@ export const DossierInspectorModal = () => {
                   className="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Mic size={14} />
-                  <span>Grill Alibi</span>
+                  <span>Ask a question</span>
                 </button>
 
                 <button
@@ -312,7 +313,7 @@ export const DossierInspectorModal = () => {
                   className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 shadow-tactical-crimson transition-all cursor-pointer"
                 >
                   <Crosshair size={14} />
-                  <span>Issue Warrant 🎯</span>
+                  <span>Pick this player 🎯</span>
                 </button>
               </>
             )}

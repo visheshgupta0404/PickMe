@@ -71,7 +71,7 @@ export const RoomCodeSelector = ({
         <div className="flex items-center gap-2">
           <KeyRound size={17} className="text-amber-500" />
           <h3 className="font-display font-black text-sm uppercase tracking-wider dark:text-white text-slate-900">
-            Chamber Codename & Security Passcode
+            Room code and passcode
           </h3>
         </div>
 
@@ -79,7 +79,7 @@ export const RoomCodeSelector = ({
           type="button"
           onClick={handleRandomizeCode}
           className="text-xs font-mono font-bold text-amber-500 dark:text-amber-400 hover:underline flex items-center gap-1.5 cursor-pointer"
-          title="Generate fresh random room codename"
+          title="Create a new room code"
         >
           <Dices size={14} className={isRotating ? 'animate-spin' : ''} />
           <span>Randomize All</span>
@@ -89,7 +89,7 @@ export const RoomCodeSelector = ({
       {/* Preset Theme Selector Tabs */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-mono dark:text-slate-300 text-slate-600 font-bold block">
-          Codename Preset Style
+          Room code style
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {ROOM_PRESETS.map((preset) => {
@@ -122,7 +122,7 @@ export const RoomCodeSelector = ({
         <div className="sm:col-span-7 space-y-1">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-mono dark:text-slate-200 text-slate-700 font-bold">
-              Custom Room Codename
+              Your room code
             </label>
             <span className="text-[10px] font-mono text-amber-500 font-bold">
               Editable • Any Name
@@ -140,7 +140,7 @@ export const RoomCodeSelector = ({
             <button
               type="button"
               onClick={handleRandomizeCode}
-              title="Roll fresh codename"
+              title="Create a new room code"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg dark:hover:bg-slate-800 hover:bg-slate-200 text-amber-500 transition-colors cursor-pointer"
             >
               <RefreshCw size={14} className={isRotating ? 'animate-spin' : ''} />

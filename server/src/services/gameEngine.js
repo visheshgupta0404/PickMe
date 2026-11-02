@@ -13,11 +13,40 @@ const __dirname = path.dirname(__filename);
 const questionsPath = path.join(__dirname, '../data/questionBank.json');
 const questions = JSON.parse(fs.readFileSync(questionsPath, 'utf-8'));
 const matchAvatars = ['avatar_noir_fedora', 'avatar_cyber_visor', 'avatar_velvet_mask', 'avatar_chrome_synth', 'avatar_trenchcoat_agent', 'avatar_journalist_mic'];
+const matchCallsigns = ['Cedar', 'Comet', 'Echo', 'Harbor', 'Juniper', 'Kestrel', 'Lumen', 'North', 'Orbit', 'Quartz', 'Raven', 'Saffron', 'Solace', 'Violet', 'Willow', 'Zephyr'];
 const shufflePlayers = players => {
   for (let i = players.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [players[i], players[j]] = [players[j], players[i]];
   }
+};
+const shuffled = values => {
+  const copy = [...values];
+  shufflePlayers(copy);
+  return copy;
+};
+/** A private, per-room deck prevents the fixed q1 → q2 opening every match. */
+export const buildQuestionDecks = () => Object.fromEntries([1, 2, 3].map(tier => [tier, shuffled(questions.filter(question => question.tier === tier))]));
+export const questionForRound = (room, round) => {
+  const tier = Math.min(3, 1 + Math.floor((round - 1) / 3));
+  room.questionDecks ||= buildQuestionDecks();
+  const deck = room.questionDecks[tier] || [];
+  const firstRoundForTier = tier === 1 ? 1 : tier === 2 ? 4 : 7;
+  const index = (round - firstRoundForTier) % Math.max(1, deck.length);
+  return deck[index] || { text: 'What detail from the conversation should we check next?', tier };
+};
+const freshMatchAlias = usedNames => {
+  for (let attempt = 0; attempt < 48; attempt++) {
+    const persona = generateClassyPersona();
+    const candidate = `${matchCallsigns[randomInt(matchCallsigns.length)]} ${persona.name.split(' ')[0]}`;
+    if (!usedNames.has(candidate)) {
+      usedNames.add(candidate);
+      return candidate;
+    }
+  }
+  const fallback = `Signal ${usedNames.size + 1}`;
+  usedNames.add(fallback);
+  return fallback;
 };
 
 // In-Memory Active Room Store
@@ -159,7 +188,10 @@ export const sanitizeRoomState = (room) => {
     lastAccusedSuspect:publicPlayer(room, room.lastAccusedSuspect),
     hiddenOneId:       isGameOver ? publicId(room, room.hiddenOneId) : null,
     suspects: room.suspects.map(player => publicPlayer(room, player)),
-    pickHistory: (room.pickHistory || []).map(pick => ({ ...pick, suspectId: publicId(room, pick.suspectId) })),
+    pickHistory: (room.pickHistory || []).map(pick => {
+      const identity = publicPlayer(room, room.suspects.find(player => player.id === pick.suspectId));
+      return { ...pick, suspectId: publicId(room, pick.suspectId), suspectName: identity?.name, avatarId: identity?.avatarId };
+    }),
     messages: room.messages.map(message => publicMessage(room, message)),
   };
 };
@@ -245,13 +277,14 @@ export const createRoom = ({
 
   const allSuspects    = [hostSuspect, ...botSuspects];
   const isImmediateStart = initialStatus === RoomStatus.IN_PROGRESS;
-  const firstQuestion  = questions[0];
+  const questionDecks = buildQuestionDecks();
+  const firstQuestion  = questionDecks[1]?.[0] || { text: 'What have you been doing today?', tier: 1 };
 
   const room = {
     id: roomId, rulesVersion: 3, hostPlayerId: hostId,
     passcodeSalt: randomBytes(16).toString('hex'), mode, difficulty, teamSize,
     status: isImmediateStart ? RoomStatus.IN_PROGRESS : RoomStatus.LOBBY,
-    currentRound: 1, currentQuestionIndex: 0,
+    currentRound: 1, currentQuestionIndex: questions.indexOf(firstQuestion), questionDecks,
     activeQuestion: firstQuestion,
     timeLeft: baseTimer, startingTimer: baseTimer,
     minWords: baseWords, startingMinWords: baseWords,
@@ -342,9 +375,9 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   }
   shufflePlayers(room.suspects);
   room.aliases = {};
+  const usedAliases = new Set();
   for (const player of room.suspects) {
-    const persona = generateClassyPersona();
-    const name = `Agent ${String.fromCharCode(65 + Object.keys(room.aliases).length)} ${persona.name.split(' ')[0]}`;
+    const name = freshMatchAlias(usedAliases);
     room.aliases[player.id] = { id: `player_${uuidv4()}`, name, avatarId: matchAvatars[randomInt(matchAvatars.length)] };
     player.name = name;
   }
@@ -355,13 +388,15 @@ export const startGameSession = (rawRoomId, hostPlayerId) => {
   // Single authoritative hidden-one assignment
   assignHiddenOne(room);
 
-  const firstQ = questions[0] || { text: 'State your whereabouts during the network breach.', tier: 1 };
+  room.questionDecks = buildQuestionDecks();
+  const firstQ = questionForRound(room, 1);
   room.activeQuestion = firstQ;
   room.status         = RoomStatus.IN_PROGRESS;
   room.currentRound   = 1;
-  room.currentQuestionIndex = 0;
+  room.currentQuestionIndex = questions.indexOf(firstQ);
   room.timeLeft       = room.startingTimer;
   room.startedAt      = Date.now();
+  room.lastChatAt     = room.startedAt;
   room.updatedAt      = Date.now();
   room.roundEndsAt    = Date.now() + room.startingTimer * 1000;
 
@@ -431,17 +466,13 @@ export const advanceNextRound = (rawRoomId) => {
   room.roundEndsAt = Date.now() + newTime * 1000;
   room.updatedAt = Date.now();
 
-  const tier = Math.min(3, 1 + Math.floor((r - 1) / 3));
-  const tierQuestions = questions.filter(q => q.tier === tier);
-  const selectedQuestion = tierQuestions[(r - 1) % Math.max(1, tierQuestions.length)] || { ...questions[(r - 1) % questions.length], tier };
-  const nextQIndex = questions.indexOf(selectedQuestion);
-  room.currentQuestionIndex = nextQIndex;
-  const nextQ = selectedQuestion;
+  const nextQ = questionForRound(room, r);
+  room.currentQuestionIndex = questions.indexOf(nextQ);
   room.activeQuestion = nextQ;
 
   room.messages.push(
     { id: `msg_escalate_${Date.now()}`, isSystem: true,
-      content: `⚡ CYCLE ${r} ESCALATION! Timer: ${newTime}s. Min words: ${newMinWords}.`,
+      content: `Round ${r} has started. You have ${newTime} seconds for this round.`,
       timestamp: new Date().toLocaleTimeString(), tier: nextQ.tier },
     { id: `msg_q_${Date.now()}`, isSystem: true, isQuestion: true,
       content: `📋 TIER ${nextQ.tier} INQUIRY: "${nextQ.text}"`,
@@ -489,6 +520,7 @@ export const postRoomMessage = (rawRoomId, {
   };
 
   room.messages.push(msg);
+  room.lastChatAt = Date.now();
   room.updatedAt = Date.now();
   if (!isBot && room.status === RoomStatus.IN_PROGRESS) room.humanMessageCount = (room.humanMessageCount || 0) + 1;
 
@@ -513,6 +545,7 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
   }
 
   room.lastAccusedSuspect = target;
+  room.timeLeft = Math.max(0, Math.ceil((room.roundEndsAt - Date.now()) / 1000));
   room.pickHistory = room.pickHistory || [];
   const activeBefore = room.suspects.filter(s => !s.isCleared && !s.isOpenSlot).length;
 
@@ -534,7 +567,7 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
 
     room.messages.push({
       id: `msg_vic_${Date.now()}`, isSystem: true,
-      content: `🎉 UNMASKED! ${target.name} identified as THE HIDDEN ONE! Efficiency Score: ${room.efficiencyScore}`,
+      content: `${publicPlayer(room, target).name} was the hidden AI. Your team wins! Score: ${room.efficiencyScore}.`,
       timestamp: new Date().toLocaleTimeString(),
     });
   } else {
@@ -559,13 +592,13 @@ export const executeRoomPick = (rawRoomId, { suspectId }) => {
       const hidden = room.suspects.find(s => s.id === room.hiddenOneId);
       room.messages.push({
         id: `msg_def_${Date.now()}`, isSystem: true,
-        content: `💀 STRIKES EXHAUSTED! The Hidden One has escaped. Identity revealed: ${hidden?.name || 'Unknown'}.`,
+        content: `No strikes left. The hidden AI was ${publicPlayer(room, hidden)?.name || 'Unknown'}.`,
         timestamp: new Date().toLocaleTimeString(),
       });
     } else {
       room.messages.push({
         id: `msg_err_${Date.now()}`, isSystem: true,
-        content: `❌ INCORRECT ACCUSATION! ${target.name} is INNOCENT — CLEARED. [${room.strikesRemaining} Strikes Left]`,
+        content: `Wrong pick. ${publicPlayer(room, target).name} is human and has been cleared. ${room.strikesRemaining} strikes left.`,
         timestamp: new Date().toLocaleTimeString(),
       });
     }

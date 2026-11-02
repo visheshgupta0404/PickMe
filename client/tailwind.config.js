@@ -8,20 +8,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Theme 3: The Concrete Jungle (Asphalt & Neon Noir)
-        // Accent: #FF2A5F (Aggressive Neon Pink) in Dark / #FF3366 (Bleeding Magenta) in Light
+        // Warm accent for actions. Red is reserved for warnings and wrong picks.
         amber: {
-          50: '#fff0f4',
-          100: '#ffd6e0',
-          200: '#ffaec2',
-          300: '#ff7d9e',
-          400: '#ff527b',
-          500: '#FF2A5F', // Aggressive Neon Pink (#FF2A5F)
-          600: '#FF3366', // Bleeding Magenta Graffiti (#FF3366)
-          700: '#e0194b',
-          800: '#ba113c',
-          900: '#960c30',
-          950: '#5c0018',
+          50: '#fff8ed',
+          100: '#ffedcf',
+          200: '#ffdc9f',
+          300: '#ffcd80',
+          400: '#f6bc65',
+          500: '#edaa45',
+          600: '#a6530b',
+          700: '#90420b',
+          800: '#75370f',
+          900: '#603010',
+          950: '#371805',
         },
         // Structural: #090A0C (Asphalt) / #171A21 (Dark Brick) / #E2E5E6 (Concrete) / #C8CDD0 (Sidewalk)
         slate: {
@@ -43,12 +42,12 @@ export default {
           panel: '#171A21', // Dark brick shadows / rusted fire escapes
           surface: '#1F232D',
           border: '#292F3C',
-          gold: '#FF2A5F', // Neon sign pink
-          goldLight: '#ff527b',
-          goldDark: '#e0194b',
+          gold: '#edaa45',
+          goldLight: '#f6bc65',
+          goldDark: '#a6530b',
           crimson: '#FF2A5F',
           crimsonGlow: '#ff527b',
-          amber: '#FF2A5F',
+          amber: '#edaa45',
           emerald: '#00F0FF', // Vivid Cyber Cyan secondary accent
           steel: '#8E95A5',
           titanium: '#5B6375',
@@ -61,12 +60,12 @@ export default {
           border: '#AAB1B6',
           text: '#0D1117',
           textMuted: '#525B64',
-          gold: '#FF3366', // Vivid bleeding magenta graffiti paint
+          gold: '#a6530b',
           crimson: '#FF3366',
         }
       },
       boxShadow: {
-        'tactical-gold': '0 0 25px rgba(255, 42, 95, 0.45)',
+        'tactical-gold': '0 4px 16px rgba(166, 83, 11, 0.12)',
         'tactical-crimson': '0 0 25px rgba(255, 51, 102, 0.45)',
         'tactical-emerald': '0 0 25px rgba(0, 240, 255, 0.35)',
         'neon-glow': '0 0 20px rgba(255, 42, 95, 0.6), 0 0 40px rgba(255, 42, 95, 0.25)',

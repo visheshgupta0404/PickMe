@@ -28,7 +28,7 @@ export const InterrogationRoom = () => {
       setIsShaking(true);
       setShowRedFlash(true);
       sounds.playStrikeShatter();
-      setStrikeAlertMessage(`⚠️ INCORRECT ACCUSATION! STRIKE LOST [${strikesRemaining} LEFT] // SEARCH SPACE PRUNED`);
+      setStrikeAlertMessage(`Wrong pick. You lost a strike. ${strikesRemaining} left.`);
 
       const shakeTimer = setTimeout(() => setIsShaking(false), 500);
       const flashTimer = setTimeout(() => setShowRedFlash(false), 700);
@@ -98,7 +98,7 @@ export const InterrogationRoom = () => {
             </div>
             <div className="text-[11px] font-mono dark:text-slate-300 text-slate-600 flex items-center gap-2 font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Click 'GRILL' to question or 'ACCUSE' to eliminate</span>
+              <span>Click 'ASK' to ask a question or 'ACCUSE' to make a pick</span>
             </div>
           </div>
 

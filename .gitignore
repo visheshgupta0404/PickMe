@@ -59,6 +59,8 @@ Thumbs.db
 
 Run_Commands.md
 server/data/
+server/.local-rooms.json
+server/.local-rooms.json.tmp
 
 # Private operator exports
 actor-evaluation*.json

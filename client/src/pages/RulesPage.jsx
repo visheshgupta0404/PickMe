@@ -79,7 +79,7 @@ export const RulesPage = () => {
               <span>Correct Accusation</span>
             </div>
             <div className="font-display font-black text-base dark:text-white text-slate-900">
-              Instant Squad Victory
+              Your team wins
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
               You correctly identify the hidden AI bot. The session ends immediately and efficiency points are awarded based on speed and accuracy.
@@ -159,10 +159,10 @@ export const RulesPage = () => {
               CYCLE 03 // FINAL CONFRONTATION
             </div>
             <div className="font-display font-black text-lg dark:text-white text-slate-900">
-              Cross-Examination & Alibis
+              Ask follow-up questions
             </div>
             <p className="text-xs font-sans dark:text-slate-300 text-slate-700 leading-relaxed">
-              Call out conflicting statements, grill suspects directly using the <strong>🎙️ GRILL</strong> action, and force the infiltrator into a contradiction.
+              Point out answers that do not match. Use the <strong>🎙️ ASK</strong> button to ask a follow-up question.
             </p>
           </div>
         </div>
@@ -186,7 +186,7 @@ export const RulesPage = () => {
             <span>Host or Join in Seconds</span>
           </div>
           <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-700 leading-relaxed font-sans">
-            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>CHAI-42</code>. Share the code and passcode with friends. A four-seat match requires three connected humans and one hidden AI. Use Chat safety to hide messages or report a participant to the host.
+            Create a custom chamber with memorable codenames like <code>VIPER-88</code> or <code>HAWK-42</code>. Share the code and passcode with friends. A four-seat match requires three connected humans and one hidden AI. Use Chat safety to hide messages or report a participant to the host.
           </p>
         </div>
       </div>

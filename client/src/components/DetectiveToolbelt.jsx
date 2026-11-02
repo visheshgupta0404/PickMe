@@ -28,7 +28,7 @@ export const DetectiveToolbelt = () => {
     {
       id: 'crossExamine',
       name: 'CROSS-EXAMINE',
-      desc: 'Force Suspect Alibi Confrontation',
+      desc: 'Ask a player to explain their answer',
       icon: Swords,
       used: perksUsed.crossExamine,
       color: 'rose'

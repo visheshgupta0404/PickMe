@@ -40,12 +40,12 @@ const evaluateHeuristically = ({ message, responseTimeSec = 2.0, isBot = false }
   score = Math.max(8, Math.min(96, score));
 
   const flagReasons = [];
-  if (evasionRatio > 0.2) flagReasons.push('Evasive Phrasing Detected');
-  if (ellipsisCount > 0) flagReasons.push('Hesitation Cadence');
-  if (wpm > 110) flagReasons.push('Rapid Response Burst');
+  if (evasionRatio > 0.2) flagReasons.push('Possible evasion pattern — check the surrounding context');
+  if (ellipsisCount > 0) flagReasons.push('Repeated punctuation pattern — check the actual message');
+  if (wpm > 110) flagReasons.push('Fast message delivery — timing is only a weak clue');
 
   if (flagReasons.length === 0) {
-    flagReasons.push(score >= 50 ? 'Minor Cadence Variation' : 'Calm & Grounded Statement');
+    flagReasons.push(score >= 50 ? 'Weak language pattern only — compare statements before picking' : 'No strong language pattern in this statement');
   }
 
   return {
@@ -94,8 +94,6 @@ export const evaluateMessageSuspicion = async ({
       }),
       signal: controller.signal
     });
-
-    clearTimeout(timeout);
 
     if (res.ok) {
       const data = await res.json();

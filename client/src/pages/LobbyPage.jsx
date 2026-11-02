@@ -1,5 +1,5 @@
 import { ChatSafetyControls } from '../components/ChatSafetyControls';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, startTransition } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { TypingAvatars } from '../components/TypingAvatars';
@@ -8,10 +8,7 @@ import { ChatScrollArea } from '../components/ChatScrollArea';
 import { useGame } from '../context/GameContext';
 import { getAvatarById } from '../data/avatars';
 import {
-  Shield,
-  Bot,
   Users,
-  User,
   Play,
   Copy,
   Check,
@@ -21,9 +18,7 @@ import {
   LogOut,
   Send,
   MessageSquare,
-  Sparkles,
-  Dices,
-  Edit3
+  Sparkles
 } from 'lucide-react';
 
 export const LobbyPage = () => {
@@ -33,11 +28,9 @@ export const LobbyPage = () => {
     userName,
     userTitle,
     userAvatarId,
-    roomType,
     difficulty,
     teamSize,
     roomId,
-    setRoomId,
     roomPassword,
     hasActiveRoom,
     isRecovering,
@@ -66,24 +59,21 @@ export const LobbyPage = () => {
     }
   }, [gameStatus, navigate]);
 
-  // If URL has roomId and different from context, update it
-  useEffect(() => {
-    if (urlRoomId && urlRoomId !== roomId) {
-      setRoomId(urlRoomId.toUpperCase());
-    }
-  }, [urlRoomId, roomId, setRoomId]);
-
+  // The room ID in the URL is not proof of room membership.
   // Context is intentionally in-memory. After a page refresh there is no
   // verified room membership, so never render a lobby using newly generated
   // draft credentials. The player must join again with a valid invite.
   if (isRecovering) return <p className="p-8 text-center" role="status">Restoring your room session…</p>;
+  if (urlRoomId && hasActiveRoom && urlRoomId.toUpperCase() !== roomId) return <Navigate to="/join" replace />;
   if (!hasActiveRoom) {
     return <Navigate to="/join" replace />;
   }
 
-  const handleCopyInvite = () => {
-    navigator.clipboard.writeText(`Room: ${roomId} | Passcode: ${roomPassword}`);
-    setCopied(true);
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(`Room: ${roomId} | Passcode: ${roomPassword}`);
+      setCopied(true);
+    } catch { setCopied(false); }
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -107,24 +97,22 @@ export const LobbyPage = () => {
   };
 
   const handleLeaveLobby = () => {
-    resetGame();
-    navigate('/');
+    startTransition(() => { resetGame(); navigate('/'); });
   };
 
   // Find host name
   const hostSuspect = suspects.find(player => player.id === hostPlayerId) || null;
   const connectedIds = new Set(presenceList.map(player => player.playerId));
   const connectedCount = suspects.filter(player => !player.isReserved && !player.isOpenSlot && connectedIds.has(player.id)).length;
-  const botCount = suspects.filter(player => player.isReserved).length;
   const otherSuspects = suspects.filter(player => player.id !== hostPlayerId);
   const hostDisplayName = hostSuspect?.name || (isHost ? userName : 'Lead Host');
 
 
   const QUICK_CHAT_OPTIONS = [
     '👋 Ready to play!',
-    '☕ Chai peelo pehle',
-    '🕵️ Bot ko pakdo!',
-    '🎯 Mai toh pakka human hu!',
+    '☕ Time for a tea break',
+    '🕵️ Find the hidden AI!',
+    '🎯 Ready for the game!',
     '⚡ Don\'t waste strikes'
   ];
 
@@ -140,11 +128,11 @@ export const LobbyPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-mono text-xs font-black uppercase flex items-center gap-1.5 border border-emerald-500/40">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              MULTIPLAYER WAITING LOBBY
+              WAITING ROOM
             </span>
 
             <span className="px-2.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-400 font-mono text-xs font-bold">
-              {roomType}
+              Find the hidden AI
             </span>
 
             <span className="px-2.5 py-0.5 rounded dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-300 text-xs font-mono font-bold dark:text-slate-200 text-slate-700">
@@ -202,7 +190,7 @@ export const LobbyPage = () => {
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>{connectedCount} PLAYER{connectedCount === 1 ? '' : 'S'} CONNECTED · {botCount} HIDDEN AI SEAT{botCount === 1 ? '' : 'S'}</span>
+              <span>{connectedCount} OF {teamSize} OPERATIVES READY</span>
             </span>
           </div>
         </div>
@@ -275,9 +263,6 @@ export const LobbyPage = () => {
             const operative = otherSuspects[idx];
             if (!operative) return null;
             const isConnected = !operative.isReserved && !operative.isOpenSlot && connectedIds.has(operative.id);
-            // Empty All-Human seats exist server-side only so a later player
-            // can claim them. They are not player cards and should stay hidden.
-            if (roomType === 'ALL_HUMAN' && operative.isOpenSlot) return null;
             const avatar = getAvatarById(operative.avatarId);
             const isMe = operative.id === myPlayerId;
 
@@ -312,8 +297,8 @@ export const LobbyPage = () => {
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-800 border-slate-200 text-[11px] font-mono dark:text-slate-300 text-slate-700 font-semibold flex items-center justify-between mb-2">
-                    <span className="text-slate-600 dark:text-slate-300 font-medium">{operative.isReserved ? 'MYSTERY SEAT' : operative.isOpenSlot ? 'WAITING FOR A FRIEND' : 'JOINED PLAYER'}</span>
-                    <span className={isConnected ? 'text-emerald-500 font-bold' : 'text-slate-500 font-bold'}>{operative.isReserved ? 'RESERVED' : operative.isOpenSlot ? 'OPEN' : isConnected ? 'CONNECTED' : 'DISCONNECTED'}</span>
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">PLAYER PROFILE HIDDEN</span>
+                    <span className={isConnected ? 'text-emerald-500 font-bold' : 'text-slate-500 font-bold'}>{isConnected ? 'CONNECTED' : 'READY'}</span>
                   </div>
                 </div>
 
@@ -344,11 +329,11 @@ export const LobbyPage = () => {
                 <div className="flex items-center gap-2">
                   <Crown size={22} className="text-amber-500 fill-current" />
                   <h3 className="font-display font-black text-xl dark:text-white text-slate-900">
-                    Host Control Station
+                    Ready to start?
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600">
-                  Wait for all human seats to connect. The match contains exactly one hidden AI. At launch, everyone receives a fresh anonymous identity and lobby chat is hidden.
+                  Wait for the room to be ready. At launch, everyone receives a fresh anonymous identity and lobby chat is hidden.
                 </p>
               </div>
 
@@ -369,7 +354,7 @@ export const LobbyPage = () => {
                 ) : (
                   <>
                     <Play size={22} className="fill-current" />
-                    <span>START GAME — {connectedCount} HUMAN{connectedCount === 1 ? '' : 'S'} + {botCount} AI →</span>
+                    <span>START MATCH — {connectedCount}/{teamSize} READY →</span>
                   </>
                 )}
               </motion.button>
@@ -407,7 +392,7 @@ export const LobbyPage = () => {
                     Waiting for Host ({hostDisplayName}) to start the game...
                   </h4>
                   <p className="text-xs sm:text-sm font-sans dark:text-slate-300 text-slate-600 max-w-lg mx-auto font-medium">
-                    You are in the room! Keep this tab open. As soon as the host hits Start, you will automatically enter the interrogation cell.
+                    You are in the room. Keep this tab open. The game will begin when the host presses Start.
                   </p>
                 </div>
               </div>
@@ -423,7 +408,7 @@ export const LobbyPage = () => {
                 <div className="flex items-center gap-2">
                   <MessageSquare size={16} className="text-amber-500" />
                   <h3 className="font-display font-bold text-sm dark:text-white text-slate-900">
-                    Lobby Pre-Game Chat
+                    Room chat
                   </h3>
                 </div>
                 <span className="text-[10px] font-mono text-emerald-500 font-bold">LIVE CHAT</span>
@@ -487,7 +472,7 @@ export const LobbyPage = () => {
                 onBlur={typing.stop}
                 aria-label="Lobby message"
                 maxLength={2000}
-                placeholder="Type a message to squad..."
+                placeholder="Type a message..."
                 className="min-w-0 w-0 flex-1 px-3.5 py-2 rounded-xl dark:bg-game-dark bg-slate-100 border dark:border-slate-700 border-slate-300 font-sans text-xs focus:outline-none focus:border-amber-500 dark:text-white text-slate-900"
               />
               <button

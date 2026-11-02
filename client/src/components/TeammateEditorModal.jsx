@@ -54,7 +54,7 @@ export const TeammateEditorModal = ({ teammate, isOpen, onClose, onSave, onRando
               </div>
               <div>
                 <h3 className="text-xl font-black font-display dark:text-white text-slate-900">
-                  Custom Dossier: {name || 'Operative'}
+                  Player profile: {name || 'Player'}
                 </h3>
                 <p className="text-xs font-mono dark:text-slate-300 text-slate-600 font-semibold">
                   Chamber Seat Assignment & Psychological Archetype
@@ -90,7 +90,7 @@ export const TeammateEditorModal = ({ teammate, isOpen, onClose, onSave, onRando
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-mono dark:text-slate-200 text-slate-700 font-bold block mb-1.5 uppercase tracking-wider">
-                Operative Alias
+                Player name
               </label>
               <input
                 type="text"
@@ -232,7 +232,7 @@ export const TeammateEditorModal = ({ teammate, isOpen, onClose, onSave, onRando
               className="flex-1 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono text-xs font-black flex items-center justify-center gap-2 shadow-tactical-gold transition-all cursor-pointer"
             >
               <UserCheck size={16} />
-              <span>Save Operative Dossier</span>
+              <span>Save player profile</span>
             </button>
           </div>
         </motion.div>

@@ -19,7 +19,7 @@ Imagine you are in a digital interrogation room with multiple participants. Ever
 
 ## 🎮 One Focused Game Mode: AI Infiltrator
 
-PickMe now has one public, real-world-ready game loop: **AI Infiltrator**. A host creates a room, friends join it, and AI bots fill the remaining seats. One AI bot is secretly selected as The Hidden One.
+PickMe now has one public, real-world-ready game loop: **AI Infiltrator**. A host creates a room, the required friends join it, and the server reserves exactly one AI participant as The Hidden One.
 
 This focus is deliberate. Solo mode made every opponent an AI bot, so finding “the bot” was not meaningful. All-Human mode gave players no distinct hidden-role behaviour, so its result was only a random server assignment. Removing both keeps the product honest: the player’s evidence, the ML score, and the final accusation all serve the same goal—identify the AI infiltrator.
 
@@ -58,7 +58,7 @@ In PickMe, **suspect is a game-state label, not an accusation that a player is a
 
 ### Who is a suspect?
 
-In an AI Infiltrator room, every non-host participant is a possible suspect until cleared. Some participants are humans who joined with the room code; unfilled seats are occupied by AI bots. The server secretly selects one of those AI bots as The Hidden One. A card is therefore a candidate to investigate, not a claim of guilt.
+In an AI Infiltrator room, every non-host participant is a possible suspect until cleared. The required friends fill the human seats and the server reserves one AI participant as The Hidden One. The lobby cannot start until the human seats are full. A card is therefore a candidate to investigate, not a claim of guilt.
 
 ### What makes one suspect different from another?
 

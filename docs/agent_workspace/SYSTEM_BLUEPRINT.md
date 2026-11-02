@@ -68,7 +68,7 @@ interface Player {
 ```typescript
 interface RoomState {
   roomId: string;
-  roomType: 'ALL_HUMAN' | 'AI_INFILTRATOR' | 'SOLO';
+  roomType: 'AI_INFILTRATOR';
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
   status: 'LOBBY' | 'IN_PROGRESS' | 'VICTORY' | 'DEFEAT';
   currentRound: number;
@@ -95,6 +95,7 @@ interface ChatMessage {
   senderId: string;
   senderName: string;
   avatarKey: string;
+  // Private server-side field. It is never included in active-match client payloads.
   isBot: boolean;
   content: string;
   timestamp: number;

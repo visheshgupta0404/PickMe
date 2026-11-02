@@ -16,76 +16,76 @@ export const LAST_NAMES = [
 
 export const TITLES = [
   "Lead Detective",
-  "Cyber Sleuth",
+  "Tech Detective",
   "Over-Thinker",
-  "Chai Addict",
+  "Tea Lover",
   "Backbencher",
-  "Jugaad Master",
+  "Quick Thinker",
   "Hostel Night Owl",
   "Data Analyst",
   "Campus Sherlock",
   "Tea Spiller",
-  "Sigma Strategist",
+  "Careful Planner",
   "Fast Typer"
 ];
 
 export const PERSONALITIES = [
   {
     id: 'analytical',
-    label: 'Logical Over-Thinker',
+    label: 'Careful Thinker',
     icon: '🧠',
-    quirk: 'Quotes exact timestamps, Wi-Fi logs, and logical evidence.',
+    quirk: 'Checks times and compares details.',
     speechSamples: [
-      "Bro, check the Wi-Fi log, I was in the library from 8:15 PM sharp working on the project.",
-      "Statistically, I have zero reason to fake this alibi. Check my screen time.",
-      "Don't guess randomly ya, look at the timeline and response speed logically.",
+      "I was in the library working on the project at about eight.",
+      "I am telling you what I remember. Which part seems wrong?",
+      "Look at what people said before making a pick.",
       "I was literally on a Google Meet call till 9:30 PM, ask anyone from my team."
     ]
   },
   {
     id: 'diplomat',
-    label: 'Peaceful Peacemaker',
+    label: 'Peacemaker',
     icon: '⚖️',
-    quirk: 'Keeps everyone calm and reminds the squad not to waste strikes.',
+    quirk: 'Keeps everyone calm and reminds the team to use their strikes carefully.',
     speechSamples: [
-      "Chill guys, let's not accuse anyone without solid proof. We only have limited strikes.",
-      "I was having chai with friends during the break, everyone saw me sitting there.",
+      "Wait until we have a good reason to pick someone. We have only a few strikes.",
+      "I was having tea during the break.",
       "Fighting among ourselves will only help the AI bot win. Let's think carefully.",
-      "Let everyone share their side before we vote. Hasty picks will cost us the game."
+      "Let everyone share their side before we vote. Picking too soon could cost us the game."
     ]
   },
   {
     id: 'deflector',
-    label: 'Bahana Master',
+    label: 'Quick Talker',
     icon: '⚡',
-    quirk: 'Quickly redirects questions to others with funny alibis.',
+    quirk: 'Answers with a joke or a question.',
     speechSamples: [
-      "Arre why are you suspecting me?! Look at how fast Rohan replied just now!",
-      "My phone battery was at 2%, I was searching for the charger under my bed, sach me!",
-      "Don't target me just because I type fast bro! Look at the person sitting quietly!",
-      "I was stuck in Bangalore/Mumbai traffic, ask Swiggy driver if you don't believe me!"
+      "Why do you think it is me? What did I say that felt wrong?",
+      "My phone was almost dead. I was looking for my charger.",
+      "Typing fast does not mean I am the AI. What makes you think it is me?",
+      "I was stuck in traffic on my way home."
     ]
   },
   {
     id: 'cryptic',
-    label: 'Deep Philosopher',
+    label: 'Quiet Thinker',
     icon: '🔮',
-    quirk: 'Replies with witty desi one-liners and mysterious clues.',
+    quirk: 'Replies with short comments and careful questions.',
     speechSamples: [
-      "The one who shouts the loudest is usually the one hiding the biggest secret, dost.",
-      "Sach aur jhooth ke beech sirf ek fast prompt ka farak hota hai.",
+      "Being loud does not make someone right.",
+      "A good story is not always a true story.",
       "Look closely at the word patterns. The AI impostor is trying too hard to look natural.",
       "Silence speaks louder than rehearsed answers in this room."
     ]
   },
   {
     id: 'inquisitor',
-    label: 'Desi CID Officer',
+    label: 'Direct Detective',
     icon: '🎯',
-    quirk: 'Fires counter-questions aggressively like Daya and ACP Pradyuman.',
+    quirk: 'Asks direct follow-up questions.',
     speechSamples: [
-      "Daya, kuch toh gadbad hai! You didn't answer my question directly at all.",
-      "Your alibi makes zero sense bro. Give exact details or face the warrant!",
+      "You did not answer my question. Can you try again?",
+      "Your answer does not match. Tell us what happened.",
       "Stop cooking up stories and tell straight: what were you actually doing?",
       "That reply was generated way too fast to be human. Explain yourself!"
     ]

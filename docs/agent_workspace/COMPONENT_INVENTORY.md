@@ -1,6 +1,28 @@
 # COMPONENT_INVENTORY.md — Codebase & Module Directory
 
+## Technical verification additions — 15 October 2026
+
+- `server/tests/resilience.test.js`: host/reconnect, session replacement, identity/typing and concurrent pick regressions.
+- `server/tests/ml-timeout.test.js`: a stalled scoring response cannot hang chat.
+- `server/tests/storage-failure.test.js`: file-store failure blocks readiness/writes.
+- `server/tests/release.test.js`: offline backup/restore/session/chat drill.
+- `server/scripts/restore-file.js`: checksum-verified exclusive offline file restore.
+- `server/scripts/check-health.js`: on-demand readiness probe; no scheduled infrastructure.
+- `client/src/utils/matchResults.js` and its test: actual pick accuracy.
+- `docs/TECHNICAL_PLAYTEST_CHECK.md`: current local verification evidence and remaining external gates.
+
+## UI refinement — 15 October 2026
+
+- `client/src/ui.css`: shared theme surfaces, navigation, buttons and responsive Home styles.
+- `client/src/components/RouteExperience.jsx`: route focus/titles, membership/stage checks, existing-room protection and 404 recovery.
+- `client/src/hooks/useDialogFocus.js`: keyboard focus, Escape and scroll handling for pick confirmation.
+- `Navbar.jsx` and `HomePage.jsx`: direct create/join navigation, mobile menu, session return links and labelled game preview.
+
 This document tracks all files, UI components, backend services, ML scripts, and data assets in the PickMe repository.
+
+## End-term presentation
+
+- `endterm content/PICKME_AI_ALGORITHMS_AND_PROJECT_EXPLANATION.md`: faculty-facing guide to PickMe's implemented algorithms, equations, code map, PEAS analysis, limitations, demo flow and viva answers.
 
 ---
 
@@ -13,7 +35,7 @@ PickMe/
 ├── pickme_pitch.docx                      # Original concept pitch
 ├── docs/
 │   ├── learning/                          # 📘 USER LEARNING FOLDER
-│   │   ├── 01_PROJECT_OVERVIEW.md         # Concept & 3-mode unified engine
+│   │   ├── 01_PROJECT_OVERVIEW.md         # AI Infiltrator product overview
 │   │   ├── 02_GAME_MECHANICS.md           # Tiers, CSP formulas, strikes, scoring
 │   │   ├── 03_AI_CONCEPTS_EXPLAINED.md    # Sem-5 AI topics (Turing, CSP, GAN, Search)
 │   │   ├── 04_TECH_STACK_GUIDE.md         # Full-stack architectural breakdown
@@ -32,7 +54,6 @@ PickMe/
 │   │   ├── components/
 │   │   │   ├── AvatarSelector.jsx         # 🎭 Operative avatar carousel (6 profiles)
 │   │   │   ├── NameGenerator.jsx          # 🎲 Classy name & alias randomizer
-│   │   │   ├── LobbySetup.jsx             # 🚀 Identity setup, mode toggle & difficulty selector
 │   │   │   ├── RoomHeader.jsx             # 🛡️ Room ID, status badge & round counter
 │   │   │   ├── TimerConstraintBar.jsx     # ⏱️ Dynamic countdown + 15s pulse + min words
 │   │   │   ├── StrikeTracker.jsx          # ⚡ Visual strikes with fracture animation
@@ -99,7 +120,7 @@ PickMe/
 ## Public-beta delivery additions
 
 - `server/src/services/roomStore.js`: local atomic snapshots or Postgres snapshots with single-engine advisory lock, flush and failure state.
-- `server/src/services/botActorService.js`: stable cover memory, contextual fallback, bounded live provider, rate/token/day estimates, circuit and aggregate metrics.
+- `server/src/services/botActorService.js`: stable cover memory, conversational contextual fallback (including casual turns and repeat avoidance), bounded live provider, rate/token/day estimates, circuit and aggregate metrics.
 - `client/src/components/ChatSafetyControls.jsx`: hide/report and host moderation.
 - `client/src/pages/PrivacyPage.jsx`: actual data processing and safety controls.
 - `client/vercel.json`, `render.yaml`: separate-host deployment settings.
@@ -113,4 +134,4 @@ Neon integration: root `neon.ts` declares Postgres policy; root package scripts 
 
 Hosted beta: `.vercelignore` excludes backend, private dotenv and nested worktrees from CLI frontend uploads. `render.yaml` disables backend automatic rolling deploys to preserve single-engine ownership. `docs/DEPLOYMENT_STATUS.md` records actual hosts and observed smoke checks.
 
-Hidden AI: `server/src/services/publicIdentity.js` bounds public participant/message fields and resolves private match aliases. `actorTurn.js` decides whether/when to speak separately from generation. `server/tests/hidden-ai.test.js` checks anonymity, one-AI waiting rules, human picks and turn selection. `docs/HIDDEN_AI_MATCH.md` describes the revised public game.
+Hidden AI: `server/src/services/publicIdentity.js` bounds public participant/message fields and resolves private match aliases. `gameEngine.js` gives every match private shuffled question decks and fresh unique callsign aliases. `server/src/data/questionBank.json` contains 80 balanced, non-sensitive prompts. `actorTurn.js` decides whether/when to speak separately from generation. `server/tests/hidden-ai.test.js` checks anonymity, one-AI waiting rules, human picks and turn selection. `docs/HIDDEN_AI_MATCH.md` describes the revised public game.

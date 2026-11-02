@@ -1,16 +1,16 @@
 /**
- * roomCodes.js — Creative, Fun & Desi Room Codename & Passcode Generator
+ * roomCodes.js — Room Name & Passcode Generator
  */
 
 export const TACTICAL_CODENAMES = [
-  'KABIR', 'SHADOW', 'GHOST', 'DETECTIVE', 'SHERLOCK', 'VIPER', 'JUGAAD', 'CHAI',
-  'MASALA', 'DESI', 'BOMBAY', 'DELHI', 'BANGALORE', 'NEXUS', 'TITAN', 'SPECTRE',
+  'KABIR', 'SHADOW', 'GHOST', 'DETECTIVE', 'SHERLOCK', 'VIPER', 'RAVEN', 'WOLF',
+  'MAPLE', 'PINE', 'BOMBAY', 'DELHI', 'BANGALORE', 'NEXUS', 'TITAN', 'SPECTRE',
   'APEX', 'BLITZ', 'ECLIPSE', 'KOBRA', 'VORTEX', 'HAWK', 'FALCON', 'DELTA',
   'OMEGA', 'ONYX', 'MATRIX', 'CYBER', 'ZULU', 'ALPHA', 'HOSTEL', 'COLLEGE'
 ];
 
 export const CELL_PREFIXES = [
-  'ROOM', 'CELL', 'DESI', 'CHAI', 'STATION', 'ZONE', 'POD', 'HQ', 'SECTOR', 'CLUB'
+  'ROOM', 'CELL', 'PARK', 'LAKE', 'STATION', 'ZONE', 'POD', 'HQ', 'SECTOR', 'CLUB'
 ];
 
 export const NATO_PHONETIC = [
@@ -28,8 +28,8 @@ export const SUFFIX_PATTERNS = [
 ];
 
 export const ROOM_PRESETS = [
-  { id: 'TACTICAL', label: 'Desi Codename', icon: '🇮🇳', example: 'CHAI-42' },
-  { id: 'CYBER', label: 'Cyber Sleuth', icon: '⚡', example: 'NEXUS-808' },
+  { id: 'TACTICAL', label: 'Room name', icon: '🇮🇳', example: 'HAWK-42' },
+  { id: 'CYBER', label: 'Tech Detective', icon: '⚡', example: 'NEXUS-808' },
   { id: 'CLASSIFIED', label: 'Secret Room', icon: '🕵️', example: 'ROOM-ALPHA' },
   { id: 'NUMERIC', label: 'Simple PIN', icon: '🔢', example: '9482' }
 ];

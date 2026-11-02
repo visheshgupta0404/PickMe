@@ -27,6 +27,7 @@ export const NameGenerator = ({ name, onNameChange, onRandomize }) => {
       <div>
         <input
           type="text"
+          aria-label="Your name" maxLength={40} autoComplete="nickname"
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder="Enter your name (e.g. Julian Sterling)..."

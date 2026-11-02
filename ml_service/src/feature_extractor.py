@@ -70,11 +70,12 @@ def extract_features(text: str, response_time_sec: float = 2.0, is_bot: bool = F
     else:
         syntactic_complexity = 0.0
 
-    # 5. Punctuation Anomaly (Ellipsis, exclamation clusters, missing end punctuation)
+    # 5. Punctuation anomaly. A normal question mark or exclamation mark is
+    # ordinary chat, not evidence. Only repeated punctuation is a weak signal.
     ellipsis_count = len(re.findall(r'\.{2,}', clean_text))
-    exclamation_count = len(re.findall(r'!+', clean_text))
-    question_count = len(re.findall(r'\?+', clean_text))
-    punctuation_anomaly = min(1.0, (ellipsis_count * 0.35 + exclamation_count * 0.25 + question_count * 0.2))
+    exclamation_count = len(re.findall(r'!{2,}', clean_text))
+    question_count = len(re.findall(r'\?{2,}', clean_text))
+    punctuation_anomaly = min(1.0, (ellipsis_count * 0.35 + exclamation_count * 0.25 + question_count * 0.15))
 
     # 6. Lexical Richness (Type-Token Ratio: unique words / total words)
     if word_count > 0:

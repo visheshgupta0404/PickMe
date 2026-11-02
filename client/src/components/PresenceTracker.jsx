@@ -35,7 +35,7 @@ export const PresenceTracker = () => {
       <div className="px-4 py-3 border-b dark:border-slate-800 border-slate-200 dark:bg-slate-950 bg-slate-50 flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs font-mono font-black text-amber-500 uppercase tracking-widest">
           <Radio size={14} className="animate-pulse" />
-          <span>OPERATIVE ROSTER</span>
+          <span>PLAYERS</span>
         </div>
         <div className="flex items-center gap-2">
           {/* Socket connection badge */}
@@ -114,7 +114,7 @@ export const PresenceTracker = () => {
                     )}
                   </div>
                   <div className="text-[10px] font-mono dark:text-slate-400 text-slate-500 truncate mt-0.5">
-                    {p.title || 'Field Operative'}
+                    {p.title || 'Player'}
                   </div>
                 </div>
 
@@ -134,7 +134,7 @@ export const PresenceTracker = () => {
         {displayList.length === 0 && (
           <div className="text-center py-6 text-xs font-mono dark:text-slate-500 text-slate-400">
             <Radio size={20} className="mx-auto mb-2 opacity-40" />
-            <p>Awaiting operatives...</p>
+            <p>Waiting for players...</p>
           </div>
         )}
       </div>

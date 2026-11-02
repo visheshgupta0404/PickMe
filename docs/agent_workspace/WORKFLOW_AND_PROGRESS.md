@@ -1,5 +1,49 @@
 # WORKFLOW_AND_PROGRESS.md — Project Tracking & Work Log
 
+## Release preparation — 2 November 2026
+
+The user explicitly requested a GitHub push and deployment of the latest local version, superseding the deployment freeze for this release. Local verification: 22 backend tests passed with one Postgres test skipped; eight client tests, lint and nine Python tests passed. Production build passed after the wording review. Release includes the accumulated UI, English copy, anonymous match flow, recovery and scoring fixes. Coursework PDFs, temporary files, local room snapshots and environment files are excluded from publication. Hosting deployment and live verification follow; beta limitations still apply.
+
+## Plain English wording review — 2 November 2026
+
+- Rechecked frontend source for Hinglish, “desi”, “kinda” and related phrases; the earlier local removal remains in place. The hosted site has not received these local changes during the deployment freeze.
+- Simplified remaining player-facing labels such as “Operative Dossier”, room “codenames” and “Field Sleuth”, and removed forced slang from character speech samples. Proper names and game/data identifiers remain unchanged.
+- Local lint/build verification only; no Git push or hosting redeployment.
+
+## Local technical verification milestone — 15 October 2026
+
+## Match-anonymity correction — 21 October 2026
+
+- [x] Removed lobby labels and launch copy that exposed which individual seats were human or AI; lobby profiles now use neutral, sealed participant wording.
+- [x] Renamed investigator tags that implied identity certainty to evidence-focused labels.
+- [x] Re-ran local client lint/tests/build, server tests, and ML unit tests after the correction. The isolated Postgres integration test remains an external-environment gate.
+
+- [x] Browser match from lobby through wrong pick, victory and results; separate defeat fixture; fixed and rechecked Play Again → Create.
+- [x] Regression coverage for private history avatars/actor IDs, typing cutover, host transfer, reconnect/replaced connection, revoked sessions and concurrent picks.
+- [x] Server-observed response delay; finished clock/chat state; actual pick accuracy; keyboard dialog behavior; plain results guidance.
+- [x] Offline backup/checksum/restore/restart/session/chat drill; fail-closed file writes; on-demand readiness probe.
+- [x] Longer loopback transport load: 24 clients / six rooms / 720 messages / 2,880 deliveries / p95 136 ms. No live actor capacity claim.
+- [x] Live provider English/consistency/private-role synthetic review; subsequent language-policy prompt correction and short-fact-repeat regression. Independent human evaluation remains open.
+- [x] Combined local live-actor/Python-scoring/socket/storage smoke: LLM_REQUIRED, real reply in 13,501 ms, PYTHON_ML_SERVICE source, sealed fields and VICTORY. Local preview uses loopback services/file storage, not Neon.
+- [ ] Actual-device/unreliable-network and independent player/fairness testing.
+- [ ] Isolated Postgres restore and final hosting cold-start/monitor delivery/release verification. No local Postgres/Docker CLI; no production DB changes made.
+
+See `docs/TECHNICAL_PLAYTEST_CHECK.md` for exact evidence, limitations and commands. Local client checks: eight tests and lint/build passed; Python: nine passed. Final backend suite: twenty passed, one Postgres test skipped. Added and verified a stalled-ML-response-body timeout regression. No Git push or hosting redeployment: the user's deployment freeze remains in effect.
+
+## UI and navigation refinement — 15 October 2026
+
+- Rebuilt Home with a clear create/join choice, a labelled example room and a short rules section. Added shared surfaces/buttons, consistent amber actions, red warnings, quieter panels, light/dark support and phone layouts.
+- Added accessible mobile navigation, return-to-room/results links, keyboard focus/skip navigation, page titles and a useful 404 page. Old play/mode paths redirect to Create. Lobby/match/results routes check restored membership and game state; creating/joining another room requires an explicit leave choice. Removed the chamber's bypassing quick-start action and stopped invite paths from overwriting room identity.
+- Added input labels, selected-state feedback, Enter submission for Create, clipboard error handling and consistent copy/paste invite format. Pick confirmation uses the actual server request instead of an artificial delay, with a dialog role, focus trap and Escape support.
+- Local browser verification: desktop Home; phone-width home/lobby/join in light/dark; mobile menu; room creation by click and Enter; pasted invite joins a second real local room; lobby chat sends and renders; early Start disabled; existing-room switch protection; /play redirects to Create; unauthenticated /chamber goes to Join; unknown route shows 404. Local server used port 5099, file storage and no live model/database credentials. Client tests 7/7 and multiplayer/hidden-role tests 5/5 passed. Lint/build passed; no deployment or push performed. These checks do not replace full actual-device match testing.
+
+## Simple English update — 15 October 2026
+
+- Replaced Hinglish in home/mode pages, lobby shortcuts, chat prompts, room-code examples and character samples with simple English. Translated all 32 server round questions while keeping their IDs, categories and tiers.
+- Simplified player-facing instructions, pick confirmation, player details, chat activity labels and error wording. Existing names and saved game keys remain compatible.
+- Actor instructions now request short, plain-English replies even when a player uses another language; fallback meals and replies use English too. This is a prompt change, not model training or proof that every live model response will follow it.
+- Local client tests: 7 passed. Actor/hidden-role tests: 6 passed. Final client lint/build checked after the wording edits. No hosting redeployments or production database changes. Git push is deferred because linked hosting can deploy automatically; changes remain local during the development freeze requested by the user.
+
 ---
 
 ## 📊 High-Level Phase Progress Dashboard
@@ -233,3 +277,39 @@ Final privacy/profile audit: fixed alias avatars accidentally falling back to lo
 Final speech continuity: actor replies may finish across a round boundary, matching freeform human chat, but remain blocked after a terminal outcome or room replacement. Added a direct AI/assistant self-disclosure guard alongside private-role filtering. Six actor/privacy regressions passed. Final backend bea12d5 was released with an exact connected-candidate ownership check; final live socket check confirmed explicit match avatars, fresh IDs, sealed role/host fields, revisions and guest chat. CI 38596428591 passed; frontend dpl_cgrcCxhTrWe6dTQDM6XwuUrUkKdR is promoted.
 
 Readiness correction, 14 October 2026: final backend 62c6d6e is LIVE through dep-db7r7e3bc2fs73874qu0 with readiness HTTP 200; CI 38602015981 passed. The user questioned whether publication was premature. Classify the deployed game as a controlled beta: the initial role disclosure and deterministic replies were core acceptance misses. Independent human playtests/blind AI evaluation, mobile/accessibility/network checks, sustained free-tier capacity, backup restore, moderation/support and monitored release gates remain incomplete. Publication is not evidence of 100% completion; no Turing-test pass or foundation-model retraining is claimed. Updated DEPLOYMENT_STATUS.md accordingly.
+
+## Offline dialogue quality — 21 October 2026
+
+- [x] Make the local scripted actor respond to ordinary turns (acknowledgements, hobbies, plans and brief clarifications), not only interrogation keywords.
+- [x] Preserve per-room cover facts and avoid repeating the same fallback answer in the recent reply window.
+- [x] Add offline-dialogue regression coverage; full server suite passed (21 passed, 1 Postgres integration test skipped).
+
+Work log: The local server has no configured live dialogue provider, so its actor correctly falls back to deterministic safe text. Expanded that fallback to be context-sensitive and conversational without exposing roles or inventing witnesses. A live model remains necessary for genuinely broad, human-quality freeform replies; that requires an operator-configured provider and independent playtesting, not a claim that templates are indistinguishable from people.
+
+## Match variety — 22 October 2026
+
+- [x] Replace the fixed first question with private, shuffled per-tier question decks.
+- [x] Ensure a question does not repeat within a tier until that deck is exhausted.
+- [x] Replace fixed `Agent A`/`Agent B` match labels with unique callsign-style anonymous names.
+- [x] Add regression coverage for non-repeating questions and distinct anonymous names; full server suite passed (21 passed, 1 Postgres integration test skipped).
+
+Work log: Question order is now randomized independently for every match and is not exposed in the public room state. The first prompt is no longer permanently the breakfast question. New match aliases are unique within the room and do not retain lobby identities or a predictable alphabetical position.
+
+## Local hardening pass — 22 October 2026
+
+- [x] Expand the question bank from 32 to 80 prompts, balanced across 30 tier-one, 30 tier-two and 20 tier-three prompts; prompts avoid requiring private real-world disclosures.
+- [x] Extend offline actor cover memory and contextual replies for casual everyday questions while preserving stable facts and recent-reply avoidance.
+- [x] Replace prewritten player alibis in the chat quick actions with neutral evidence-seeking follow-ups.
+- [x] Treat a normal `?` or `!` as ordinary chat rather than an ML anomaly; make ML and fallback explanations explicitly non-verdict clues.
+- [x] Browser-check local create → lobby chat → refresh recovery and a 390 px mobile lobby layout. The active room and message remained intact after refresh; the mobile composer and room controls remained contained.
+- [x] Run server tests (22 passed; 1 isolated Postgres integration test skipped), client lint/tests/build (8 passed) and ML checks (9 passed plus smoke assertions); restart local backend and ML service.
+
+Work log: This pass improves repeat variety and reduces misleading heuristic signals. It does not establish model fairness or human-like indistinguishability: those require consented, diverse real-player evaluation and blind playtests. Actual-device and unreliable-network testing, isolated Postgres restore, cold-start/process-replacement drills, moderation/support readiness and a configured live dialogue provider remain external release gates.
+
+## End-term AI explanation guide — 23 October 2026
+
+- [x] Read the supplied AI Core handout and map its relevant topics to the actual PickMe implementation.
+- [x] Create a faculty-facing explanation of algorithms, code locations, PEAS, equations, responsible-AI limits, demo sequence and likely viva answers.
+- [x] Clearly distinguish implemented algorithms from theoretical or proposed topics such as A*, GANs, VAEs and Transformer training.
+
+Work log: Added `endterm content/PICKME_AI_ALGORITHMS_AND_PROJECT_EXPLANATION.md` for the end-term presentation. It documents actual project behavior only and is designed to prevent overclaiming course topics that are not implemented.

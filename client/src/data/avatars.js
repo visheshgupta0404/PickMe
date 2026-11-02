@@ -6,10 +6,10 @@ export const AVATAR_PRESETS = [
     role: 'Lead Detective',
     emoji: '🕵️‍♂️',
     color: '#e5a93c', // Tactical Gold
-    badge: 'LEAD INQUISITOR',
+    badge: 'LEAD DETECTIVE',
     department: 'Cyber Crime & Interrogation Cell',
-    traits: ['Sharp Observer', 'Chai Lover', 'Daya Squad'],
-    description: 'Catches small typing mistakes and nervous alibis before you even finish typing.'
+    traits: ['Sharp Observer', 'Tea Lover', 'Team Player'],
+    description: 'Catches small typing mistakes and answers that do not match before you even finish typing.'
   },
   {
     id: 'avatar_cyber_monocle',
@@ -39,7 +39,7 @@ export const AVATAR_PRESETS = [
     id: 'avatar_trenchcoat_agent',
     name: 'Agent Vikram',
     callsign: 'VIKRAM-07',
-    role: 'Field Sleuth',
+    role: 'Detective',
     emoji: '🧥',
     color: '#10b981', // Emerald Tactical
     badge: 'CID AGENT',
@@ -57,7 +57,7 @@ export const AVATAR_PRESETS = [
     badge: 'SUSPECT BOT',
     department: 'Advanced AI Simulation',
     traits: ['Superfast Reply', 'Too Perfect', 'Sneaky'],
-    description: 'Simulates human speech, pretends to have alibis, but occasionally gives away bot cadence.'
+    description: 'Simulates human speech, pretends to have alibis, but occasionally gives away unusual speech patterns.'
   },
   {
     id: 'avatar_undercover_doc',
@@ -69,7 +69,7 @@ export const AVATAR_PRESETS = [
     badge: 'CAMPUS COUNSELOR',
     department: 'Behavioral Insights Lab',
     traits: ['Empathetic', 'Detail-Oriented', 'Lie Catcher'],
-    description: 'Reads between the lines to detect when someone is fabricating an alibi on the spot.'
+    description: 'Reads between the lines to detect when someone is making up a story.'
   }
 ];
 

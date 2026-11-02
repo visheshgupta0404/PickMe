@@ -34,22 +34,22 @@ In real investigations, you don't start by screaming accusations; you build base
 As the game goes on, the room automatically turns up the heat. Every round introduces stricter rules:
 
 ```
-Round 1 (Easy):  90s Timer  |  Min 10 Words Required  |  Tier 1 Questions
-Round 2 (Easy):  85s Timer  |  Min 15 Words Required  |  Tier 1 Questions
-Round 3 (Easy):  80s Timer  |  Min 20 Words Required  |  Tier 1 Questions
-Round 4 (Easy):  75s Timer  |  Min 25 Words Required  |  Tier 2 Questions (Escalation!)
+Round 1 (Easy):  90s Timer  |  Detail target 10 words  |  Tier 1 Questions
+Round 2 (Easy):  85s Timer  |  Detail target 15 words  |  Tier 1 Questions
+Round 3 (Easy):  80s Timer  |  Detail target 20 words  |  Tier 1 Questions
+Round 4 (Easy):  75s Timer  |  Detail target 25 words  |  Tier 2 Questions (Escalation!)
 ```
 
 ### Mathematical Formulas:
 
 1. **Timer Shrinkage (Down to 15s floor):**
    $$\text{Timer}(r) = \max(15, T_0 - 5 \times (r - 1))$$
-2. **Minimum Word Requirement:**
+2. **Detail Target:**
    $$\text{MinWords}(r) = W_0 + 5 \times (r - 1)$$
 3. **Question Tier Escalation:**
    $$\text{Tier}(r) = \min\left(3, \text{StartingTier} + \left\lfloor \frac{r - 1}{3} \right\rfloor \right)$$
 
-> **Why this is genius:** In psychology and police interrogation, forcing suspects to give **more detail faster** induces cognitive overload. Deceptive players and AI bots start making noticeable grammar slips, unnatural delays, or logical contradictions!
+> The detail target is an investigation prompt, not a send blocker. PickMe accepts natural short chat so players can ask follow-up questions, challenge a claim, or respond normally. The pressure comes from the clock, question progression, and comparison of statements—not from preventing someone from speaking.
 
 ---
 

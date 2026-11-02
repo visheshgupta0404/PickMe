@@ -10,7 +10,7 @@ export const AvatarSelector = ({ selectedAvatarId, onSelectAvatar }) => {
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></div>
           <span className="text-xs font-mono uppercase tracking-widest text-amber-500 dark:text-amber-400 font-bold">
-            Select Operative Dossier Profile
+            Choose your player profile
           </span>
         </div>
         <span className="text-xs text-slate-500 dark:text-slate-300 font-mono font-bold">

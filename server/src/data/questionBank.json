@@ -3,192 +3,480 @@
     "id": "q1",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Bolo bhai — subah kya khaaya? Aur school/college/office ke liye nikle ya ghar pe hi baithe rahe?"
+    "text": "What did you have for breakfast? Did you go out or stay home?"
   },
   {
     "id": "q2",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Last weekend kya kiya? Sach bolo — ghar pe soye ya kuch interesting nikla life mein?"
+    "text": "What did you do last weekend?"
   },
   {
     "id": "q3",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Abhi tak ka sabse favourite Indian movie kaun si hai aur kyun? Ek genuine reason do!"
+    "text": "What is your favorite movie, and why do you like it?"
   },
   {
     "id": "q4",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "IPL mein tumhara favourite team kaun sa hai? Aur kya tum actually match dekhte ho ya bas bakwaas karte ho?"
+    "text": "Do you follow a sports team? What do you like about them?"
   },
   {
     "id": "q5",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Ghar ka khana ya bahar ka dhaba — honestly kya prefer karte ho aur kyun?"
+    "text": "Do you prefer home cooking or eating out? Why?"
   },
   {
     "id": "q6",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Pehli baar kab aur kahan gaye the bina maa-baap ke — kya hua tha wahan?"
+    "text": "Tell us about the first trip you took without your parents."
   },
   {
     "id": "q7",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Subah uthte hi pehla kaam kya karte ho — phone uthana ya kuch aur? Honestly batao!"
+    "text": "What is the first thing you do when you wake up?"
   },
   {
     "id": "q8",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Tumhara favourite chai ki dukaan kaun si hai aur wahan kya order karte ho?"
+    "text": "What is your favorite cafe, and what do you order there?"
   },
   {
     "id": "q9",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Zindagi mein sabse zyada kiska bhaav khaate ho — dost, family ya koi aur? Naam lene ki zaroorat nahi!"
+    "text": "Who do you turn to for advice? You do not need to share their name."
   },
   {
     "id": "q10",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Kya tumne kabhi exam mein cheating ki hai? Agar haan — method kya tha? (sab judge-free zone mein hain)"
+    "text": "Have you ever broken a school rule? What happened?"
   },
   {
     "id": "q11",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Tumhara phone lock kiya hua hai ya sabke liye open? Kyun?"
+    "text": "Do you keep your phone locked? Why?"
   },
   {
     "id": "q12",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Abhi is waqt jo Instagram/YouTube reel dekh rahe the wo kya tha? Jhooth mat bolna!"
+    "text": "What was the last short video you watched?"
   },
   {
     "id": "q13",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Tumhara sabse bura teacher/professor kaun tha aur kyun tum unhe pasand nahi karte the?"
+    "text": "What makes a teacher hard to learn from?"
   },
   {
     "id": "q14",
     "tier": 1,
     "category": "ICEBREAKER",
-    "text": "Ghar mein sabse zyada kaun si baat pe jhagda hota hai? Honestly bolo!"
+    "text": "What small thing do people at home often disagree about?"
   },
   {
     "id": "q15",
-    "tier": 1,
-    "category": "ICEBREAKER",
-    "text": "Ek baar ka woh moment batao jab tum public mein bahut embarrass hue the!"
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "A friend makes an awkward mistake in public. How would you help them recover?"
   },
   {
     "id": "q16",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Tumhare friend ne kuch galat kiya. Tum use cover karoge ya sach bologe? Real situation mein kya karoge?"
+    "text": "A friend makes a mistake. Do you cover for them or tell the truth? Why?"
   },
   {
     "id": "q17",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Group project mein sab kaam tumpe aata hai. Tum kya karte ho — karte ho ya bakwas lagate ho?"
+    "text": "Your group leaves all the project work to you. What do you do?"
   },
   {
     "id": "q18",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Tumhe pata chala ki tumhara dost tum pe peethe peeche bura bol raha hai. Reaction kya hoga?"
+    "text": "A friend says something unkind about you behind your back. How do you respond?"
   },
   {
     "id": "q19",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Raat ko 2 baje neend nahi aa rahi — tum kya karte ho? Batao details mein!"
+    "text": "It is 2 a.m. and you cannot sleep. What do you do?"
   },
   {
     "id": "q20",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Road pe 500 rupay padte mile. Koi dekh nahi raha. Tum kya karoge — seedha batao!"
+    "text": "You find some money on the street. How would you try to return it?"
   },
   {
     "id": "q21",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Tumhara phone kho gaya 24 ghante ke liye. Pehle 3 cheezon ki kya kami lagegi sabse zyada?"
+    "text": "You lose your phone for a day. Which three things would you miss most?"
   },
   {
     "id": "q22",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Agar sirf ek hi khana khaa sakte ho poori zindagi — kya hoga wo? Aur kyun?"
+    "text": "If you could eat only one meal for a week, what would you choose? Why?"
   },
   {
     "id": "q23",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "College/School ke time ki sabse crazy baat jo tumne ki — jo ab bhi yaad hai!"
+    "text": "What is a school memory that still makes you laugh?"
   },
   {
     "id": "q24",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Kisi ko gift karna hai birthday pe — budget 200 rupay. Practically kya loge aur kyun?"
+    "text": "You have a small budget for a birthday gift. What would you buy, and why?"
   },
   {
     "id": "q25",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Tumhari zindagi ka ek aisa rule batao jo tum kabhi nahi todte — aur ek jo hamesha todte ho!"
+    "text": "Name one rule you always follow and one you sometimes break."
   },
   {
     "id": "q26",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Is room mein jo sabse suspicious lag raha hai — uska naam lo aur ek solid reason do!"
+    "text": "Which player do you suspect most? Give one reason from the chat."
   },
   {
     "id": "q27",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Tumhare ghar mein family ke saath kaunsa topic kabhi nahi uthate — aur kyun nahi?"
+    "text": "What topic do you find hard to talk about? You can use a made-up example."
   },
   {
     "id": "q28",
     "tier": 2,
     "category": "SCENARIO_PRESSURE",
-    "text": "Ek chhoti si baat batao jo tum akele karte ho lekin kisi ko nahi batate — kuch bhi!"
+    "text": "What is a small habit you have when you are alone?"
   },
   {
     "id": "q29",
     "tier": 3,
     "category": "CROSS_EXAMINATION",
-    "text": "Ab seedha bolo — ek insaan ko point karo is room mein jiska jawab sabse zyada nakli laga. Reason bhi do!"
+    "text": "Which answer in this room felt least natural? Explain why."
   },
   {
     "id": "q30",
     "tier": 3,
     "category": "CROSS_EXAMINATION",
-    "text": "Final round! Apna ek aisa trait batao jo sirf HUMAN hi bata sakta hai — robots kabhi nahi samjhenge!"
+    "text": "What small part of your day would be hard to explain to someone else?"
   },
   {
     "id": "q31",
     "tier": 3,
     "category": "CROSS_EXAMINATION",
-    "text": "Sabka ek jawab tune dhyan se suna. Kisko lagta hai AI ne likha — ek line mein solid reason chahiye!"
+    "text": "Which reply do you think came from the AI? Give one clear reason."
   },
   {
     "id": "q32",
     "tier": 3,
     "category": "CROSS_EXAMINATION",
-    "text": "Ab vote karo! Puri team se baat karo — kiska jawab sabse zyada rehearsed aur robotic laga is poore game mein?"
+    "text": "Look back at the chat. Whose answers felt the most planned or repeated? Why?"
+  },
+  {
+    "id": "q33",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What small thing improves an ordinary day for you?"
+  },
+  {
+    "id": "q34",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Are you more likely to plan ahead or decide as you go?"
+  },
+  {
+    "id": "q35",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What app do you use most often, apart from messaging?"
+  },
+  {
+    "id": "q36",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is a simple meal you can make without checking a recipe?"
+  },
+  {
+    "id": "q37",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What kind of weather makes you want to stay indoors?"
+  },
+  {
+    "id": "q38",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What was the last thing that made you laugh?"
+  },
+  {
+    "id": "q39",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Do you prefer listening to music, podcasts, or silence while working?"
+  },
+  {
+    "id": "q40",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is one item you almost always carry with you?"
+  },
+  {
+    "id": "q41",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is your usual way of taking a short break?"
+  },
+  {
+    "id": "q42",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is a place near you that you would recommend to a friend?"
+  },
+  {
+    "id": "q43",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "Would you rather arrive early or exactly on time?"
+  },
+  {
+    "id": "q44",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is a tiny task you keep putting off?"
+  },
+  {
+    "id": "q45",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is your go-to drink when you need a boost?"
+  },
+  {
+    "id": "q46",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What do you notice first when you enter a new place?"
+  },
+  {
+    "id": "q47",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What is a hobby you would like to try one day?"
+  },
+  {
+    "id": "q48",
+    "tier": 1,
+    "category": "ICEBREAKER",
+    "text": "What helps you reset after a busy day?"
+  },
+  {
+    "id": "q49",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You notice a mistake in a group chat. Do you correct it publicly or privately?"
+  },
+  {
+    "id": "q50",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "A plan changes at the last minute. What is the first thing you do?"
+  },
+  {
+    "id": "q51",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Two friends remember the same event differently. How would you handle it?"
+  },
+  {
+    "id": "q52",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You are asked for help when you are already busy. How do you respond?"
+  },
+  {
+    "id": "q53",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You receive a message meant for someone else. What would you do?"
+  },
+  {
+    "id": "q54",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Your phone battery is low and you are expecting an important update. What is your plan?"
+  },
+  {
+    "id": "q55",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "Someone takes credit for work you helped with. What would you say?"
+  },
+  {
+    "id": "q56",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You have to choose quickly with incomplete information. What do you rely on?"
+  },
+  {
+    "id": "q57",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "A teammate goes quiet halfway through a task. What would you do next?"
+  },
+  {
+    "id": "q58",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You promised to be somewhere but will be late. How do you communicate it?"
+  },
+  {
+    "id": "q59",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You disagree with a popular choice. How do you make your case?"
+  },
+  {
+    "id": "q60",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You are not sure you heard someone correctly. What would you ask?"
+  },
+  {
+    "id": "q61",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "What detail would you check before believing a surprising claim?"
+  },
+  {
+    "id": "q62",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "A friend wants a quick opinion on a difficult choice. How do you help?"
+  },
+  {
+    "id": "q63",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You realize you gave someone the wrong detail earlier. What do you do?"
+  },
+  {
+    "id": "q64",
+    "tier": 2,
+    "category": "SCENARIO_PRESSURE",
+    "text": "You need to explain an unfamiliar place over text. Which details matter first?"
+  },
+  {
+    "id": "q65",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Choose one earlier statement and ask its speaker for one missing detail."
+  },
+  {
+    "id": "q66",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Which two statements fit together well, and which detail supports that?"
+  },
+  {
+    "id": "q67",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What answer needs a follow-up before anyone should make a pick?"
+  },
+  {
+    "id": "q68",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Compare two replies. What is one concrete difference in their details?"
+  },
+  {
+    "id": "q69",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Which claim is easiest to verify from the chat alone?"
+  },
+  {
+    "id": "q70",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What detail has stayed consistent for one player so far?"
+  },
+  {
+    "id": "q71",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What statement changed the direction of your suspicion, if any?"
+  },
+  {
+    "id": "q72",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Ask one neutral question that could check a claim without accusing anyone."
+  },
+  {
+    "id": "q73",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What is a reasonable alternative explanation for the most suspicious reply?"
+  },
+  {
+    "id": "q74",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Which answer has the clearest detail, and why is that detail useful?"
+  },
+  {
+    "id": "q75",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What would make you change your mind about your current suspect?"
+  },
+  {
+    "id": "q76",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Find one claim that needs more context rather than a quick judgment."
+  },
+  {
+    "id": "q77",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What question would best test whether a reply was copied or genuinely considered?"
+  },
+  {
+    "id": "q78",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Which player has answered the fewest direct questions? Check the chat first."
+  },
+  {
+    "id": "q79",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "What is one fair reason to wait before making an accusation?"
+  },
+  {
+    "id": "q80",
+    "tier": 3,
+    "category": "CROSS_EXAMINATION",
+    "text": "Summarize the strongest evidence you have, then name what is still uncertain."
   }
 ]
