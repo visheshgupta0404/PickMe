@@ -376,6 +376,8 @@ Work log: Added `endterm content/PickMe End Term Project Report.docx`. The bundl
 
 ### UI and content review — 18 November 2026
 
+WhatsApp passcode follow-up: invite links now carry the passcode in the URL fragment, which is not sent in the page request to the hosting server. The join form pre-fills it alongside the room code while retaining explicit join confirmation. Verified missing passcodes and special-character round trips; client lint, ten tests and production build passed. Previously sent links still require manual passcode entry.
+
 WhatsApp invites and release: published the existing showcase as commit `5af9c81` to production, then added a lobby WhatsApp share action with an encoded join link and room credentials in the message. The join page pre-fills the room code without automatically joining; passcodes stay out of the join URL. Existing copy/paste invites remain compatible. Added invite round-trip and encoding tests; all ten client tests, lint and build passed before the feature release.
 
 Speaking script synchronisation: rewrote the existing `endterm content/AI_SYLLABUS_PPT_PRESENTATION_SLIDES.md` around the current ten slide titles. Added concise page-wise scripts, demo actions, four main course-topic mappings and short viva answers. Removed stale preview descriptions and unsupported algorithm/security claims.
