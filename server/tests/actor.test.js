@@ -17,7 +17,7 @@ test('character memory stays consistent across roles and questions; fallback ans
   assert.notDeepEqual(memory, characterMemory({ ...context, roomId: 'different-room' }));
   const response = generateBotResponse(context);
   assert.ok(response.content.includes(memory.location));
-  assert.ok(response.delayMs >= 1800 && response.delayMs <= 24000);
+  assert.ok(response.delayMs >= 1200 && response.delayMs <= 5000);
   assert.ok(generateBotResponse({ ...context, activeQuestion: { text: 'hello' } }).content.length < 70);
 });
 

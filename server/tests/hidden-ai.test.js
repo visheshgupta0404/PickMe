@@ -49,7 +49,8 @@ test('actor can stay silent, respects directed conversations and has reading del
   assert.equal(planActorTurn({ ...base, content: '@Agent Red where were you?', random: () => 0 }), null);
   assert.equal(planActorTurn({ ...base, content: '@Agent Blue answer me', lastReplyAt: 99000 }), null);
   const plan = planActorTurn({ ...base, content: '@Agent Blue where were you?', random: () => .5 });
-  assert.ok(plan.readingMs >= 1800 && plan.readingMs <= 8000);
+  assert.ok(plan.readingMs >= 350 && plan.readingMs <= 1200);
+  assert.ok(planActorTurn({ ...base, content: 'New round prompt', lastReplyAt: base.now, random: () => .99, roundQuestion: true }));
 });
 
 test('ordinary breakfast questions get a consistent personal answer instead of an alibi', () => {

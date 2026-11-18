@@ -89,9 +89,9 @@ const actorStages = [
     badge: 'Agent Deliberation',
     headline: 'Decide whether to reply',
     desc: 'Check whether someone asked the AI a question and whether it spoke recently.',
-    technical: 'A 12-second cooldown blocks another turn. Direct address permits a reply; otherwise questions use a 55% gate and ordinary ambient chat a 25% gate.',
+    technical: 'Every round question schedules an answer. Chat replies use a 4-second cooldown; direct address permits a reply, while other questions use a 55% gate and ambient chat a 25% gate.',
     minsky: 'Agent policy: rules and random choices decide whether the AI speaks or waits.',
-    formula: 'P(reply) = 1 if addressed; 0.55 for question; 0.25 ambient; 0 during cooldown'
+    formula: 'Round question: scheduled reply | Chat: 4s cooldown, then reply policy'
   },
   {
     title: '3. Recall Persona',
@@ -125,9 +125,9 @@ const actorStages = [
     badge: 'Human Pacing Actuator',
     headline: 'Wait briefly, then send the reply',
     desc: 'Show typing, wait for a short delay and send the answer using the AI’s match name.',
-    technical: 'Reply pacing starts at 1.8s, adds a randomized 0.55–1.45s per word plus up to 2.5s jitter, and caps the planned delay at 24s.',
+    technical: 'Reading takes 0.35–1.2 seconds. Planned composing delay starts at 1.2 seconds, adds 0.08–0.18 seconds per word and up to 0.5 seconds jitter, with a 5-second cap. Provider time can add latency.',
     minsky: 'Agent actions: typing status and chat messages are how the AI acts in the room.',
-    formula: 'Delay = min(24s, 1.8s + words × U(0.55, 1.45)s + U(0, 2.5)s)'
+    formula: 'Compose = min(5s, 1.2s + words × U(0.08, 0.18)s + U(0, 0.5)s)'
   }
 ];
 

@@ -15,6 +15,7 @@ import { evaluateMessageSuspicion } from './services/mlClient.js';
 export const registerSocketHandlers = (io) => {
   const memberships = new Map();
   const busyBots = new Set();
+  const pendingRoundQuestions = new Map();
   const jobs = new Set();
   const ipLimits = new Map();
   const typing = new Map();
@@ -89,9 +90,19 @@ export const registerSocketHandlers = (io) => {
     const timer = setTimeout(() => { jobs.delete(timer); fn(); }, ms);
     jobs.add(timer);
   };
-  const scheduleBot = async (roomId, trigger) => {
+  const finishActorTurn = roomId => {
+    busyBots.delete(roomId);
+    stopActorTyping(roomId);
+    const pending = pendingRoundQuestions.get(roomId);
+    pendingRoundQuestions.delete(roomId);
+    if (pending) void scheduleBot(roomId, pending, true);
+  };
+  const scheduleBot = async (roomId, trigger, roundQuestion = false) => {
     const key = roomId;
-    if (busyBots.has(key)) return; // at most one generation pipeline per room
+    if (busyBots.has(key)) {
+      if (roundQuestion) pendingRoundQuestions.set(roomId, trigger);
+      return;
+    }
     const room = findActiveRoom(roomId);
     if (room?.status !== RoomStatus.IN_PROGRESS || connectedMembers(roomId).length === 0) return;
     const bots = room.suspects.filter(s => s.isBot && !s.isCleared);
@@ -99,25 +110,26 @@ export const registerSocketHandlers = (io) => {
     const bot = bots.find(b => lower.includes(publicPlayer(room, b).name.toLowerCase())) || bots[Math.floor(Math.random() * bots.length)];
     if (!bot) return;
     const identity = publicPlayer(room, bot);
-    const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0 });
+    const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0, roundQuestion });
     if (!plan) return;
     busyBots.add(key);
     const turnStartedAt = Date.now();
+    const turnRound = room.currentRound;
     const valid = () => {
       const current = findActiveRoom(roomId);
-      return current === room && current.status === RoomStatus.IN_PROGRESS &&
+      return current === room && current.currentRound === turnRound && current.status === RoomStatus.IN_PROGRESS &&
         current.suspects.some(s => s.id === bot.id && !s.isCleared) && connectedMembers(roomId).length > 0;
     };
     try {
       await new Promise(resolve => defer(resolve, plan.readingMs));
-      if (!valid()) { busyBots.delete(key); return; }
+      if (!valid()) { finishActorTurn(roomId); return; }
       const response = await generateActorResponse({
         roomId: room.id, botId: identity.id, botName: identity.name, personalityId: bot.personalityId,
         isTheHiddenOne: bot.id === room.hiddenOneId,
         activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: getRoom(roomId).messages,
         participants: room.suspects.map(player => publicPlayer(room, player)),
       });
-      if (!valid()) { busyBots.delete(key); stopActorTyping(roomId); return; }
+      if (!valid()) { finishActorTurn(roomId); return; }
       typing.set(`actor:${roomId}`, { roomId, playerId: bot.id, until: Date.now() + 60000 });
       broadcastTyping(roomId);
       defer(async () => {
@@ -138,14 +150,13 @@ export const registerSocketHandlers = (io) => {
           room.actorLastReplyAt = Date.now();
           persistRooms();
           await flushRoomStore();
-          if (updated) { io.to(roomId).emit('chat:message', updated.messages.find(m => m.id === id)); broadcast(roomId); }
+          if (updated) { io.to(roomId).emit('actor:status', { available: true }); io.to(roomId).emit('chat:message', updated.messages.find(m => m.id === id)); broadcast(roomId); }
         } catch (error) {
           console.error('Bot reply failed:', error.message);
-        } finally { busyBots.delete(key); stopActorTyping(roomId); }
+        } finally { finishActorTurn(roomId); }
       }, response.delayMs);
     } catch (error) {
-      busyBots.delete(key);
-      stopActorTyping(roomId);
+      finishActorTurn(roomId);
       io.to(roomId).emit('actor:status', { available: false, message: 'AI dialogue is temporarily unavailable or its free-tier limit was reached. Human chat remains available.' });
       console.error('Actor failed:', error.message);
     }
@@ -163,6 +174,7 @@ export const registerSocketHandlers = (io) => {
         if (room.status === RoomStatus.IN_PROGRESS && room.roundEndsAt <= Date.now()) {
           advanceNextRound(room.id);
           broadcast(room.id);
+          void scheduleBot(room.id, { content: room.activeQuestion.text }, true);
         }
       }
       for (const [ip, limit] of ipLimits) if (Date.now() - limit.at > 60000) ipLimits.delete(ip);
@@ -245,6 +257,7 @@ export const registerSocketHandlers = (io) => {
       syncIdentities(roomId);
       io.to(room.id).emit('game:started', room);
       broadcast(room.id);
+      void scheduleBot(room.id, { content: room.activeQuestion.text }, true);
       return { room };
     });
     handle('game:advance_round', ({ roomId }) => {
@@ -252,6 +265,7 @@ export const registerSocketHandlers = (io) => {
       if (room.timeLeft > 0) throw new Error('The server advances rounds when the timer expires.');
       const updated = advanceNextRound(room.id);
       broadcast(room.id);
+      if (updated) void scheduleBot(room.id, { content: updated.activeQuestion.text }, true);
       return { room: updated };
     });
     handle('game:pick', ({ roomId, suspectId }) => {

@@ -18,7 +18,7 @@ export const characterMemory = context => {
     carryItem: ['headphones', 'a water bottle', 'my charger', 'a notebook', 'mints', 'a pen'][hash[8] % 6],
     routine: ['checking messages', 'getting some water', 'making tea', 'putting on music', 'looking out the window', 'stretching for a minute'][hash[9] % 6] };
 };
-const pacing = content => Math.min(24000, 1800 + content.split(/\s+/).length * (550 + Math.random() * 900) + Math.random() * 2500);
+const pacing = content => Math.min(5000, 1200 + content.split(/\s+/).length * (80 + Math.random() * 100) + Math.random() * 500);
 const latestPlayerText = context => {
   const messages = context.recentMessages || [];
   const latest = [...messages].reverse().find(message => message.senderId && message.senderId !== context.botId && !message.isSystem);
