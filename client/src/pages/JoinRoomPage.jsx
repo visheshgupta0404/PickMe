@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { getInviteRoom } from '../services/roomInvite';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { NameGenerator } from '../components/NameGenerator';
@@ -7,6 +8,7 @@ import { ArrowLeft, Play, AlertTriangle } from 'lucide-react';
 
 export const JoinRoomPage = () => {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const {
     userName,
     setUserName,
@@ -16,7 +18,7 @@ export const JoinRoomPage = () => {
     joinRoom
   } = useGame();
 
-  const [joinRoomId, setJoinRoomId] = useState('');
+  const [joinRoomId, setJoinRoomId] = useState(() => getInviteRoom(search));
   const [joinPasscode, setJoinPasscode] = useState('');
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState('');

@@ -1,4 +1,5 @@
 import { ChatSafetyControls } from '../components/ChatSafetyControls';
+import { createRoomInvite } from '../services/roomInvite';
 import React, { useState, useEffect, startTransition } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -165,6 +166,15 @@ export const LobbyPage = () => {
             {copied ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
             <span>{copied ? 'INVITE COPIED!' : 'COPY ROOM INVITE'}</span>
           </button>
+
+          <a
+            href={createRoomInvite(window.location.origin, roomId, roomPassword).whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-3 rounded-xl font-mono text-xs font-bold border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 transition-colors inline-flex items-center gap-2 shadow-sm"
+          >
+            <MessageSquare size={16} /> Share on WhatsApp
+          </a>
 
           <button
             type="button"
