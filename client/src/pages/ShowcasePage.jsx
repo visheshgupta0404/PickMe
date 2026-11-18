@@ -107,9 +107,9 @@ const actorStages = [
     badge: 'Generative AI',
     headline: 'Ask the language model for a reply',
     desc: 'Send the persona and recent chat to a hosted language model. It writes a short answer.',
-    technical: 'The request uses temperature 0.7 and max_tokens 160. Instructions prefer simple English, usually 2–20 words, with occasional explanations up to 45 words.',
+    technical: 'The request uses temperature 0.7 and max_tokens 80. Replies use simple English, usually one sentence of 4–12 words, with an 18-word maximum.',
     minsky: 'Generative AI: a language model creates text from instructions and conversation context. We use a hosted model; we do not train it.',
-    formula: 'max_tokens = 160 | temperature = 0.7 | timeout bounded by configuration'
+    formula: 'max_tokens = 80 | maximum 18 words | temperature = 0.7'
   },
   {
     title: '5. Validate',
@@ -125,9 +125,9 @@ const actorStages = [
     badge: 'Human Pacing Actuator',
     headline: 'Wait briefly, then send the reply',
     desc: 'Show typing, wait for a short delay and send the answer using the AI’s match name.',
-    technical: 'Reading takes 0.35–1.2 seconds. Planned composing delay starts at 1.2 seconds, adds 0.08–0.18 seconds per word and up to 0.5 seconds jitter, with a 5-second cap. Provider time can add latency.',
+    technical: 'Round answers target 30–60% of the available round window, reserving time before the deadline. Short follow-ups use a smaller delay. Typing appears briefly before delivery.',
     minsky: 'Agent actions: typing status and chat messages are how the AI acts in the room.',
-    formula: 'Compose = min(5s, 1.2s + words × U(0.08, 0.18)s + U(0, 0.5)s)'
+    formula: 'Round answer target = remaining round time × U(0.30, 0.60)'
   }
 ];
 

@@ -16,6 +16,7 @@ export const registerSocketHandlers = (io) => {
   const memberships = new Map();
   const busyBots = new Set();
   const pendingRoundQuestions = new Map();
+  const actorWaits = new Map();
   const jobs = new Set();
   const ipLimits = new Map();
   const typing = new Map();
@@ -86,10 +87,6 @@ export const registerSocketHandlers = (io) => {
     if (host && findActiveRoom(roomId).hostPlayerId !== e.playerId) throw new Error('Only the room host can perform this action.');
     return { e, room };
   };
-  const defer = (fn, ms) => {
-    const timer = setTimeout(() => { jobs.delete(timer); fn(); }, ms);
-    jobs.add(timer);
-  };
   const finishActorTurn = roomId => {
     busyBots.delete(roomId);
     stopActorTyping(roomId);
@@ -97,10 +94,19 @@ export const registerSocketHandlers = (io) => {
     pendingRoundQuestions.delete(roomId);
     if (pending) void scheduleBot(roomId, pending, true);
   };
+  const waitForActor = (roomId, ms) => new Promise(resolve => {
+    const done = () => {
+      clearTimeout(timer); jobs.delete(timer);
+      if (actorWaits.get(roomId) === done) actorWaits.delete(roomId);
+      resolve();
+    };
+    const timer = setTimeout(done, Math.max(0, ms));
+    jobs.add(timer); actorWaits.set(roomId, done);
+  });
   const scheduleBot = async (roomId, trigger, roundQuestion = false) => {
     const key = roomId;
     if (busyBots.has(key)) {
-      if (roundQuestion) pendingRoundQuestions.set(roomId, trigger);
+      if (roundQuestion) { pendingRoundQuestions.set(roomId, trigger); actorWaits.get(roomId)?.(); }
       return;
     }
     const room = findActiveRoom(roomId);
@@ -110,30 +116,35 @@ export const registerSocketHandlers = (io) => {
     const bot = bots.find(b => lower.includes(publicPlayer(room, b).name.toLowerCase())) || bots[Math.floor(Math.random() * bots.length)];
     if (!bot) return;
     const identity = publicPlayer(room, bot);
-    const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0, roundQuestion });
+    const plan = planActorTurn({ content: trigger.content, botName: identity.name, participants: room.suspects.map(p => publicPlayer(room, p)), now: Date.now(), lastReplyAt: room.actorLastReplyAt || 0, roundQuestion, roundEndsAt: room.roundEndsAt });
     if (!plan) return;
     busyBots.add(key);
     const turnStartedAt = Date.now();
     const turnRound = room.currentRound;
     const valid = () => {
       const current = findActiveRoom(roomId);
-      return current === room && current.currentRound === turnRound && current.status === RoomStatus.IN_PROGRESS &&
+      return current === room && current.currentRound === turnRound && Date.now() < current.roundEndsAt && current.status === RoomStatus.IN_PROGRESS &&
         current.suspects.some(s => s.id === bot.id && !s.isCleared) && connectedMembers(roomId).length > 0;
     };
     try {
-      await new Promise(resolve => defer(resolve, plan.readingMs));
-      if (!valid()) { finishActorTurn(roomId); return; }
+      await waitForActor(roomId, plan.readingMs);
+      if (!valid()) return;
       const response = await generateActorResponse({
         roomId: room.id, botId: identity.id, botName: identity.name, personalityId: bot.personalityId,
         isTheHiddenOne: bot.id === room.hiddenOneId,
+        replyDeadlineAt: room.roundEndsAt,
         activeQuestion: { ...room.activeQuestion, text: trigger.content }, recentMessages: getRoom(roomId).messages,
         participants: room.suspects.map(player => publicPlayer(room, player)),
       });
-      if (!valid()) { finishActorTurn(roomId); return; }
+      if (!valid()) return;
+      const deliveryDelay = Math.max(0, Math.min(room.roundEndsAt - Date.now() - 3500,
+        Math.max(response.delayMs, turnStartedAt + plan.replyAfterMs - Date.now())));
+      // Show typing only shortly before delivery, not throughout the thinking pause.
+      await waitForActor(roomId, Math.max(0, deliveryDelay - 1500));
+      if (!valid()) return;
       typing.set(`actor:${roomId}`, { roomId, playerId: bot.id, until: Date.now() + 60000 });
       broadcastTyping(roomId);
-      defer(async () => {
-        try {
+      await waitForActor(roomId, Math.min(1500, deliveryDelay));
           if (!valid()) return;
           const responseTimeSec = Math.max(.4, Math.min(300, (Date.now() - turnStartedAt) / 1000));
           const result = await evaluateMessageSuspicion({ message: response.content,
@@ -151,15 +162,10 @@ export const registerSocketHandlers = (io) => {
           persistRooms();
           await flushRoomStore();
           if (updated) { io.to(roomId).emit('actor:status', { available: true }); io.to(roomId).emit('chat:message', updated.messages.find(m => m.id === id)); broadcast(roomId); }
-        } catch (error) {
-          console.error('Bot reply failed:', error.message);
-        } finally { finishActorTurn(roomId); }
-      }, response.delayMs);
     } catch (error) {
-      finishActorTurn(roomId);
       io.to(roomId).emit('actor:status', { available: false, message: 'AI dialogue is temporarily unavailable or its free-tier limit was reached. Human chat remains available.' });
       console.error('Actor failed:', error.message);
-    }
+    } finally { finishActorTurn(roomId); }
   };
 
   // Server owns the round clock, including when the host is disconnected.

@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { registerSocketHandlers } from '../src/socketHandlers.js';
 import { findActiveRoom } from '../src/services/gameEngine.js';
 
-test('actor answers new round questions without human chat, including a round change during a pending turn', { timeout: 25000 }, async () => {
+test('actor answers new round questions without human chat, including a round change during a pending turn', { timeout: 35000 }, async () => {
   const old = process.env.ACTOR_REQUIRE_LLM;
   const oldUrl = process.env.ACTOR_API_URL;
   process.env.ACTOR_REQUIRE_LLM = 'false';
@@ -25,18 +25,20 @@ test('actor answers new round questions without human chat, including a round ch
     assert.equal(created.success,true);
     await call(guest,'room:join',{roomId:created.room.id,player:{name:'Guest'}});
     const botMessage=()=>new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{host.off('chat:message',receive);reject(new Error('No automatic actor answer'));},10000);
+      const timer=setTimeout(()=>{host.off('chat:message',receive);reject(new Error('No automatic actor answer'));},14000);
       const receive=message=>{if(!message.isSystem){clearTimeout(timer);host.off('chat:message',receive);resolve(message);}};
       host.on('chat:message',receive);
     });
     const reply=botMessage();
     assert.equal((await call(host,'game:start',{roomId:created.room.id})).success,true);
     const room=findActiveRoom(created.room.id);
+    room.startingTimer=15;
     // The first turn is pending. Queue the next question and invalidate the old reply.
     room.roundEndsAt=Date.now()-1;
     const message=await reply;
     assert.equal(room.currentRound,2);
     assert.ok(message.content);
+    assert.ok(message.content.split(/\s+/).length<=18);
     assert.equal(room.messages.filter(m=>!m.isSystem).length,1);
     const next=botMessage();
     room.roundEndsAt=Date.now()-1;
