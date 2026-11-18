@@ -383,7 +383,7 @@ export function ShowcasePage() {
                     {peasMatrix.map(row => (
                       <tr key={row.agent}>
                         <td>
-                          <span className="sc-peas-badge">{row.badge}</span><br />
+                          <span className="sc-peas-badge">{row.badge}</span>
                           <strong className="sc-peas-agent-name">{row.agent}</strong>
                           <div className="sc-peas-agent-role">{row.role}</div>
                         </td>

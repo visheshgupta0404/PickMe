@@ -376,6 +376,8 @@ Work log: Added `endterm content/PickMe End Term Project Report.docx`. The bundl
 
 ### UI and content review — 18 November 2026
 
+Projector readability follow-up: confirmed GitHub and production matched `550617c`, then enlarged slide 2 overview text and labels and slide 3 PEAS cells, agent names and environment descriptions. The PEAS table now uses its available height instead of leaving blank space below small rows. Changes are scoped to slides 2–3 with short-screen and mobile adjustments.
+
 WhatsApp passcode follow-up: invite links now carry the passcode in the URL fragment, which is not sent in the page request to the hosting server. The join form pre-fills it alongside the room code while retaining explicit join confirmation. Verified missing passcodes and special-character round trips; client lint, ten tests and production build passed. Previously sent links still require manual passcode entry.
 
 WhatsApp invites and release: published the existing showcase as commit `5af9c81` to production, then added a lobby WhatsApp share action with an encoded join link and room credentials in the message. The join page pre-fills the room code without automatically joining; passcodes stay out of the join URL. Existing copy/paste invites remain compatible. Added invite round-trip and encoding tests; all ten client tests, lint and build passed before the feature release.
