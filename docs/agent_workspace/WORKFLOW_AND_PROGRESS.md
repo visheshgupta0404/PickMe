@@ -1,5 +1,40 @@
 # WORKFLOW_AND_PROGRESS.md — Project Tracking & Work Log
 
+## 10-Slide Non-Scrollable Light Showcase & Professional Redesign — 17 November 2026
+
+- Converted `/showcase` into a non-scrollable, fixed-viewport 10-slide presentation fitting standard screen resolutions without vertical scrolling.
+- Replaced all childish artwork (forest-spirits) with sleek, tactical operative indicators and terminal inspectors.
+- Formally linked AI syllabus concepts: Dynamic CSP formulation ($\langle X, D, C \rangle$, linear constraint functions, Fisher-Yates scheduling), Search-space hypothesis pruning ($S \leftarrow S \setminus \{x\}$), Minsky's Frame Theory, and Supervised Logistic Regression.
+- Retained the prominent PEAS Multi-Agent table on Slide 4.
+- Synchronized the 10-slide PowerPoint presentation `endterm content/PickMe_AI_Syllabus_Presentation.pptx` and the companion guide `endterm content/AI_SYLLABUS_PPT_PRESENTATION_SLIDES.md`.
+
+## PPT Presentation Deck & Syllabus Linkage — 17 November 2026
+
+- Generated 16:9 widescreen PowerPoint presentation `endterm content/PickMe_AI_Syllabus_Presentation.pptx` linking CSE3705 syllabus topics directly to PickMe.
+- Emphasized heavily-used topics: Turing Test & Acting Humanly (Unit 1), PEAS Multi-Agent Systems (Unit 5), Dynamic CSPs (Unit 3), State Space & Pruning (Units 2 & 4), Discriminative ML Classifier (Units 6 & 5), and Responsible LLM Prompt Engineering (Units 8 & 9).
+- Embedded speaker notes into every slide of the presentation.
+- Authored companion presentation guide `endterm content/AI_SYLLABUS_PPT_PRESENTATION_SLIDES.md` with slide-by-slide presenter scripts and defense guidance.
+
+## Interactive faculty showcase — 17 November 2026
+
+### Presentation redesign
+
+- Reworked `/showcase` into a light, game-themed chapter presentation: BRIEF, INTEL, LOADOUT, FLOW, ACTOR, DETECTIVE, PRESSURE, THE PICK and DEBRIEF.
+- Embedded actual home/setup interfaces and reused original project avatar artwork. Added an animated workflow with timer, victory and defeat branches, a selectable Actor policy trace, and a round/tier slider.
+- Removed manually invented ML example scores. The Detective chapter now explains the actual eight-feature pipeline and inference formula. The pick exercise is explicitly labelled as a prepared local simulation with a fixed AI, not a live multiplayer match.
+- Client lint and production build passed. Browser review confirmed the light layout, loaded home preview, chapter navigation and wrong-pick clearing/strike decrement. Additional terminal branches are implemented but were not fully browser-verified during this revision.
+
+- [x] Added the interactive `/showcase` route for the faculty presentation: keyboard slide navigation, full-screen control, system architecture, implemented-versus-theory AI concepts, an interactive statement-pattern score explanation, a single-presenter match walkthrough, and a six-minute demo script.
+- [x] Kept the academic claims aligned to the actual implementation: FSM, constraint-based control, Fisher-Yates randomization, NLP feature extraction, Logistic Regression, rule explanations, Actor/Detective separation, and responsible-AI limits.
+- [x] Verified the route in the local browser and completed client lint and production build checks. The presentation can be opened at `http://127.0.0.1:5173/showcase` while the client development server is running.
+
+## End-term Comprehensive Guide & Syllabus Mapping — 16 November 2026
+
+- Authored `endterm content/COMPLETE_PROJECT_GUIDE_AND_AI_SYLLABUS.md` to provide an accessible, crystal-clear explanation of PickMe.
+- Included full end-to-end game walkthrough, system architecture diagrams, and concrete gameplay, prompt-engineering, and ML math calculation examples.
+- Mapped all 9 CSE3705 Artificial Intelligence syllabus units (Turing Test, FSM/Search, CSP dynamic constraints, Knowledge Representation frames, PEAS Agents & Expert Systems, Generative AI Duality, GANs/VAEs theory vs practice, Transformer Self-Attention, LLM Prompt Engineering & Responsible AI).
+- Added faculty viva preparation cheat-sheet and codebase navigator for evaluation readiness.
+
 ## Public branding update — 2 November 2026
 
 Removed the Beta badge from navigation, Beta footer wording and the Public beta homepage prefix at the user's request. Removed unused badge styling and renamed the homepage note class. Source search confirms no Beta text remains in the frontend. Client lint and production build passed. This frontend-only release uses the existing Vercel Git integration; no backend or ML redeployment is needed.
@@ -329,3 +364,55 @@ Work log: This pass improves repeat variety and reduces misleading heuristic sig
 - [x] Clearly distinguish implemented algorithms from theoretical or proposed topics such as A*, GANs, VAEs and Transformer training.
 
 Work log: Added `endterm content/PICKME_AI_ALGORITHMS_AND_PROJECT_EXPLANATION.md` for the end-term presentation. It documents actual project behavior only and is designed to prevent overclaiming course topics that are not implemented.
+
+## End-term faculty report — 3 November 2026
+
+- [x] Create a Word report covering the implemented project work, end-to-end workflow flowchart, course-algorithm mapping, ML explanation, three next improvements, demo flow and stated limitations.
+- [x] Structurally verify document title, paragraph and table content after generation.
+
+Work log: Added `endterm content/PickMe End Term Project Report.docx`. The bundled document renderer could not run because this environment has no bundled LibreOffice executable; the report was structurally checked with the bundled Python DOCX runtime. Visual Word/LibreOffice review remains recommended before printing.
+
+## End-term Coursework Presentation & Web Showcase Milestone — 17 November 2026
+
+### UI and content review — 18 November 2026
+
+Speaking script synchronisation: rewrote the existing `endterm content/AI_SYLLABUS_PPT_PRESENTATION_SLIDES.md` around the current ten slide titles. Added concise page-wise scripts, demo actions, four main course-topic mappings and short viva answers. Removed stale preview descriptions and unsupported algorithm/security claims.
+
+Presentation refinement: removed the proposed presenter-guidance callouts following user feedback. Simplified the main slide text and course-topic descriptions directly, corrected the Actor validation guarantee, and replaced stretched panel layouts with content-sized cards and consistent spacing. Client lint and production build passed.
+
+Local startup launcher: Added root `Start PickMe.cmd` backed by `scripts/start-local.ps1`. It starts the frontend, backend and ML service in hidden processes, reuses healthy services, checks readiness, writes startup logs under `tmp/service-logs`, and opens the game and showcase. Started all three locally and verified their HTTP health endpoints; repeated startup to confirm existing processes are reused.
+
+- [x] Use the DEBRIEF slide as the spacing reference; add balanced overview cards, fuller project context and consistent light-theme margins across the deck.
+- [x] Replace preview iframes with captured project screenshots and retain links to the working game; support direct slide links via `?slide=1` through `?slide=10`.
+- [x] Audit presentation claims against the Actor service, feature extractor and stored classifier. Correct reply gates, pacing, measured sample features, score explanation and efficiency formula; remove unsupported security and algorithm claims.
+- [x] Visually review all ten slides at 1440×900 and check the narrow-screen layout; add stacked layouts, constrained grid widths and reduced-motion support.
+- [x] Run client lint and production build successfully.
+
+Work log: Revised the existing web showcase to improve content density and visual consistency while keeping examples grounded in the actual implementation. The classifier slide explicitly identifies its small evaluation dataset and treats suspicion as a clue.
+
+- [x] Restored authentic PickMe light-theme design system (`#f6f4ef`, `#cf3156`, clean borders and shadows) in `client/src/pages/ShowcasePage.jsx` and `client/src/pages/showcase.css`.
+- [x] Retained all dynamic interactive features: live browser iframes (`/` and `/create`), 6-step flow animator with auto-play, 6-step actor pipeline with live typing indicator, dynamic round slider dial with real-time CSP constraint calculation, 3D tilted question card deck, and interactive suspect elimination simulator (pruning candidates from 4 → 3 → 2 with strike deductions).
+- [x] Removed all childish avatar illustrations (`forest-spirits.png`); replaced with tactical Lucide SVG icons (`Bot`, `User`, `UserCheck`, `Shield`).
+- [x] Added prominent 4-agent PEAS Framework Table (Actor AI, Detective AI, Game Engine, Human Operative) alongside agent taxonomy tags.
+- [x] Structured strictly into 10 non-scrollable presentation slides designed for live presentation via keyboard arrows (`←` / `→`) and full-screen mode.
+- [x] Verified zero JSX/esbuild syntax errors, clean Vite production build (0 errors in 4.00s), 8/8 client unit tests passed, 22/22 server tests passed.
+
+Work log: Fixed the broken presentation compilation error caused by raw LaTeX curly braces and restored the complete, high-fidelity PickMe UI with all dynamic and interactive features intact. Replaced childish images with sleek tactical agent badges. Structured into exactly 10 full-screen non-scrollable presentation slides with arrow-key navigation for the course evaluation viva. All tests pass cleanly.
+
+Layout & Overlap Hardening (17 November 2026):
+- Excluded global Game `<Navbar />` and footer from mounting on `/showcase` route in `App.jsx`, permanently eliminating top navbar overlap.
+- Fixed Slide 1 live home preview loading: removed `loading="lazy"`, made `.sc-split` fill container height, and calculated live scaling based on available viewport so scale is always active.
+- Fixed Preview div width: constrained outer `.sc-preview` frame dynamically to match the 1.6:1 aspect ratio of the scaled web interface, eliminating extra side space on Slide 1 & Slide 2.
+- Fixed Slide 3 PEAS table overlap: placed table and Taxonomy cards into strict non-overlapping CSS grid rows (`minmax(0, 1fr) auto auto`) with compact padding and sticky table headers. Production build clean in 4.40s.
+
+Rich Content & Telemetry Expansion for Slides 5, 6, 7 & 9 (17 November 2026):
+- Slide 5 (FLOW): Expanded all 6 stages into comprehensive objects with operational descriptions, Game Engine Invariants, and AI Syllabus principles. Added mathematical CSP scaling formula and efficiency calculation to the bottom branches.
+- Slide 6 (ACTOR): Expanded all 6 pipeline stages into rich models with explicit architectural mechanisms, Minsky Frame Theory representations, and mathematical rules / probability formulas. Added structured subcards and rule pills.
+- Slide 7 (DETECTIVE): Upgraded 01 Observations with live measured telemetry (latency delta, length, uppercase ratio); upgraded 02 Features to display all 8 extracted values with significance; upgraded 03 Inference to show full Logistic Regression dot product, Sigmoid activation, score calibration, and a 3-pillar explainability bar.
+- Slide 9 (THE PICK): Upgraded 4 suspect cards into forensic dossiers with polygraph gauges (LOW/MED/HIGH) and interrogated alibis; added live search-space pruning telemetry (|S| candidates, branch elimination count, efficiency score formula). Clean build in 5.35s; 8/8 tests passed.
+
+Syllabus Presentation Slides & Viva Script Synchronization (17 November 2026):
+- Fully rewritten `endterm content/AI_SYLLABUS_PPT_PRESENTATION_SLIDES.md` to achieve 100% 1-to-1 synchronization with the interactive web deck at `/showcase` (`ShowcasePage.jsx`).
+- Re-indexed all 10 slides in exact order: 01 BRIEF, 02 INTEL, 03 PEAS, 04 LOADOUT, 05 FLOW, 06 ACTOR, 07 DETECTIVE, 08 PRESSURE, 09 THE PICK, 10 DEBRIEF.
+- Transcribed all exact component structures, case file codes, visual layout blueprints, mathematical formulas (CSP scaling, Minsky Frame hashing, Sigmoid Logistic Regression, Hypothesis Pruning), empirical metrics, and source file mappings.
+- Authored comprehensive 1 to 1.5-minute viva defense scripts for each slide tailored for confident oral presentation during the CSE3705 evaluation.

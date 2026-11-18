@@ -9,7 +9,7 @@ export function RouteExperience() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('main-content')?.focus({ preventScroll: true });
-    const titles = { '/': 'Find the hidden AI', '/create': 'Create a room', '/join': 'Join a room', '/lobby': 'Waiting room', '/chamber': 'Your match', '/debrief': 'Match results', '/rules': 'How to play', '/privacy': 'Privacy and safety' };
+    const titles = { '/': 'Find the hidden AI', '/create': 'Create a room', '/join': 'Join a room', '/lobby': 'Waiting room', '/chamber': 'Your match', '/debrief': 'Match results', '/rules': 'How to play', '/privacy': 'Privacy and safety', '/showcase': 'AI project showcase' };
     document.title = `${titles[pathname] || 'Page not found'} · PickMe`;
   }, [pathname]);
   return null;
