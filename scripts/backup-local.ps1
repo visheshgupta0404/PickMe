@@ -9,9 +9,10 @@ if ($backupRoot.StartsWith($sourceRoot + '\', [StringComparison]::OrdinalIgnoreC
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 & icacls.exe $backupRoot /inheritance:r /grant:r "*$($sid):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Could not restrict backup permissions.' }
+$copyLog = Join-Path $backupRoot 'copy.log'
 & robocopy.exe $sourceRoot $snapshot /E /XJ /R:1 /W:1 /NFL /NDL /NP `
     /XD node_modules .git __pycache__ .pytest_cache .venv venv env dist build (Join-Path $sourceRoot 'tmp') `
-    /XF '*.pyc' /LOG:(Join-Path $backupRoot 'copy.log') | Out-Null
+    /XF '*.pyc' "/LOG:$copyLog" | Out-Null
 if ($LASTEXITCODE -ge 8) { throw 'Project snapshot copy failed. Review copy.log.' }
 # Keep standalone diagnostic scripts and captures, but not disposable browser-profile caches.
 $localTmp = Join-Path $sourceRoot 'tmp'

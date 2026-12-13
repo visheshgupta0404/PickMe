@@ -376,6 +376,15 @@ Work log: Added `endterm content/PickMe End Term Project Report.docx`. The bundl
 
 ### UI and content review — 18 November 2026
 
+## Local removal readiness — 14 December 2026
+
+- [x] Compare local main with origin and publish previously local-only final report, course explanation notes, report assets and reproducible builder.
+- [x] Keep credentials, temporary browser profiles and private local configuration out of GitHub; mark report/media formats as binary to prevent Windows line-ending conversion.
+- [x] Add a private backup script that saves source, ignored environment files, reports, local data, standalone diagnostics and the old detached worktree outside the project folder.
+- [x] Verify copied files and every ZIP entry using SHA-256; preserve and verify main and detached-worktree Git history bundles.
+
+Work log: The private backup is stored under `C:\Users\lenovo\PickMe Backups`, outside the deletable project. Its RESTORE.txt describes GitHub and offline recovery and dependency reinstallation. Disposable dependency/build/browser caches are excluded. The backup contains local credentials, not exports of hosting-only secrets or the hosted database. No original project files were deleted.
+
 Timed concise Actor release verified: commit `94bf298` deployed successfully on Render (`dep-dbuoentckfvc73cql2e0`). A separate two-client production room received a five-word round-one answer after 17.5 seconds of a 45-second round and a nine-word round-two answer after 24.4 seconds of that round. No player chat was required; both clients left after verification. Handed database ownership from only the validated prior engine session to the replacement; no room data deleted.
 
 Actor pacing refinement: round-question answers now target a random 30–60% of the remaining round window instead of answering immediately. Generation reserves deadline headroom; waits can be interrupted by a new round, and typing is shown only shortly before delivery. Follow-up chat retains a shorter delay. Reduced provider output allowance to 80 tokens, requested 4–12 words and enforced an 18-word cap for generated and scripted replies. Added timing-bound and length tests; server suite: 25 passed, 1 isolated PostgreSQL check skipped.
