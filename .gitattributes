@@ -1,0 +1,7 @@
+# Keep reports and media byte-for-byte intact on Windows checkouts.
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.jpeg binary

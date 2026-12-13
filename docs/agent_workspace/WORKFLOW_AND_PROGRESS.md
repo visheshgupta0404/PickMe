@@ -376,6 +376,8 @@ Work log: Added `endterm content/PickMe End Term Project Report.docx`. The bundl
 
 ### UI and content review — 18 November 2026
 
+Timed concise Actor release verified: commit `94bf298` deployed successfully on Render (`dep-dbuoentckfvc73cql2e0`). A separate two-client production room received a five-word round-one answer after 17.5 seconds of a 45-second round and a nine-word round-two answer after 24.4 seconds of that round. No player chat was required; both clients left after verification. Handed database ownership from only the validated prior engine session to the replacement; no room data deleted.
+
 Actor pacing refinement: round-question answers now target a random 30–60% of the remaining round window instead of answering immediately. Generation reserves deadline headroom; waits can be interrupted by a new round, and typing is shown only shortly before delivery. Follow-up chat retains a shorter delay. Reduced provider output allowance to 80 tokens, requested 4–12 words and enforced an 18-word cap for generated and scripted replies. Added timing-bound and length tests; server suite: 25 passed, 1 isolated PostgreSQL check skipped.
 
 Production Actor release follow-through: deployed commit `526365d` on Render as `dep-dbuo7u8jo6nc73amofm0` and observed Deploy succeeded / Live. Initial overlapping deployments stalled on single-engine ownership. Used a service stop/resume and then released only the positively identified prior engine database session during the final handover; did not delete rooms or alter classifier/provider configuration. Production readiness returned true. A dedicated two-client production room received automatic Actor answers in rounds 1 and 2 without player chat (first response about 4.6 seconds; second about 6 seconds after round transition), and test clients left afterward.
@@ -430,3 +432,7 @@ Syllabus Presentation Slides & Viva Script Synchronization (17 November 2026):
 - Re-indexed all 10 slides in exact order: 01 BRIEF, 02 INTEL, 03 PEAS, 04 LOADOUT, 05 FLOW, 06 ACTOR, 07 DETECTIVE, 08 PRESSURE, 09 THE PICK, 10 DEBRIEF.
 - Transcribed all exact component structures, case file codes, visual layout blueprints, mathematical formulas (CSP scaling, Minsky Frame hashing, Sigmoid Logistic Regression, Hypothesis Pruning), empirical metrics, and source file mappings.
 - Authored comprehensive 1 to 1.5-minute viva defense scripts for each slide tailored for confident oral presentation during the CSE3705 evaluation.
+
+Dedicated AI Syllabus Explanatory Document Creation (18 November 2026):
+- Created `endterm content/AI_SYLLABUS_TOPICS_EXPLAINED.md`: A comprehensive, standalone guide breaking down all AI syllabus topics utilized in PickMe.
+- Covers 12 core sections: Social Turing Test, 4-Agent PEAS Framework, Environment Taxonomy, Minsky's Frame Theory & Deductive Reasoning, Dynamic CSPs & Fisher-Yates Fair Scheduling, FSM State-Space & Hypothesis Search Pruning, 8-D Linguistic Feature Extraction & Supervised Logistic Regression, Generative vs. Discriminative Duality (Conceptual GAN), Transformer Self-Attention Budgeting ($\mathcal{O}(N^2)$ mitigation), Responsible AI & Prompt Injection Guardrails, Academic Integrity Matrix (Implemented vs. Theory), and Course Outcomes (CO1–CO3) fulfillment with a viva Q&A cheat sheet.

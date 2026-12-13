@@ -67,3 +67,9 @@ actor-evaluation*.json
 rooms-backup*.json
 .vercel/
 .neon
+
+# Generated browser profiles, test output and private diagnostics
+tmp/
+.pytest_cache/
+.env.*
+!.env.example
