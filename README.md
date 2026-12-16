@@ -20,6 +20,11 @@
    - Zero strikes left: you lose and the AI is revealed.
 4. An experimental **ML suspicion meter** scores each answer as an extra clue.
 
+<p align="center">
+<img src="docs/screenshots/create-room-dark.png" width="49%" alt="Host a new room" />
+<img src="docs/screenshots/rules-dark.png" width="49%" alt="How to play" />
+</p>
+
 ## Architecture
 
 | Part | Stack | What it does |
