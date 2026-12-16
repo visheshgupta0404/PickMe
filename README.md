@@ -2,7 +2,11 @@
 
 **Find the AI hiding among humans.** PickMe is a real-time multiplayer social deduction game. Every match has exactly one hidden AI player answering questions through a language model, and everyone else is human. Interrogate the suspects, compare their answers and accuse the infiltrator before your strikes run out.
 
-[Play it live](https://pickme-sand.vercel.app)
+[![Release checks](https://github.com/visheshgupta0404/PickMe/actions/workflows/release-checks.yml/badge.svg)](https://github.com/visheshgupta0404/PickMe/actions/workflows/release-checks.yml)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-black?logo=socket.io)
+
+**[▶ Play it live](https://pickme-sand.vercel.app)** · Built solo by Vishesh Gupta
 
 ![PickMe home page in dark theme](docs/screenshots/home-dark.png)
 
@@ -25,6 +29,14 @@
 | `ml_service/` | Python, FastAPI, scikit-learn | Logistic regression model that scores answers for the suspicion meter |
 
 If no LLM key is set, the AI player falls back to scripted answers, so the game still runs offline.
+
+## Engineering highlights
+
+- **Real-time multiplayer.** Socket.IO rooms with a server-driven game engine that advances rounds, tracks strikes and keeps every player in sync.
+- **An AI that plays like a human.** The AI suspect answers through an LLM with paced, concise replies. Its output is rejected if it repeats itself or reveals its role, and it falls back to scripted answers if the model is unavailable.
+- **Built to stay up.** Rate limits and timeouts on model calls, health and readiness checks, and storage-failure detection. Rooms persist in Postgres (Neon), or in a file locally.
+- **Three services, one command.** The React client, Node server and Python ML service run together with Docker Compose. The ML service is protected by a shared token.
+- **Tested.** About 45 automated tests across server, client and ML service, plus a Docker smoke test in CI.
 
 ## Run locally
 
