@@ -4,6 +4,8 @@
 
 [Play it live](https://pickme-sand.vercel.app)
 
+![PickMe home page in dark theme](docs/screenshots/home-dark.png)
+
 ## How a match works
 
 1. **Host or join a room** with a room code. Everyone gets a fresh anonymous name and avatar, so nobody knows who is who.
